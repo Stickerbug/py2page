@@ -1,0 +1,17 @@
+package = "pysubs2==1.9.1"
+example = "pysubs2 --shift 1s --to vtt coast.srt"
+sample = "coast.srt"
+title = "Subtitle converter"
+description = "Adjust the timing of an SRT file and export it in a new format."
+action = "Convert subtitles"
+
+[fields."--shift"]
+label = "Time offset"
+min = 0
+max = 86400
+step = 0.5
+
+[fields."--to"]
+label = "Output format"
+choices = ["vtt", "ass", "ssa", "srt", "json"]
+optionLabels = { vtt = "WebVTT (.vtt)", ass = "Advanced SubStation Alpha (.ass)", ssa = "SubStation Alpha (.ssa)", srt = "SubRip (.srt)", json = "JSON (.json)" }

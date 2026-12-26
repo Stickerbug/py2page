@@ -1,0 +1,12 @@
+package = "black==26.12.0"
+example = "black --line-length 88 snippet.py"
+sample = "fixtures/snippet.py"
+title = "Python formatter"
+description = "Format a Python file with Black and save a clean copy."
+action = "Format code"
+
+[fields."--line-length"]
+label = "Line length"
+step = 1
+min = 20
+max = 200

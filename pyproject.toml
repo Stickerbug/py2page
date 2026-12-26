@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "py2page"
+version = "0.2.0"
+description = "Bundle a Python command into a single offline HTML app."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["packaging>=24.2"]
+license = "MIT"
+license-files = ["LICENSE", "src/py2page/licenses/*.txt"]
+
+[project.optional-dependencies]
+test = ["playwright>=1.48,<2", "openpyxl>=3.1,<4"]
+
+[project.scripts]
+py2page = "py2page.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+
+packages = ["py2page", "py2page.examples"]
+
+[tool.setuptools.package-dir]
+"" = "src"
+"py2page.examples" = "examples"
+
+[tool.setuptools.package-data]
+py2page = ["web/*", "licenses/*.txt"]
+"py2page.examples" = ["palette.toml"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

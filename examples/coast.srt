@@ -1,0 +1,20 @@
+1
+00:00:01,000 --> 00:00:03,500
+We left the harbor just before sunrise.
+
+2
+00:00:04,200 --> 00:00:07,400
+The sea was still, like a sheet of glass.
+
+3
+00:00:08,000 --> 00:00:10,600
+Then the fog began to lift.
+
+4
+00:00:11,300 --> 00:00:14,800
+A lighthouse appeared on the horizon.
+
+5
+00:00:15,400 --> 00:00:18,100
+By noon, we could see the island.
+

@@ -1,0 +1,18 @@
+package = "pysubs2==1.9.1"
+example = "pysubs2 --shift 1s --to vtt 海岸.srt"
+sample = "海岸.srt"
+language = "zh"
+title = "字幕转换"
+description = "调整 SRT 字幕的出现时间，导出为视频播放器需要的格式。"
+action = "转换字幕"
+
+[fields."--shift"]
+label = "延后时间"
+min = 0
+max = 86400
+step = 0.5
+
+[fields."--to"]
+label = "输出格式"
+choices = ["vtt", "ass", "ssa", "srt", "json"]
+optionLabels = { vtt = "WebVTT (.vtt)", ass = "Advanced SubStation Alpha (.ass)", ssa = "SubStation Alpha (.ssa)", srt = "SubRip (.srt)", json = "JSON (.json)" }

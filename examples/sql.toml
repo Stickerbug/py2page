@@ -1,0 +1,13 @@
+package = "sqlparse==0.6.1"
+example = "sqlformat -k upper -r -o formatted.sql query.sql"
+sample = "query.sql"
+title = "SQL formatter"
+description = "Set a consistent keyword style and indentation for your query."
+action = "Format SQL"
+autorun = true
+
+[fields."-r"]
+label = "Reindent query"
+
+[fields."-k"]
+optionLabels = { upper = "UPPERCASE", lower = "lowercase", capitalize = "Capitalize" }

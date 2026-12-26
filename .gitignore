@@ -1,0 +1,10 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+*.html
+!src/py2page/web/*.html

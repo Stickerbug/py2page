@@ -1,0 +1,16 @@
+package = "xlsx2csv==0.8.8"
+example = "xlsx2csv --sheet 1 --delimiter , inventory.xlsx inventory.csv"
+sample = "inventory.xlsx"
+title = "Excel to CSV"
+description = "Export a single worksheet from an Excel workbook."
+action = "Convert to CSV"
+autorun = true
+
+[fields."--sheet"]
+label = "Sheet number"
+min = 1
+step = 1
+
+[fields."--delimiter"]
+label = "Column separator"
+choices = [",", ";", "|", "tab"]

@@ -1,0 +1,10 @@
+script = "palette.py"
+title = "Color palette"
+action = "Create palette"
+autorun = true
+
+[fields."--color"]
+label = "Base color"
+
+[fields."--reverse"]
+label = "Reverse colors"
