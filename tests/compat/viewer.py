@@ -92,6 +92,24 @@ def verify(browser, path, width, locale, scheme, save):
         assert cfg["package"].startswith("pysubs2==")
         assert b"-->" in archive.read("python-pysubs2/" + cfg["sample"][0])
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    # A repeated package keeps the original demo ID and gets a separate
+    # download for each later command. Validate the actual files, not just counts.
+    repeated = page.evaluate("""() => data.tasks.filter(row=>row.repeatOf && row.build)""")
+    for task in repeated:
+        assert not task.get("independent")
+        page.locator("#query").fill(task["package"])
+        item = page.locator(f'details[data-key="{task["suite"]}/{task["package"]}"]')
+        item.locator("summary").click()
+        with page.expect_download() as download:
+            item.locator(".starter button").click()
+        starter = task["starterId"]
+        assert download.value.suggested_filename == starter + ".zip"
+        with ZipFile(download.value.path()) as archive:
+            cfg = tomllib.loads(archive.read(starter + "/page.toml").decode())
+            assert cfg["example"] == task.get("settings", {}).get("example", task["command"])
+    if repeated:
+        page.locator("#query").fill("pysubs2")
+        page.locator("summary").click()
     page.locator("#lang").click()
     assert page.locator("html").get_attribute("lang") != locale
     page.get_by_text("py2page demo python-pysubs2", exact=False).wait_for()

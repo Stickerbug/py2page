@@ -14,7 +14,9 @@ from run import load_suite
 
 def slug(row):
     family = "npm" if row["suite"].startswith("npm") else "python"
-    return family + "-" + re.sub(r"[^A-Za-z0-9._-]+", "-", row["package"].lstrip("@"))
+    package = re.sub(r"[^A-Za-z0-9._-]+", "-", row["package"].lstrip("@"))
+    suffix = "-" + row["suite"] if row.get("repeatOf") else ""
+    return family + "-" + package + suffix
 
 
 def toml(value):

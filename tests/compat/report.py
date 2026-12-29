@@ -11,8 +11,9 @@ from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
+from packaging.utils import canonicalize_name
 from run import HERE, SUITES, basic, load_suite
-from starters import starters
+from starters import slug, starters
 
 from py2page.diagnostics import classify
 
@@ -100,7 +101,7 @@ def failure(row):
     return match["code"] if match else row["stage"]
 
 
-def evidence(row, pin, case):
+def evidence(row, pin, case, *, first=None):
     settings = row["settings"]
     command = settings.get("example", pin["command"])
     expected = settings.get("version", pin["version"])
@@ -138,7 +139,17 @@ def evidence(row, pin, case):
     )
     if settings.get("adapt"):
         changes = row["adaptation"]["changes"]
-        if not 1 <= len(changes) <= 4 or row["adaptation"]["attempts"] != len(changes) + 1:
+        # A historical --adapt recipe may now pass on the first attempt.
+        # Only accept that no-op when the primary trial already proved the same result.
+        redundant = (
+            changes == []
+            and settings == {**COMMON, "adapt": True}
+            and first is not None
+            and all(first.get(key) == out[key] for key in ("stage", "output", "rc", "sha256"))
+        )
+        if (not redundant and not 1 <= len(changes) <= 4) or row["adaptation"]["attempts"] != len(
+            changes
+        ) + 1:
             raise ValueError(f"Invalid retry count for {pin['package']}")
         out["applied"] = [entry["flag"] for entry in changes]
         for flag in out["applied"]:
@@ -266,6 +277,7 @@ def collect(folder, *, automatic=False):
     tasks = []
     original_browser, archived = historical()
     browsers = set()
+    packages = {}
     for suite in SUITES:
         rows, data = load_suite(suite)
         primary, retries, defaults = (load(*job) for job in jobs(suite, folder))
@@ -283,11 +295,19 @@ def collect(folder, *, automatic=False):
             if name in retries:
                 retry = retries[name]
                 changes = {k: v for k, v in retry["settings"].items() if k not in COMMON}
-                record.update(settings=changes, followup=evidence(retry, pin, case))
+                followup = evidence(retry, pin, case, first=first)
+                if followup.get("applied") != []:
+                    record.update(settings=changes, followup=followup)
+            family = "npm" if suite.startswith("npm") else "python"
+            identity = (family, name.lower() if family == "npm" else canonicalize_name(name))
+            if identity in packages:
+                record["repeatOf"] = packages[identity]
+            else:
+                packages[identity] = suite
             if suite in ("reserve", "npm_reserve"):
                 if changes:
                     raise ValueError("Independent cases cannot have manual follow-ups")
-                record["independent"] = True
+                record["independent"] = "repeatOf" not in record
             if automatic and first["stage"] != "pass":
                 attempt = (
                     record["followup"]
@@ -313,6 +333,7 @@ def collect(folder, *, automatic=False):
                 record["firstSeen"] = archived.pop((suite, name, pin["version"], pin["command"]))
             if build := command_line(record):
                 record["build"] = build
+                record["starterId"] = slug(record)
             tasks.append(record)
     if archived:
         raise ValueError("Archived trials no longer match the intended commands")
@@ -329,6 +350,7 @@ def collect(folder, *, automatic=False):
         automatic=automatic,
         settings=COMMON,
         counts=dict(Counter(r["status"] for r in tasks)),
+        distinctPackages=len(packages),
         defaults=dict(
             tested=sum("defaultStage" in r for r in tasks),
             passed=sum(r.get("defaultStage") == "pass" for r in tasks),

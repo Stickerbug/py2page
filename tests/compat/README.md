@@ -40,6 +40,8 @@ Examine the `stage` field in every JSONL record. The runner deliberately continu
 
 ## Checking fixtures against real executables
 
+Of the 20 requests in `reserve`, two repeat packages and versions already seen in `frontier` (Pyment and UnoCSS). Their inputs differ. Both passed directly. The [frozen record](reserve-first.json) preserves all 20 initial outcomes (7 direct, 8 including automatic adjustments). Only 18 are first encounters with the package (5 direct, 6 including automatic adjustments). The exporter compares normalized package names across suites within each ecosystem, retains the extra tasks with distinct starter IDs and excludes repeats from the unseen filter.
+
 For `reserve` we checked each command on Linux **before** testing its HTML, including nonzero statuses for diagnostic and in-place commands. All 20 passed the same content predicates as the browser cases. [Reference records](../../docs/cli/reserve-native.json) include byte counts and hashes. Dates, temp paths and metadata can change these hashes. Only the absolute source URL inside the synthetic V8 profile is relocated to the native temporary directory.
 
 This step runs real software with normal host privileges. Use a disposable, trusted environment. The application builder never invokes this test. Install the exact versions from the two reserve CSVs yourself in isolated environments and pass their bin directories in search order. The harness does not install or verify your local versions.
@@ -63,7 +65,7 @@ python tests/compat/replay.py build/starters.zip --data build/matrix/summary.jso
   --package pysubs2 --report build/replayed.jsonl
 ~~~
 
-`--automatic` adds a second measurement. It applies the public `--adapt` option to **every** first-pass failure, preserving the version, command and inputs. It reuses any trial whose sole adjustment was `--adapt`. A successful automatic retry takes precedence over manual adjustments in the summary. A failed one remains visible alongside any manual retry. Rerun one such case by appending `--adapt` to the one-case command above. To check only the original and listed follow-ups, omit `--automatic`.
+`--automatic` adds a second measurement. It applies the public `--adapt` option to **every** first-pass failure, preserving the version, command and inputs. It reuses any trial whose sole adjustment was `--adapt`. If a listed automatic remedy succeeds without any changes, the original run must have already passed with the same output name, digest and exit code. It counts once as a direct pass. A successful automatic retry takes precedence over manual adjustments in the summary. A failed one remains visible alongside any manual retry. Rerun one such case by appending `--adapt` to the one-case command above. To check only the original and listed follow-ups, omit `--automatic`.
 
 Only resume runs with the **same** source revision, settings and environment. Omit `--run` to recheck existing JSONL evidence, retaining `--automatic` when re-exporting a comparison that includes the uniform retries. The exporter rejects missing or duplicate cases, wrong settings, incomplete runs and false passes, including an unexpected argument vector or missing download digest. It publishes bounded failure categories instead of raw logs. Open `build/compatibility.html` directly. The download buttons contain individual editable projects.
 

@@ -696,8 +696,7 @@
       return box;
     }
     function starter(r) {
-      const id = (npm(r) ? "npm-" : "python-") +
-        r.package.replace(/^@/, "").replace(/[^A-Za-z0-9._-]+/g, "-");
+      const id = r.starterId;
       const encoded = kits[id];
       if (!encoded) throw Error("Missing starter project " + id);
       const box = el("div", undefined, "starter");
@@ -731,7 +730,8 @@
         line = el("summary"),
         title = el("div"),
         badge = el("span", label(r.status), "status");
-      title.append(el("strong", r.package), el("span", family(r) + " · " + r.version, "sub"));
+      const more = r.repeatOf ? t(" · Another sample", " · 另一份样本") : "";
+      title.append(el("strong", r.package), el("span", family(r) + " · " + r.version + more, "sub"));
       if (r.settings?.js_codegen) title.lastChild.textContent += " · --js-codegen";
       badge.style.setProperty("--tone", "var(--" + r.status + ")");
       line.append(title, el("code", r.command), badge);

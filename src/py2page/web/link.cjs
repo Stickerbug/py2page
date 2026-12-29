@@ -46,8 +46,8 @@ function devOnly(importer, name) {
   );
 }
 // A command may also expose a library to the files it runs. Respect the
-// package's export map when resolving that library for a CommonJS caller.
-function mainEntry(meta) {
+// package's export map, including separate entries for require() and import.
+function mainEntry(meta, kind = "require") {
   if (!meta?.exports)
     return typeof meta?.main === "string" ? meta.main : "index.js";
   let entry = meta.exports["."] ?? meta.exports;
@@ -57,7 +57,7 @@ function mainEntry(meta) {
     depth++
   ) {
     const key = Object.keys(entry).find((name) =>
-      ["node", "require", "default"].includes(name),
+      ["node", kind, "default"].includes(name),
     );
     if (!key) return "";
     entry = entry[key];
@@ -1062,12 +1062,20 @@ async function compile() {
     ) {
       const main = path.resolve(root, mainEntry(metadata));
       const files = new Set(discovered.modules);
-      if (
-        inDir(main, root) &&
-        fs.existsSync(main) &&
-        fs.statSync(main).isFile()
-      )
-        files.add(main);
+      // A child loader can resolve the ESM entry from the virtual manifest
+      // before asking for its absolute path. Expose it alongside the CJS entry
+      // without replacing what a bare require() resolves to.
+      for (const file of [
+        main,
+        path.resolve(root, mainEntry(metadata, "import")),
+      ]) {
+        if (
+          inDir(file, root) &&
+          fs.existsSync(file) &&
+          fs.statSync(file).isFile()
+        )
+          files.add(file);
+      }
       for (const file of files) {
         if (launchers.has(file) || fs.statSync(file).size > 512000) continue;
         lateModules.push([
