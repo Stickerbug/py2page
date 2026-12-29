@@ -7,6 +7,7 @@ from copy import copy
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
+from .diagnostics import JUPYTER_RUNNER
 from .resolver import Conflict
 from .verify import CommandError
 
@@ -347,6 +348,9 @@ def suggestion(error, settings):
             return "helper_tools", f"The command requested a {helper} executable"
         if "helpers" not in settings and "emscripten does not support processes" in message:
             return "helpers", "The command called subprocess"
+    if re.search(JUPYTER_RUNNER, message):
+        # Notebook execution is an explicit trust decision, never an automatic retry.
+        return
     if "serial_threads" not in settings:
         if "can't start new thread" in message:
             return "serial_threads", "The command tried to start a thread"

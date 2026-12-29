@@ -42,7 +42,9 @@ py2page build --package pysubs2==1.9.1 \
 
 One `-e` supplies one task. The program receives ordered arguments. The example never runs in a shell. A file path in the command refers to the virtual workspace. Only `-s` embeds a real input file or folder. A replacement upload keeps the path the program expects. To supply standard input, use `--stdin -s sample.txt`. Console text can be saved with `--stdout result.txt`. Use one invocation per example, without shell redirection, pipes or environment assignments.
 
-Literal declarations in argparse, Click, Typer, optparse, getopt and several other parser patterns help infer labels, types, restrictions and groups. A working example also works for many custom parsers. Repeat `-e` for tabs, use `--more-options` to expose additional discoverable settings, or set `[fields."--flag"]` in TOML. See [tasks and groups](tasks.md). Use `--bin` if a package exposes multiple unrelated programs. Dynamic parser definitions can escape static inspection.
+Literal declarations in argparse, Click, Typer, optparse, getopt, fastcore 2 `@call_parse` and several other parser patterns help infer labels, types, restrictions and groups. A working example also works for many custom parsers. Repeat `-e` for tabs, use `--more-options` to expose additional discoverable settings, or set `[fields."--flag"]` in TOML. See [tasks and groups](tasks.md). Use `--bin` if a package exposes multiple unrelated programs. Dynamic parser definitions can escape static inspection.
+
+For example, `md2html chapter.md --out report.html --hl off --toc` with `--package mdhtml==0.2.5 --more-options` reads the mode choices and exposes `--fragment` and `--no-auto-ids` in advanced settings. The page uses the selected console entry. Dynamically delegated parameters can still require an example. For a document with code blocks, keep highlighting off unless the highlighter is available.
 
 ### Folders and side files
 

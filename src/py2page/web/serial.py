@@ -15,7 +15,17 @@ def install_serial_threads(threads=True, pool_jobs=False):
         def start(self):
             if self.invoked:
                 raise RuntimeError("Threads can only be started once")
-            if self.daemon and not getattr(self, "_target", None):
+            target = getattr(self, "_target", None)
+            if (
+                self.daemon
+                and getattr(target, "__module__", "") == "jupyter_core.utils"
+                and getattr(target, "__name__", "") == "_runner"
+            ):
+                raise RuntimeError(
+                    "Jupyter background event loop cannot run serially. "
+                    "For trusted Python notebooks with nbclient, use --notebook-kernel."
+                )
+            if self.daemon and not target:
                 raise RuntimeError("Daemon services cannot run in serial mode")
             # daemon only controls shutdown in CPython. In serial mode a
             # finite daemon job also completes before start() returns. A real

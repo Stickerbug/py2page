@@ -10,6 +10,7 @@ from .declarations import (
     absl_params,
     declaration,
     decorated_params,
+    fastcore_params,
     file_role,
     parser_scopes,
     positional_access,
@@ -168,7 +169,16 @@ def option_help(value, read):
     return ""
 
 
-def analyze(source: bytes, *, local: bool, wheel=None, module="", catalog=False) -> Analysis:
+def analyze(
+    source: bytes,
+    *,
+    local: bool,
+    wheel=None,
+    module="",
+    symbol="",
+    catalog=False,
+    modern_fastcore=True,
+) -> Analysis:
     info = Analysis()
     try:
         tree = parse_source(source)
@@ -248,6 +258,8 @@ def analyze(source: bytes, *, local: bool, wheel=None, module="", catalog=False)
             info.args.append(arg)
     if info.imports & {"absl", "absl.flags"}:
         info.args.extend(a for a in absl_params(nodes, read) if a)
+    if modern_fastcore and info.imports & {"fastcore.script", "fastcore.all"}:
+        info.args.extend(a for a in fastcore_params(tree, source, read, symbol) if a)
     if "getopt" in info.imports:
         info.args.extend(a for a in getopt_params(nodes, read) if a)
     info.args.extend(a for a in decorated_params(nodes, read, info.commands) if a)

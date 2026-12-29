@@ -108,10 +108,11 @@ def catalog(
     is_video=False,
     wheel=None,
     module="",
+    symbol="",
     script=False,
 ):
     zh = language == "zh"
-    info = analyze(source, local=script, wheel=wheel, module=module, catalog=True)
+    info = analyze(source, local=script, wheel=wheel, module=module, symbol=symbol, catalog=True)
     presets = is_video and not examples
     if presets:
         examples = [f"{command} {args} {video.SAMPLE_URL}" for _, _, args in video.PRESETS]
@@ -225,6 +226,7 @@ def make_catalog(args):
         version=version,
         wheel=wheel,
         module=entry["target"].partition(":")[0],
+        symbol=entry["target"].partition(":")[2],
         is_video=name == "yt-dlp",
         **kw,
     )

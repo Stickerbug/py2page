@@ -168,6 +168,62 @@ def convert(path: Path, mode: Annotated[Literal["one","two"],typer.Option()]="tw
         )
         self.assertEqual([f["kind"] for f in fields.values()], ["select", "bool", "file", "number"])
 
+    def test_fastcore_console_selects_one_decorated_command(self):
+        source = b"""
+from fastcore.script import *
+from fastcore.basics import str_enum
+Mode = str_enum("Mode", "full", "short")
+
+@call_parse
+def clean(fname: str=None, repair: bool_arg=True): pass
+
+@call_parse(pos=['file'])
+def publish(
+    file: str=None,  # Notes to publish
+    ModeName: Mode=Mode.full,  # Style of the document
+    keep_ids: bool=True,
+    toc: bool=False,
+    count: Annotated[int, "Copies", {"choices": [1,2]}]=1,
+    **kwargs
+):
+    raise RuntimeError("Never executed during inspection")
+"""
+        unknown = analyze(source, local=False)
+        self.assertFalse(unknown.args)
+        old = analyze(source, local=False, symbol="clean", modern_fastcore=False)
+        self.assertFalse(old.args)
+        clean = analyze(source, local=False, symbol="clean")
+        self.assertEqual([d["flag"] for d in clean.args], ["--fname", "--repair"])
+        self.assertFalse(clean.args[1]["boolean"])
+        info = analyze(source, local=False, symbol="publish")
+        args = info.args
+        self.assertEqual(args[0]["help"], "Notes to publish")
+        self.assertFalse(args[0]["required"])
+        self.assertEqual(args[1]["aliases"], ["--modename", "-m"])
+        self.assertEqual(args[1]["default"], "full")
+        self.assertEqual(args[-1]["help"], "Copies")
+        fields = make_fields(
+            info, ["-m", "short", "--toc", "first.md"], {}, {}, local=False, more_options=True
+        )
+        items = {f["key"]: f for f in fields}
+        self.assertEqual(items["-m"]["choices"], ["full", "short"])
+        self.assertEqual(items["file"]["kind"], "file")
+        self.assertTrue(items["--toc"]["value"])
+        self.assertFalse(items["--no-keep-ids"]["value"])
+        self.assertEqual(items["--count"]["choices"], ["1", "2"])
+        self.assertNotIn("--fname", items)
+
+    def test_fastcore_variadic_and_unrelated_decorator(self):
+        info = analyze(
+            b"from fastcore.script import call_parse as cli\n@cli\ndef add(*files: str, n: int=2, **kwargs): pass",
+            local=True,
+        )
+        self.assertEqual([d["key"] for d in info.args], ["files", "n"])
+        self.assertEqual(info.args[0]["nargs"], "*")
+        self.assertEqual(info.args[1]["type"], "int")
+        other = analyze(b"from other import call_parse\n@call_parse\ndef f(x): pass", local=True)
+        self.assertEqual(other.args, [])
+
     def test_conditions_and_conflicts(self):
         fields = binding(
             """

@@ -2,6 +2,12 @@
 
 import re
 
+# A synchronous thread retry would wait forever for an event loop in this job.
+JUPYTER_RUNNER = (
+    r"(?:jupyter_core/utils/|__runner_thread\.start\(\))[\s\S]{0,1800}can't start new thread"
+    r"|Jupyter background event loop cannot run serially"
+)
+
 # Match observations, never suggest commands taken from an untrusted program's log.
 # Specific failures precede generic ones such as a missing module or a usage banner.
 _RULES = (
@@ -43,6 +49,13 @@ _RULES = (
         r"|wasm32[^\n]{0,100}\.node\b|Unable to resolve [@\w/.-]+-wasm32",
         "Look for a WebAssembly build or a portable implementation of the native dependency. "
         "Installing the desktop library on the builder will not add it to the page.",
+    ),
+    (
+        "kernel",
+        JUPYTER_RUNNER,
+        "A background event loop cannot run as a serial job. To execute trusted Python "
+        "notebooks with nbclient, build with --notebook-kernel. For conversion, turn off "
+        "cell execution.",
     ),
     (
         "process",

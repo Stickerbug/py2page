@@ -429,10 +429,15 @@ def markdown_command(page, tmp):
         "md2html chapter.md --out report.html --hl off --toc",
         "-s",
         note,
+        "--more-options",
         "--compact",
     )
     assert spec["entry"]["kind"] == "console"
+    options = {item["key"]: item for item in spec["fields"]}
+    assert options["--hl"]["choices"] == ["spans", "api", "off"]
+    assert options["--fragment"]["advanced"] and options["--no-auto-ids"]["advanced"]
     page.goto(path.as_uri())
+    expect(page.locator('select[name="--hl"]')).to_have_value("off")
     name, data = run(page)
     assert name == "report.html" and b"Blueberry" in data and b"Fruit prices" in data
     page.locator(
@@ -441,9 +446,12 @@ def markdown_command(page, tmp):
         {"name": "new.md", "mimeType": "text/markdown", "buffer": b"# Garden\n\nPear tree"}
     )
     expect(page.locator(".drop strong")).to_have_text("new.md")
+    page.locator("#advanced > summary").click()
+    page.locator('[name="--fragment"]').check()
     _, new = run(page)
     assert b"Pear tree" in new and b"Blueberry" not in new
-    print("PASS packaged Markdown command, console frame and file replacement")
+    assert b"<html" in data.lower() and b"<html" not in new.lower()
+    print("PASS packaged Markdown command, console frame, inferred options and file replacement")
 
 
 def native_ports(page, tmp):

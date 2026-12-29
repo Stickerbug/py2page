@@ -404,10 +404,96 @@ def click_param(call, read, scope):
     return declaration(args, kw, name(typ.func if isinstance(typ, ast.Call) else typ), **scope)
 
 
-def typer_params(fn, read, scope):
+def signature(fn, *, variadic=False):
     plain = fn.args.posonlyargs + fn.args.args
     defaults = [None] * (len(plain) - len(fn.args.defaults)) + fn.args.defaults
-    for param, default in zip(plain + fn.args.kwonlyargs, defaults + fn.args.kw_defaults):
+    yield from zip(plain, defaults)
+    if variadic and fn.args.vararg:
+        yield fn.args.vararg, None
+    yield from zip(fn.args.kwonlyargs, fn.args.kw_defaults)
+
+
+def fastcore_params(tree, source, read, symbol):
+    """Read modern fastcore.script call_parse signatures without invoking decorators."""
+    decorators = set()
+    endpoints = []
+    enums = {}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.module in ("fastcore.script", "fastcore.all"):
+            for alias in node.names:
+                if alias.name in ("call_parse", "*"):
+                    decorators.add(alias.asname or "call_parse")
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            call = node.value
+            if isinstance(call, ast.Call) and name(call.func) == "str_enum":
+                values = [read(value) for value in call.args[1:]]
+                if values and all(isinstance(value, str) for value in values):
+                    enums[node.targets[0].id] = values
+        if not isinstance(node, ast.FunctionDef) or (symbol and node.name != symbol):
+            continue
+        for dec in node.decorator_list:
+            func = dec.func if isinstance(dec, ast.Call) else dec
+            if isinstance(func, ast.Name) and func.id in decorators:
+                pos = keyword_args(dec, read).get("pos") if isinstance(dec, ast.Call) else None
+                endpoints.append((node, pos if isinstance(pos, list) else []))
+                break
+    if len(endpoints) != 1:
+        return
+    fn, pos = endpoints[0]
+    lines = source.splitlines()
+    for param, default in signature(fn, variadic=True):
+        kw = {}
+        annotation = param.annotation
+        if (
+            isinstance(annotation, ast.Subscript)
+            and name(annotation.value) == "Annotated"
+            and isinstance(annotation.slice, ast.Tuple)
+            and annotation.slice.elts
+        ):
+            annotation, *meta = annotation.slice.elts
+            for item in meta:
+                if isinstance(item, ast.Dict):
+                    for key, value in zip(item.keys, item.values):
+                        field = read(key)
+                        if field in ("action", "choices", "required", "nargs", "opt", "default"):
+                            kw[field] = read(value)
+                elif isinstance(read(item), str):
+                    kw.setdefault("help", read(item))
+        # fastcore treats a trailing comment on an argument as its help text.
+        end = default or param
+        if end.end_lineno and end.end_lineno <= len(lines):
+            tail = lines[end.end_lineno - 1][end.end_col_offset :]
+            comment = re.fullmatch(rb"\s*,?\s*#\s*(.+)", tail)
+            if comment:
+                kw.setdefault("help", comment[1].decode("utf-8", "replace").strip()[:240])
+        typ = name(annotation)
+        if typ in enums:
+            kw.setdefault("choices", enums[typ])
+            if isinstance(default, ast.Attribute) and default.attr in enums[typ]:
+                kw.setdefault("default", default.attr)
+        key = param.arg
+        switch = typ in ("bool", "store_true", "store_false") and "action" not in kw
+        has_default = default is not None or "default" in kw
+        kw.setdefault("default", read(default))
+        negated = switch and typ == "bool" and kw["default"] is True
+        if switch:
+            kw["action"] = "store_false" if negated or typ == "store_false" else "store_true"
+        optional = key not in pos and param is not fn.args.vararg and (has_default or switch)
+        if kw.get("opt", optional):
+            flag = ("--no-" if negated else "--") + key.lower().replace("_", "-")
+            short = next((c.lower() for c in key if c.isupper()), "")
+            args = [flag, "-" + short] if short else [flag]
+        else:
+            args = [key]
+            if param is fn.args.vararg:
+                kw.setdefault("nargs", "*")
+            elif has_default:
+                kw.setdefault("nargs", "?")
+        yield declaration(args, kw, typ)
+
+
+def typer_params(fn, read, scope):
+    for param, default in signature(fn):
         annotation = param.annotation
         call = default if isinstance(default, ast.Call) else None
         if (

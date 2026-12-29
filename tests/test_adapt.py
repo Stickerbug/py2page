@@ -53,6 +53,18 @@ class AdaptationTests(unittest.TestCase):
         self.assertEqual(suggestion(problem, {})[0], "helpers")
         self.assertIsNone(suggestion(problem, {"helpers": False, "task_only": False}))
 
+    def test_never_retry_jupyter_background_loop_serially(self):
+        from py2page.diagnostics import classify
+
+        trace = "self.__runner_thread.start()\nRuntimeError: can't start new thread"
+        self.assertIsNone(suggestion(CommandError(trace), {"task_only": True}))
+        hint = classify(trace)
+        self.assertEqual(hint["code"], "kernel")
+        self.assertIn("--notebook-kernel", hint["hint"])
+        self.assertEqual(
+            suggestion(CommandError("can't start new thread"), {})[0], "serial_threads"
+        )
+
     def test_multiple_expected_exit_codes(self):
         args = parser().parse_args(["verify", "page.html", "--exit-code", "0,2,2"])
         self.assertEqual(args.exit_code, (0, 2))

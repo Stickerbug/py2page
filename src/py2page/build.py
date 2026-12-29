@@ -440,6 +440,9 @@ def prepare(config, core=None, *, runtimes=None):
                 local=bool(script),
                 wheel=wheels.get(name) if package else None,
                 module=entry["target"].split(":")[0],
+                symbol=entry["target"].partition(":")[2],
+                modern_fastcore="fastcore" not in wheels
+                or wheels["fastcore"].version.startswith("2."),
             )
             inspected[selection] = (entry, info)
         entry, info = inspected[selection]
