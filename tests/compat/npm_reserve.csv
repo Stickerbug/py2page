@@ -1,0 +1,11 @@
+package,version,command,repository
+npm,12.2.3,npm pkg get name version --json,https://www.npmjs.com/package/npm
+c8,12.0.0,c8 report --reporter=text --temp-directory=coverage,https://www.npmjs.com/package/c8
+tsc-alias,1.9.12,tsc-alias -p tsconfig.json,https://www.npmjs.com/package/tsc-alias
+ts-standard,12.0.2,ts-standard --fix --project tsconfig.json amount.ts,https://www.npmjs.com/package/ts-standard
+@typespec/compiler,1.19.0,tsp format basket.tsp,https://www.npmjs.com/package/@typespec/compiler
+@unocss/cli,66.15.0,unocss index.html --preset wind3 -o utility.css,https://www.npmjs.com/package/@unocss/cli
+npm-package-json-lint,11.6.0,npmPkgJsonLint -c style.json .,https://www.npmjs.com/package/npm-package-json-lint
+cssnano-cli,1.0.5,cssnano label.css packed.css,https://www.npmjs.com/package/cssnano-cli
+@vscode/vsce,4.1.1,vsce ls --no-dependencies,https://www.npmjs.com/package/@vscode/vsce
+google-closure-compiler,20261216.0.0,google-closure-compiler --js total.js --js_output_file small.js --compilation_level SIMPLE,https://www.npmjs.com/package/google-closure-compiler

@@ -1,0 +1,202 @@
+[
+  {
+    "suite": "reserve",
+    "package": "uv",
+    "version": "0.14.0",
+    "command": "uv init --bare --no-workspace --no-pin-python --vcs none --name orchard .",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 90,
+    "sha256": "f9fa37536a599302e5ff7a2a8704e1e233476842f35480cfd665f95e9681f0e9"
+  },
+  {
+    "suite": "reserve",
+    "package": "pip-tools",
+    "version": "7.7.0",
+    "command": "pip-compile --no-index --find-links wheels --no-header --no-emit-find-links --output-file requirements.txt requirements.in",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 41,
+    "sha256": "05a52720e037dce505cc50be2ef469f07d24dadc9ff126b435710f074e934ac5"
+  },
+  {
+    "suite": "reserve",
+    "package": "bandit",
+    "version": "1.9.4",
+    "command": "bandit -f json -o findings.json garden.py",
+    "rc": 1,
+    "stage": "pass",
+    "bytes": 1421,
+    "sha256": "2f1ee7da0ab1b66230774983aaedb19610910d6c4cfcb878fd5ea9325f64942b"
+  },
+  {
+    "suite": "reserve",
+    "package": "pytesseract",
+    "version": "0.3.13",
+    "command": "pytesseract sign.png",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 12,
+    "sha256": "2c7795f4f60adb76d365c46c29b13d9119c447f130dd0e51f6ee6b373aae1863"
+  },
+  {
+    "suite": "reserve",
+    "package": "pyment",
+    "version": "0.3.3",
+    "command": "pyment -w formula.py",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 114,
+    "sha256": "c242f275c44148ca8f45566c0c5a4fc1c957d7a5c2242493f49446a4978c9522"
+  },
+  {
+    "suite": "reserve",
+    "package": "zimports",
+    "version": "0.7.0",
+    "command": "zimports --stdout basket.py",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 39,
+    "sha256": "d68e060f19bf4dfdee1b6e26b32b706675ece375ddb736049347e735816707d0"
+  },
+  {
+    "suite": "reserve",
+    "package": "autoflake8",
+    "version": "0.4.1",
+    "command": "autoflake8 --in-place bill.py",
+    "rc": 1,
+    "stage": "pass",
+    "bytes": 14,
+    "sha256": "b9ff73e42f9960037473ed4961231c6728d2b6c735085ffbbd574b254978b040"
+  },
+  {
+    "suite": "reserve",
+    "package": "nbdev",
+    "version": "3.3.38",
+    "command": "nbdev-clean --fname season.ipynb --clear-all",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 224,
+    "sha256": "b84a367c46d0aecc1b9cb531d87bc105170dc29335361c99624c2fafab262e38"
+  },
+  {
+    "suite": "reserve",
+    "package": "bokeh",
+    "version": "3.10.2",
+    "command": "bokeh json chart.py",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 4072,
+    "sha256": "b2b489d1566c5d9ea3e5fd97cc7c74b88837bb98556564af23a240570132e832"
+  },
+  {
+    "suite": "reserve",
+    "package": "coverage-badge",
+    "version": "1.1.2",
+    "command": "coverage-badge -o coverage.svg",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 903,
+    "sha256": "158c9944dac8beb1fd5d84b0a811edeaa7207381d64fb1aed130b9c9377c7ae8"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "npm",
+    "version": "12.2.3",
+    "command": "npm pkg get name version --json",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 50,
+    "sha256": "9d861d042e4fc93344b6dd1485b627b6330fdef74754e873f8e6f63b55508ad3"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "c8",
+    "version": "12.0.0",
+    "command": "c8 report --reporter=text --temp-directory=coverage",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 432,
+    "sha256": "bf3646050dfe6f7444fa120b5e74f4c0e06f5d95ce85da9e99df3e0f293aceb7"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "tsc-alias",
+    "version": "1.9.12",
+    "command": "tsc-alias -p tsconfig.json",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 60,
+    "sha256": "4d0e01ee195578a7b15495b7f6ef7de1a4121c28b93d9d885de9608e5595ab50"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "ts-standard",
+    "version": "12.0.2",
+    "command": "ts-standard --fix --project tsconfig.json amount.ts",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 67,
+    "sha256": "0c6ab27158453d1b0ad23907dbbcea266a3db824d789f049afad215ee1484a0f"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "@typespec/compiler",
+    "version": "1.19.0",
+    "command": "tsp format basket.tsp",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 51,
+    "sha256": "dd88d4f6586ad670318bf61807160fff3b1496e641513acf14df4b13e10f3c15"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "@unocss/cli",
+    "version": "66.15.0",
+    "command": "unocss index.html --preset wind3 -o utility.css",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 2229,
+    "sha256": "4b741feeb77ce0e79fa3f983b6740b12ad1a71df31b12351d4e1b33fc97d5145"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "npm-package-json-lint",
+    "version": "11.6.0",
+    "command": "npmPkgJsonLint -c style.json .",
+    "rc": 2,
+    "stage": "pass",
+    "bytes": 107,
+    "sha256": "e99541f0c2babaef1c6243f29ae9930e42cd70428957a60560fde3e891403d4c"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "cssnano-cli",
+    "version": "1.0.5",
+    "command": "cssnano label.css packed.css",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 27,
+    "sha256": "3279d9ec8efda3e10d84739fb8345e6b579acc9e5bbe12ad16c65d570a6b75e7"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "@vscode/vsce",
+    "version": "4.1.1",
+    "command": "vsce ls --no-dependencies",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 36,
+    "sha256": "1b67207a0a17458c92b0c443848c663c22ce2078b1b07e104ae840c8fa64a0ec"
+  },
+  {
+    "suite": "npm_reserve",
+    "package": "google-closure-compiler",
+    "version": "20261216.0.0",
+    "command": "google-closure-compiler --js total.js --js_output_file small.js --compilation_level SIMPLE",
+    "rc": 0,
+    "stage": "pass",
+    "bytes": 35,
+    "sha256": "24e7ba38a277f74ea1eb24ceb4534c572761deea69433c626efb14309623f1a4"
+  }
+]

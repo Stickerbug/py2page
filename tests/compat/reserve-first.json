@@ -1,0 +1,392 @@
+{
+  "version": "0.26.0",
+  "phase": "pre-review",
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "reserve.jsonl": "96cc680716182c6d4fae890670b099698608b8f72feb50570c4841543ce5087a",
+    "reserve-automatic.jsonl": "866ab1c82fd276b1f65391a3098a15fc6c44d78a3d175b4f8205599b0261eb16",
+    "reserve-default.jsonl": "bd19c3b9dc7a13c2df89b2a8d712742db4f2637cf2c1ceedbd77930613f61930",
+    "reserve.csv": "b709f98accb1c8760b29767d06319c0c11e2317e56dffb2957b66e8f49134056",
+    "reserve.py": "317c2539d97f6fc0a619ef56fac4c39e855e5d0fa0fabf042cba4bc1eee474a3",
+    "final-frozen-py2page.sha256": "ed9ac9ac2fd929f08a8f2d821d7bc0157c98350bb30df8fa94e7bcbd239ee6f3",
+    "final-frozen-compat.sha256": "cd609303f2f7ff29d954aeb45d6de13042e6801a0693c041c567e85e7da3f3aa",
+    "npm_reserve.jsonl": "8bcc51035af9528fa703e8b76ac87bf5d410f9cf9eda746036984bc7fe54450f",
+    "npm_reserve-automatic.jsonl": "9b15bb6ce36ef3a9015c879945e19d78eae89c57bdf98d953aa8f7083128c845",
+    "npm_reserve.csv": "f25d1e867ee4a88e9f6e9b130d8847c862b6cf319878a02cd48600eeb682430d"
+  },
+  "runs": [
+    {
+      "suite": "reserve",
+      "package": "uv",
+      "version": "0.14.0",
+      "command": "uv init --bare --no-workspace --no-pin-python --vcs none --name orchard .",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "pip-tools",
+      "version": "7.7.0",
+      "command": "pip-compile --no-index --find-links wheels --no-header --no-emit-find-links --output-file requirements.txt requirements.in",
+      "result": {
+        "stage": "pass",
+        "html": 14569540,
+        "rc": 0,
+        "bytes": 41,
+        "sha256": "05a52720e037dce505cc50be2ef469f07d24dadc9ff126b435710f074e934ac5",
+        "output": "requirements.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 14569540,
+        "rc": 0,
+        "bytes": 41,
+        "sha256": "05a52720e037dce505cc50be2ef469f07d24dadc9ff126b435710f074e934ac5",
+        "output": "requirements.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "bandit",
+      "version": "1.9.4",
+      "command": "bandit -f json -o findings.json garden.py",
+      "result": {
+        "stage": "pass",
+        "html": 12866107,
+        "rc": 1,
+        "bytes": 1421,
+        "sha256": "20f6d75235ed9e1a38eabf83f334ae5fa274c0a7b3f3e0d714790f83bbaa9051",
+        "output": "findings.json",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 12866107,
+        "rc": 1,
+        "bytes": 1421,
+        "sha256": "20f6d75235ed9e1a38eabf83f334ae5fa274c0a7b3f3e0d714790f83bbaa9051",
+        "output": "findings.json",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "pytesseract",
+      "version": "0.3.13",
+      "command": "pytesseract sign.png",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "pyment",
+      "version": "0.3.3",
+      "command": "pyment -w formula.py",
+      "result": {
+        "stage": "pass",
+        "html": 10345822,
+        "rc": 0,
+        "bytes": 114,
+        "sha256": "c242f275c44148ca8f45566c0c5a4fc1c957d7a5c2242493f49446a4978c9522",
+        "output": "formula.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10345822,
+        "rc": 0,
+        "bytes": 114,
+        "sha256": "c242f275c44148ca8f45566c0c5a4fc1c957d7a5c2242493f49446a4978c9522",
+        "output": "formula.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "zimports",
+      "version": "0.7.0",
+      "command": "zimports --stdout basket.py",
+      "result": {
+        "stage": "pass",
+        "html": 11677506,
+        "rc": 0,
+        "bytes": 39,
+        "sha256": "d68e060f19bf4dfdee1b6e26b32b706675ece375ddb736049347e735816707d0",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 11677506,
+        "rc": 0,
+        "bytes": 39,
+        "sha256": "d68e060f19bf4dfdee1b6e26b32b706675ece375ddb736049347e735816707d0",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "autoflake8",
+      "version": "0.4.1",
+      "command": "autoflake8 --in-place bill.py",
+      "result": {
+        "stage": "pass",
+        "html": 10424202,
+        "rc": 1,
+        "bytes": 14,
+        "sha256": "b9ff73e42f9960037473ed4961231c6728d2b6c735085ffbbd574b254978b040",
+        "output": "bill.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10424202,
+        "rc": 1,
+        "bytes": 14,
+        "sha256": "b9ff73e42f9960037473ed4961231c6728d2b6c735085ffbbd574b254978b040",
+        "output": "bill.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "nbdev",
+      "version": "3.3.38",
+      "command": "nbdev-clean --fname season.ipynb --clear-all",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "bokeh",
+      "version": "3.10.2",
+      "command": "bokeh json chart.py",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "reserve",
+      "package": "coverage-badge",
+      "version": "1.1.2",
+      "command": "coverage-badge -o coverage.svg",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 12176859,
+        "rc": 0,
+        "bytes": 903,
+        "sha256": "158c9944dac8beb1fd5d84b0a811edeaa7207381d64fb1aed130b9c9377c7ae8",
+        "output": "coverage.svg",
+        "applied": [
+          "--with setuptools==80.9.0"
+        ],
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "npm",
+      "version": "12.2.3",
+      "command": "npm pkg get name version --json",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "c8",
+      "version": "12.0.0",
+      "command": "c8 report --reporter=text --temp-directory=coverage",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "automatic": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "tsc-alias",
+      "version": "1.9.12",
+      "command": "tsc-alias -p tsconfig.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "ts-standard",
+      "version": "12.0.2",
+      "command": "ts-standard --fix --project tsconfig.json amount.ts",
+      "result": {
+        "stage": "runtime",
+        "reason": "codegen"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "@typespec/compiler",
+      "version": "1.19.0",
+      "command": "tsp format basket.tsp",
+      "result": {
+        "stage": "runtime",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "@unocss/cli",
+      "version": "66.15.0",
+      "command": "unocss index.html --preset wind3 -o utility.css",
+      "result": {
+        "stage": "pass",
+        "html": 2328550,
+        "rc": 0,
+        "bytes": 2229,
+        "sha256": "4b741feeb77ce0e79fa3f983b6740b12ad1a71df31b12351d4e1b33fc97d5145",
+        "output": "utility.css"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 2328550,
+        "rc": 0,
+        "bytes": 2229,
+        "sha256": "4b741feeb77ce0e79fa3f983b6740b12ad1a71df31b12351d4e1b33fc97d5145",
+        "output": "utility.css"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "npm-package-json-lint",
+      "version": "11.6.0",
+      "command": "npmPkgJsonLint -c style.json .",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "cssnano-cli",
+      "version": "1.0.5",
+      "command": "cssnano label.css packed.css",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "@vscode/vsce",
+      "version": "4.1.1",
+      "command": "vsce ls --no-dependencies",
+      "result": {
+        "stage": "pass",
+        "html": 2405454,
+        "rc": 0,
+        "bytes": 36,
+        "sha256": "1b67207a0a17458c92b0c443848c663c22ce2078b1b07e104ae840c8fa64a0ec",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 2405454,
+        "rc": 0,
+        "bytes": 36,
+        "sha256": "1b67207a0a17458c92b0c443848c663c22ce2078b1b07e104ae840c8fa64a0ec",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_reserve",
+      "package": "google-closure-compiler",
+      "version": "20261216.0.0",
+      "command": "google-closure-compiler --js total.js --js_output_file small.js --compilation_level SIMPLE",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    }
+  ]
+}

@@ -33,7 +33,25 @@ Examine the `stage` field in every JSONL record. The runner deliberately continu
 | `fresh` and `npm_fresh` | 20 | 10 | Prospective first results archived in [first-results.json](first-results.json), then used for development |
 | `audit` and `npm_audit` | 30 | 20 | [Original results](audit-first.json) preserved before changes |
 | `unseen` and `npm_unseen` | 10 | 10 | [First results](unseen-first.json) for a further group before development |
-| `forward` and `npm_forward` | 15 | 15 | Independent cases. Commands, inputs and checks were fixed before running the frozen generator. No per-task follow-ups |
+| `forward` and `npm_forward` | 15 | 15 | [Original results](forward-first.json) before follow-up work |
+| `frontier` and `npm_frontier` | 25 | 25 | [First trials](frontier-first.json) including project trees and scientific tools |
+| `outlook` and `npm_outlook` | 25 | 25 | [First trials](outlook-first.json) including compilers, test runners and notebook tools |
+| `reserve` and `npm_reserve` | 10 | 10 | [Independent trials](reserve-first.json) with no manual follow-ups. See native checks below |
+
+## Checking fixtures against real executables
+
+For `reserve` we checked each command on Linux **before** testing its HTML, including nonzero statuses for diagnostic and in-place commands. All 20 passed the same content predicates as the browser cases. [Reference records](../../docs/cli/reserve-native.json) include byte counts and hashes. Dates, temp paths and metadata can change these hashes. Only the absolute source URL inside the synthetic V8 profile is relocated to the native temporary directory.
+
+This step runs real software with normal host privileges. Use a disposable, trusted environment. The application builder never invokes this test. Install the exact versions from the two reserve CSVs yourself in isolated environments and pass their bin directories in search order. The harness does not install or verify your local versions.
+
+~~~sh
+python tests/compat/native.py --bin /path/to/python-tools/bin \
+  --bin /path/to/node-tools/node_modules/.bin --output build/native.json
+~~~
+
+The recorded run used Python 3.12, Node 24, Tesseract 5.5.0, coverage 7.13.4 and setuptools 80.9.0. We isolated `nbdev` with dependencies available before 2026-12-01, `ts-standard` with TypeScript 5.0.4, and Closure Compiler in a separate npm directory. Keep these directories first when multiple versions are installed. We used wheel-only installs and skipped npm install scripts. These choices only affect the host references.
+
+The [additional trials](variants.py) document corrected fixtures, alternate commands and other versions. Their outputs do not override the scores of the pinned tasks.
 
 ## Optional full comparison
 

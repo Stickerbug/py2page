@@ -25,6 +25,7 @@ import node_cases
 import npm_challenge
 import npm_heldout
 import outlook
+import reserve
 import unseen
 from playwright.sync_api import sync_playwright
 
@@ -55,6 +56,8 @@ SUITES = {
     "npm_frontier": frontier.npm_frontier,
     "outlook": outlook.outlook,
     "npm_outlook": outlook.npm_outlook,
+    "reserve": reserve.reserve,
+    "npm_reserve": reserve.npm_reserve,
 }
 
 

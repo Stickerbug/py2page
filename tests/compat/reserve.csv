@@ -1,0 +1,11 @@
+package,version,command,repository
+uv,0.14.0,uv init --bare --no-workspace --no-pin-python --vcs none --name orchard .,https://pypi.org/project/uv
+pip-tools,7.7.0,pip-compile --no-index --find-links wheels --no-header --no-emit-find-links --output-file requirements.txt requirements.in,https://pypi.org/project/pip-tools
+bandit,1.9.4,bandit -f json -o findings.json garden.py,https://pypi.org/project/bandit
+pytesseract,0.3.13,pytesseract sign.png,https://pypi.org/project/pytesseract
+pyment,0.3.3,pyment -w formula.py,https://pypi.org/project/pyment
+zimports,0.7.0,zimports --stdout basket.py,https://pypi.org/project/zimports
+autoflake8,0.4.1,autoflake8 --in-place bill.py,https://pypi.org/project/autoflake8
+nbdev,3.3.38,nbdev-clean --fname season.ipynb --clear-all,https://pypi.org/project/nbdev
+bokeh,3.10.2,bokeh json chart.py,https://pypi.org/project/bokeh
+coverage-badge,1.1.2,coverage-badge -o coverage.svg,https://pypi.org/project/coverage-badge
