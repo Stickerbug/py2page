@@ -1,0 +1,28 @@
+Clean notebooks in place, or from stdin to stdout
+
+Usage: nb-clean clean [OPTIONS] [PATH]...
+
+Arguments:
+  [PATH]...  Files or directories to process (stdin when omitted)
+
+Options:
+      --no-ignore
+          Disregard Git ignore rules when searching directories
+      --hidden
+          Include hidden files and directories when searching directories
+  -e, --remove-empty-cells
+          Remove cells with empty source
+  -M, --remove-all-notebook-metadata
+          Remove all notebook metadata
+  -m, --preserve-cell-metadata
+          Preserve all cell metadata except transient fields
+      --preserve-cell-metadata-field <FIELD>
+          Preserve a cell metadata field (repeat for multiple fields)
+  -o, --preserve-cell-outputs
+          Preserve cell outputs
+  -c, --preserve-execution-counts
+          Preserve cell and output execution counts
+  -n, --preserve-notebook-metadata
+          Preserve notebook metadata except transient fields
+  -h, --help
+          Print help

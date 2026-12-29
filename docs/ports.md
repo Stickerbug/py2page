@@ -4,6 +4,7 @@ An HTML page for a plain Python script includes no extra graphics stack. On the 
 
 | When the command needs… | What runs locally | Boundary |
 | --- | --- | --- |
+| nb-clean / csvtotable | [Rust and Go commands compiled for WASI](#offline-commands) | Local files, no Git filters or servers |
 | WeasyPrint | Its original Python HTML/CSS renderer and a PangoFT2 text stack | In-memory fonts. No host fonts or remote images. Verify page breaks and writing systems. |
 | cairocffi, including CairoSVG | Cairo 1.18.6 with pixman and PNG support | Built-in vector font only. Prefer paths for artwork with lettering. |
 | Compiled Python modules | A matching upstream browser wheel or an exact [prebuilt port](../src/py2page/ports.py) | An import can work even when a specific command needs threads, a device or an external program. |
@@ -39,6 +40,28 @@ For google-re2 the [binding recipe](../tools/build_re2.py) selects Abseil's stan
 For PyO3 use x86-64 Linux Rust 1.101.0 with `rust-lld` and Cargo. Run `python tools/build_rust_port.py sources --sources` for the target standard library and distribution hashes. Fetch the corresponding sdists from PyPI, then run the same command again for the locked crate list. For deptry, save the pinned Ruff source tree as `ruff-e4c7f357777a2fdd34dbe6a98b1b7d3e7488f675.tar.gz`. Place each `.crate` in the same directory and run `python tools/build_rust_port.py sources`. Cargo uses a temporary local source directory in offline mode. Check the license files included in each wheel, including the [purl](../src/py2page/licenses/purl.txt), [quote-use](../src/py2page/licenses/quote-use.txt) and [Ruff](../src/py2page/licenses/ruff-crates.txt) workspace notices.
 
 To use changes, work in an editable checkout. Make a copy of the upstream archive or apply your patch after verification in the recipe. Update any changed input hashes explicitly. Update the digest of the rebuilt, uncompressed module in `libraries.py` or the uncompressed wheel in `ports.py`, then rebuild the page. You can also pass an ABI-matched replacement dependency using `--wheel path/to/file.whl`. Keep your source edits with the binaries. Test the actual browser download, including unsupported inputs. The helper scripts do not sign or publish builds.
+
+## Offline commands
+
+Both commands work with the installed wheel, including on a build machine without Internet access.
+
+~~~sh
+py2page build --tool nb-clean --compact --more-options -o clean.html
+py2page build --tool csvtotable --compact -o table.html
+~~~
+
+- **nb-clean 6.0.0** runs `clean` and `check` on uploaded notebook copies. With `--more-options`, try preserving cell output on a second run. The [filesystem patch](../tools/commands/nb-clean.patch) skips host permission checks and symlink resolution. Git filter installation needs a real repository.
+- **csvtotable 3.2.0** builds a searchable, sortable HTML table. `--serve` needs a listening socket and is unavailable. Downloaded reports can contain JavaScript. Only open reports whose input and options you trust.
+- A matching pinned `--package` example with `--adapt` can retry using the [same release compiled here](../src/py2page/wasi_ports.py). Each retry must pass the browser checks. These commands do not start Pyodide. Unrelated apps include neither command.
+
+### Rebuild these two commands
+
+Use the [maintainer recipe](../tools/build_wasi_ports.py) in an isolated Linux environment with Rust 1.101.0 (`wasm32-wasip1` and the standard library copyright inventory), Go 1.27.5, esbuild 0.28.2, `patch` and the builder dependencies.
+
+1. Create a `sources` directory. Run `python tools/build_wasi_ports.py sources --sources` and save each indicated archive by filename. Run it a second time for the transitive Rust and frontend inputs. Verify each listed SHA-256 or npm SHA-512 value. The CLI archives provide Cargo.lock, bun.lock and go.sum.
+2. In a separate unpacking of the verified csvtotable Go source, run `go mod download` to fill GOMODCACHE. Use the same cache when building. Gather [the WASI license texts](workspace.md) in `wasi-licenses` with the filenames in [wasi_licenses](../tools/vendor_rg.py).
+3. In the checkout, run `python tools/build_wasi_ports.py sources --wasi-licenses wasi-licenses`. The build uses offline Cargo and Go resolution, bundles the table frontend and stores each module, its [saved help](../tools/commands) and notices separately. Use `--only nb-clean` or `--only csvtotable` to select one.
+4. Compare the uncompressed digests with the registry. To update a release, capture `nb-clean clean --help` or `csvtotable --help` from the new build, review its licenses and patch, refresh the hashes, and run `python tests/project_browser.py`. The offline tests search the downloaded table and check notebook contents after toggling a switch.
 
 ## Before redistributing
 

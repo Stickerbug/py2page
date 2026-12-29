@@ -21,6 +21,7 @@ from .diagnostics import classify
 from .output import write_page
 from .runtimes import RUNTIMES
 from .verify import CHECK_KEYS, CommandError, add_checks, check_candidate, print_result, register
+from .wasi_ports import WASI_PORTS
 
 OFFLINE_TOOLS = (
     "jq",
@@ -36,6 +37,7 @@ OFFLINE_TOOLS = (
     "sqlite3",
     "sqlite",
     "git",
+    *WASI_PORTS,
 )
 TOOLS = (
     *OFFLINE_TOOLS,

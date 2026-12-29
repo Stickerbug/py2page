@@ -22,7 +22,7 @@
     "adapt": true
   },
   "csvtotable": {
-    "version": "2.1.1"
+    "adapt": true
   },
   "csvw": {
     "adapt": true
@@ -77,7 +77,7 @@
     "adapt": true
   },
   "nb-clean": {
-    "version": "4.0.1"
+    "adapt": true
   },
   "nbclient": {
     "notebook_kernel": true

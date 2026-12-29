@@ -215,6 +215,20 @@ class AdaptationTests(unittest.TestCase):
         self.assertIsNone(portable_command(error, {**request, "package": "ruff==0.0.1"}))
         self.assertIsNone(portable_command(error, {**request, "package": "ruff[tool]"}))
 
+    def test_wasi_command_retry_obeys_release_and_dependency_scope(self):
+        from py2page.packages import SourceLimit
+        from py2page.wasi_ports import WASI_PORTS
+
+        for name, port in WASI_PORTS.items():
+            cfg = {"package": name + "==" + port.version, "example": [name + " input.csv"]}
+            missing = Conflict("unsupported", name, [Edge(None)])
+            self.assertEqual(portable_command(missing, cfg), ("tool", name))
+            self.assertIsNone(portable_command(missing, dict(cfg, package=name + "<1")))
+            self.assertIsNone(portable_command(missing, dict(cfg, dependencies=["other"])))
+            nested = Conflict("unsupported", name, [Edge(None, "parent")])
+            self.assertIsNone(portable_command(nested, cfg))
+            self.assertIsNone(portable_command(SourceLimit(name, "0.0.1", "size"), cfg))
+
     def test_only_the_named_issuer_can_switch_from_an_oversized_native_archive(self):
         from py2page.engines import ENGINES
         from py2page.npm import ArchiveLimit

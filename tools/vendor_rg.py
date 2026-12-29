@@ -77,6 +77,10 @@ def notices(source, wasi):
             yield (root / "LICENSE-WHATWG").read_text("utf8")
     if crates:
         raise ValueError(f"Missing crate metadata for {crates}")
+    yield from wasi_licenses(wasi)
+
+
+def wasi_licenses(wasi):
     yield "wasi-libc · https://github.com/WebAssembly/wasi-libc"
     for name in (
         "LICENSE",

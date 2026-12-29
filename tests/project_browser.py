@@ -24,6 +24,59 @@ def run(page):
     return download(page)
 
 
+def wasi_commands(page, tmp):
+    source = tmp / "market list.csv"
+    source.write_text('Fruit,Quantity\n"Pear, Anjou",15\nKiwi,42\n', encoding="utf8")
+    path, spec = build("table", "build", "--tool", "csvtotable", "-s", source, "--compact")
+    assert spec["engine"]["version"] == "3.2.0"
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for(timeout=95000)
+    assert page.locator("#zip").is_visible(), page.locator("#log").text_content()
+    data = downloads(page, ["table.html", "output.txt"])
+    # Only this test's own synthetic table is opened. The app treats downloaded
+    # active content as data and never executes it inside its UI.
+    table = tmp / "table.html"
+    table.write_bytes(data["table.html"])
+    page.goto(table.as_uri())
+    rows = page.locator("table tbody tr")
+    expect(rows).to_have_count(2)
+    expect(page.locator("tbody")).to_contain_text("Pear, Anjou")
+    page.get_by_placeholder("Search all columns").fill("Kiwi")
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text("42")
+
+    path, spec = build("cleaner", "build", "--tool", "nb-clean", "--more-options", "--compact")
+    assert spec["engine"]["version"] == "6.0.0"
+    page.goto(path.as_uri())
+    cell = dict(
+        cell_type="code",
+        execution_count=1,
+        id="sum",
+        metadata={},
+        source=["print(3 + 4)"],
+        outputs=[dict(name="stdout", output_type="stream", text="7\n")],
+    )
+    book = dict(nbformat=4, nbformat_minor=5, metadata={}, cells=[cell])
+    page.locator("#form input[type=file]").set_input_files(
+        {
+            "name": "lab.ipynb",
+            "mimeType": "application/x-ipynb+json",
+            "buffer": json.dumps(book).encode(),
+        }
+    )
+    name, data = run(page)
+    assert name == "lab.ipynb", name
+    cleaned = json.loads(data)["cells"][0]
+    assert not cleaned["outputs"] and cleaned["execution_count"] is None
+    assert "".join(cleaned["source"]) == "print(3 + 4)"
+    page.locator('[name="--preserve-cell-outputs"]').evaluate("el => el.click()")
+    cell2 = json.loads(run(page)[1])["cells"][0]
+    assert "".join(cell2["outputs"][0]["text"]) == "7\n"
+    assert cell2["execution_count"] is None
+    print("PASS WASI commands, offline table search, notebook cleanup and rerun")
+
+
 def vector_graphics(page, tmp):
     source = tmp / "print.svg"
     source.write_text("""<svg xmlns="http://www.w3.org/2000/svg" width="120" height="56">
@@ -925,6 +978,7 @@ def main():
         browser_wheel(page, Path(tmp))
         vector_graphics(page, Path(tmp))
         native_ports(page, Path(tmp))
+        wasi_commands(page, Path(tmp))
         print_documents(page, Path(tmp))
         onnx_runtime(page, Path(tmp))
         notebook_kernel(page, Path(tmp))

@@ -15,7 +15,7 @@ from .analyze import safe_path
 from .build import WEB
 from .entrypoints import conversion_pair, conversion_title, sample_command
 from .environment import public_environment
-from .helptext import declarations, parse_row
+from .helptext import declarations, parse_row, usage_patterns
 from .inference import FORMATS
 from .js_sources import stage_script
 from .packages import fetch
@@ -470,7 +470,9 @@ def javascript_app(cfg, mode, *, compile_now):
     if path:
         protected.append(path)
     if "help_file" in cfg:
-        options, ambiguous = declarations(read(cfg["help_file"], 2).decode("utf8"))
+        help_text = read(cfg["help_file"], 2).decode("utf8")
+        options, ambiguous = declarations(help_text)
+        cfg = dict(cfg, _usage=usage_patterns(help_text))
         protected.append(cfg["help_file"])
         if ambiguous:
             warnings.append("Ambiguous declarations: " + ", ".join(ambiguous))

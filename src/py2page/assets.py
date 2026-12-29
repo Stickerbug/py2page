@@ -85,9 +85,12 @@ def compressed(data):
 
 
 def compact_asset(data):
+    return compact_frame(compressed(data))
+
+
+def compact_frame(frame):
     # RFC 1924 Base85, with '<' replaced by '/' for script-safe embedding.
     # Chunk on four-byte boundaries so Python needn't allocate millions of objects at once.
-    frame = compressed(data)
     size = 128 * 1024
     text = b"".join(
         base64.b85encode(frame[i : i + size], pad=True) for i in range(0, len(frame), size)

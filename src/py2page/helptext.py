@@ -86,6 +86,72 @@ def parse_row(signature, group, description):
     return opt
 
 
+def usage_patterns(text):
+    """Read conservative positional signatures from named Usage sections.
+
+    Keep only a literal verb, placeholders and a single optional input list.
+    A bare filename in the examples below a usage block conveys no direction.
+    """
+    rows = []
+    block = False
+    for line in ANSI.sub("", text).splitlines():
+        line = line.strip()
+        marker, sep, rest = line.partition(":")
+        if sep and marker.strip().lower() in {"usage", "synopsis"}:
+            block = True
+            line = rest.strip()
+            if not line:
+                continue
+        elif not block:
+            continue
+        elif not line or line.endswith(":") or len(line) > 1024:
+            block = False
+            continue
+        if len(rows) >= 32:
+            return ()
+        command, *parts = line.split()
+        if not re.fullmatch(r"(?:\./)?[\w.+-]{1,128}", command):
+            continue
+        parts = [p for p in parts if p.lower() not in ("[options]", "[flags]", "[option]...")]
+        rows.append((command.removeprefix("./"), parts))
+    return rows
+
+
+def usage_roles(patterns, command, operands):
+    """Require agreement before hiding a verb or converting a file into output."""
+    matches = set()
+    for name, parts in patterns:
+        if name != command or not parts:
+            continue
+        prefix = 0
+        if re.fullmatch(r"[a-z][\w-]{0,62}", parts[0]):
+            if not operands or parts[0] != operands[0]:
+                continue
+            prefix = 1
+        args = parts[prefix:]
+        if not args or any(p.startswith("-") for p in args):
+            continue
+        rest = len(operands) - prefix
+        required = sum(not p.startswith("[") for p in args)
+        if rest < required or (rest > len(args) and not any(p.endswith("...") for p in args)):
+            continue
+        last = args[-1].strip("<>").upper().replace("-", "_")
+        destination = (
+            last
+            in {"OUTPUT", "OUT", "OUTFILE", "OUTPUT_FILE", "OUTPUT_PATH", "DEST", "DESTINATION"}
+            and required == len(args)
+            and rest > 1
+            and all(
+                re.fullmatch(r"(?:<[a-zA-Z][\w-]*>|[A-Z][A-Z0-9_-]*)(?:\.\.\.)?", a) for a in args
+            )
+        )
+        matches.add((prefix, destination))
+    return (
+        {a for a, _ in matches} == {1},
+        {b for _, b in matches} == {True},
+    )
+
+
 def declarations(text):
     """Split a plain-text help scope. Keep track of unresolved duplicates."""
     text = ANSI.sub("", text).expandtabs(8)
@@ -150,6 +216,11 @@ def declarations(text):
         line = re.sub(r",\s+(?=--?\w)", ", ", line)
         parts = re.split(r"\s{2,}", line)
         signature = parts.pop(0)
+        # urfave/cli repeats the whole declaration, aliases included, for
+        # list flags. The bracketed copy does not add a new value or alias.
+        first, sep, repeat = signature.partition(" [ ")
+        if sep and repeat == first + " ]":
+            signature = first
         if (
             parts
             and parts[0].startswith("--")

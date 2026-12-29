@@ -321,7 +321,7 @@ def suggestion(error, settings):
 
 
 def portable_command(error, config):
-    """Try a matching release of the publisher's browser engine for a native CLI.
+    """Try a matching browser build for a native CLI.
 
     The input must be an explicitly named command. Only switch when there
     are no untranslatable settings. Never take the target from program output.
@@ -329,6 +329,7 @@ def portable_command(error, config):
     from .engines import ENGINES
     from .npm import ArchiveLimit, parse_spec
     from .packages import SourceLimit
+    from .wasi_ports import WASI_PORTS
 
     if not config.get("example") or not config.get("auto_deps", True):
         return
@@ -352,19 +353,19 @@ def portable_command(error, config):
     if config.get("package") and isinstance(error, (Conflict, SourceLimit)):
         req = Requirement(config["package"])
         tool = canonicalize_name(req.name)
-        if (
-            tool != "ruff"
-            or req.marker
-            or req.url
-            or req.extras
-            or not req.specifier.contains(ENGINES[tool].version)
-        ):
+        if tool == "ruff":
+            version = ENGINES[tool].version
+        elif tool in WASI_PORTS:
+            version = WASI_PORTS[tool].version
+        else:
+            return
+        if req.marker or req.url or req.extras or not req.specifier.contains(version):
             return
         if isinstance(error, Conflict) and error.causes != {tool, ""}:
             return
         if isinstance(error, SourceLimit) and (error.package, error.version) != (
             tool,
-            ENGINES[tool].version,
+            version,
         ):
             return
     elif config.get("npm") and isinstance(error, (CommandError, ArchiveLimit)):
@@ -459,7 +460,7 @@ def adapted(args, config, attempt):
                 changes.append(
                     {
                         "flag": f"--{key} {value}",
-                        "reason": "Use the publisher's browser engine for this command. Check the supported options and results.",
+                        "reason": "Use a browser build of this release. Check the supported options and results.",
                     }
                 )
                 continue

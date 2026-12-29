@@ -15,9 +15,10 @@ from pathlib import PurePosixPath
 from . import BRAND
 from .analyze import safe_path, title
 from .arguments import bind, label_tasks
-from .assets import compact_asset, gzip_asset, notice_assets, sample_assets
+from .assets import compact_asset, compact_frame, gzip_asset, notice_assets, sample_assets
 from .build import ROOT, WEB, Prepared, explicit_files
 from .filetools import FILE_TOOLS, prepare_file_tool
+from .wasi_ports import WASI_PORTS, prepare_port
 
 
 @dataclass(frozen=True)
@@ -680,9 +681,13 @@ def prepare_tool(cfg, mode, *, source_options=None, output_slots=()):
         }
         if "tool" in cfg:
             raise ValueError("Choose --wasm or --tool")
+    if tool in WASI_PORTS:
+        extra -= {"directory", "fields", "examples", "more_options"}
     if extra:
         raise ValueError(f"Unsupported for WebAssembly: {', '.join(sorted(extra))}")
-    if (not local and tool not in ENGINES and tool not in ("rg", "git")) or mode not in (
+    if (
+        not local and tool not in ENGINES and tool not in WASI_PORTS and tool not in ("rg", "git")
+    ) or mode not in (
         "offline",
         "compact",
     ):
@@ -692,6 +697,8 @@ def prepare_tool(cfg, mode, *, source_options=None, output_slots=()):
     if language not in ("en", "zh") or type(timeout) is not int or not 1 <= timeout <= 600:
         raise ValueError("Use en or zh and a timeout of 1 to 600 seconds")
     zh = language == "zh"
+    if tool in WASI_PORTS:
+        return prepare_port(cfg, mode, examples, timeout)
     if tool in FILE_TOOLS:
         return prepare_file_tool(tool, ENGINES[tool], cfg, mode, examples, timeout)
     if tool == "git":
@@ -864,10 +871,12 @@ def engine_data(app, mode):
         scripts[:0] = [zip_script, "wasi-files.js"]
         more.append("fflate")
     pack = gzip_asset
+    frames = {}
     if mode == "compact":
         scripts[:0] = ["../vendor/fzstd-0.1.1.min.js", "compact.js"]
         more.append("fzstd")
         pack = compact_asset
+        frames = app.core.get("frames", {})
     for n in more:
         base = "notices" if n in ("jq", "onig", "go", "browser-wasi", "fflate") else "licenses"
         notices[n] = (ROOT / base / f"{n}.txt").read_text("utf8")
@@ -882,5 +891,5 @@ def engine_data(app, mode):
         remote={},
         notices=notice_assets(notices),
         worker=";\n".join((WEB / name).read_text("utf8") for name in scripts),
-        assets={k: pack(v) for k, v in assets.items()},
+        assets={k: compact_frame(frames[k]) if k in frames else pack(v) for k, v in assets.items()},
     )

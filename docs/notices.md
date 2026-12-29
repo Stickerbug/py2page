@@ -8,6 +8,8 @@ The [C starter](try/c-starter.zip?raw=1) includes selected sources, revision inf
 
 | Component | Upstream source | Included notice |
 | --- | --- | --- |
+| nb-clean 6.0.0 | [Rust source](https://crates.io/crates/nb-clean/6.0.0), [filesystem changes](../tools/commands/nb-clean.patch) | Command, crates, Rust and WASI notices in the selected app |
+| csvtotable 3.2.0 | [Tagged Go source and frontend](https://github.com/vividvilla/csvtotable/tree/v3.2.0) | Command, Go, libraries and frontend notices in the selected app |
 | ONNX Runtime Web 1.31.1, optional | [Publisher's WebAssembly build](https://www.npmjs.com/package/onnxruntime-web/v/1.31.1) | [MIT and bundled notices](../src/py2page/licenses/onnxruntime-web.txt) |
 | Pyodide 314.0.8 | [Source release](https://github.com/pyodide/pyodide/tree/314.0.8) | [MPL 2.0](../src/py2page/licenses/pyodide.txt) |
 | CPython 3.14.2 | [Source release](https://github.com/python/cpython/tree/v3.14.2) | [Python licenses](../src/py2page/licenses/cpython.txt) |

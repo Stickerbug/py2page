@@ -8,7 +8,7 @@ from . import BRAND
 from .analyze import INPUT, OUTPUT, resolve_fields, safe_path, title
 from .arguments import label_tasks
 from .build import ROOT, Prepared
-from .helptext import declarations
+from .helptext import declarations, usage_patterns, usage_roles
 from .inference import (
     FORMATS,
     SUBCOMMANDS,
@@ -99,6 +99,7 @@ def fields_for(bound, lookup, cfg, samples, overrides, zh):
     directory = cfg.get("directory")
     sample_dirs = {p.name for p in cfg.get("sample", []) if p.is_dir()}
     values = [p["value"] for p in bound if "value" in p]
+    verb, destination = usage_roles(cfg.get("_usage", ()), cfg.get("_command", ""), values)
     # A dot next to an explicit filename is often a query, not a directory.
     named = any(filename(v, samples) for v in values)
     folders = [
@@ -140,7 +141,8 @@ def fields_for(bound, lookup, cfg, samples, overrides, zh):
             pos += 1
             value = part["value"]
             subcommand = pos == 1 and (
-                value in cfg.get("_subcommands", ())
+                (verb and value not in samples)
+                or value in cfg.get("_subcommands", ())
                 or len(values) > 1
                 and value in SUBCOMMANDS
                 and value not in samples
@@ -179,7 +181,9 @@ def fields_for(bound, lookup, cfg, samples, overrides, zh):
             if (
                 field.get("kind") == "file"
                 and (
-                    pos in cfg.get("_output_slots", ())
+                    destination
+                    and pos == len(values)
+                    or pos in cfg.get("_output_slots", ())
                     and (len(values) == len(bound) or "npm" in cfg)
                     or pos in cfg.get("_written_args", ())
                     and len(values) == len(bound)
@@ -429,7 +433,9 @@ def prepare_wasi(cfg, mode, examples, timeout, source_options=None):
     else:
         warnings.append("Check redistribution rights. Pass --notice FILE to include a license.")
     if "help_file" in cfg:
-        options, ambiguous = declarations(read(cfg["help_file"], 2).decode("utf8"))
+        help_text = read(cfg["help_file"], 2).decode("utf8")
+        options, ambiguous = declarations(help_text)
+        cfg = dict(cfg, _usage=usage_patterns(help_text))
         if ambiguous:
             warnings.append("Ambiguous declarations: " + ", ".join(ambiguous))
     if "notice" in cfg or "help_file" in cfg:

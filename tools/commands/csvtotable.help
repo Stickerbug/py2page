@@ -1,0 +1,36 @@
+NAME:
+   csvtotable - Convert CSV files into searchable, sortable HTML tables
+
+USAGE:
+   csvtotable [options] INPUT... OUTPUT_FILE
+      csvtotable [options] --serve INPUT...
+
+VERSION:
+   3.2.0
+
+GLOBAL OPTIONS:
+   --title string, --caption string, -c string                                    Page heading, as Markdown
+   --title-html string, --th string                                               Page heading, as raw HTML
+   --description string, --desc string                                            Text below the heading, as Markdown; @FILE reads a file
+   --description-html string, --dh string                                         Text below the heading, as raw HTML; @FILE reads a file
+   --delimiter string, -d string                                                  CSV delimiter (default: ",")
+   --quotechar string, -q string                                                  CSV quote character (default: "\"")
+   --page-size int, --display-length int, --dl int                                Rows per page; -1 shows all rows (default: -1)
+   --overwrite, -o                                                                Overwrite an existing output file
+   --serve string, -s string                                                      Build the page and serve it; takes an optional [HOST]:PORT
+   --height string, -h string                                                     Table height in px or viewport %
+   --pagination, -p                                                               Disable pagination
+   --virtual-scroll int, --vs int                                                 Virtual-scroll row threshold (default: 1000)
+   --no-header, --nh                                                              Generate column names instead of using the first row
+   --export, -e                                                                   Disable export buttons
+   --export-options string, --eo string [ --export-options string, --eo string ]  Toolbar button: copy, csv, json, print, or colvis; may be repeated
+   --preserve-sort, --ps                                                          Preserve input row order
+   --encoding string                                                              Input character encoding
+   --theme string                                                                 Colour theme: auto, default, dark, nord, gruvbox, solarized (default: "auto")
+   --css string                                                                   Path to a stylesheet to inline into the page
+   --js string                                                                    Path to a script to inline into the page
+   --no-column-filters, --ncf                                                     Hide the per-column filter row
+   --no-compress                                                                  Inline the frontend script uncompressed, for older browsers
+   --split                                                                        Write OUTPUT as a directory of separate files the browser can cache
+   --help                                                                         Show help
+   --version                                                                      Print version

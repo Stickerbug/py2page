@@ -88,6 +88,47 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(field("html-pdf", "other.pdf", [source]), "file")
         self.assertEqual(field("html-pdf", "card.pdf", [source, self.root / "card.pdf"]), "file")
 
+    def test_saved_usage_requires_consistent_positional_evidence(self):
+        def kinds(usage, command, samples=()):
+            self.help.write_text(usage)
+            app = self.plan(command, help_file=self.help, sample=list(samples))
+            return [f["kind"] for f in app.spec["fields"]]
+
+        many = "Usage:\n  convert [options] INPUT... OUTPUT_FILE\n  convert --serve INPUT...\n"
+        self.assertEqual(kinds(many, "convert a.csv b.csv result.html"), ["file", "file", "output"])
+        one = "Usage: convert tidy [FLAGS] <input> <out>\n"
+        self.assertEqual(kinds(one, "convert tidy a.xml b.csv"), ["literal", "file", "output"])
+        self.assertEqual(kinds(one, "convert scan a.xml b.csv")[-1], "file")
+        self.assertEqual(kinds(many + "  convert INPUT OTHER\n", "convert a.csv b.csv")[-1], "file")
+        self.assertEqual(kinds("Usage: convert SRC [DEST]", "convert a.dat b.csv")[-1], "file")
+        self.assertEqual(kinds("Usage: other INPUT DEST", "convert a.dat b.csv")[-1], "file")
+        sample = self.root / "b.csv"
+        sample.write_text("value\n6\n")
+        self.assertEqual(kinds(many, "convert a.csv b.csv", [sample])[-1], "file")
+
+    def test_compiled_release_defaults_and_saved_help(self):
+        from dataclasses import replace
+
+        from py2page.wasi_ports import WASI_PORTS, read_resource
+
+        source = self.root / "west coast.csv"
+        source.write_text("fruit,quantity\napple,1\n")
+        cfg = dict(tool="csvtotable", sample=[source])
+        app = prepare_tool(cfg, "compact")
+        first, last = app.spec["fields"]
+        self.assertEqual((first["sample"], last["kind"]), (source.name, "output"))
+        self.assertEqual(app.spec["engine"]["abi"], "wasi_snapshot_preview1")
+        self.assertFalse(app.spec["warnings"])
+        port = WASI_PORTS["csvtotable"]
+        self.assertEqual(app.spec["engine"]["sha256"], port.wasm)
+        self.assertEqual(app.spec["engine"]["sourceSha256"], port.source_sha256)
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            read_resource("csvtotable", replace(port, help="0" * 64), "help")
+        with self.assertRaisesRegex(ValueError, "server"):
+            prepare_tool(dict(cfg, example="csvtotable --serve input.csv"), "compact")
+        with self.assertRaisesRegex(ValueError, "Git filters"):
+            prepare_tool(dict(tool="nb-clean", example="nb-clean add-filter"), "compact")
+
     def test_colon_file_options_preserve_spelling(self):
         samples = []
         for name in ["fruit.xml", "fruit.xsl"]:
