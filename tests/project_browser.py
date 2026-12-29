@@ -414,6 +414,53 @@ p.unlink()
     print("PASS 7z binary round trip, Brotli and explicit unsupported PPMd decoding")
 
 
+def inferred_options(page, tmp):
+    """Saved help and static usage text must affect real downloads."""
+    path, spec = build(
+        "words",
+        "build",
+        "--package",
+        "num2words==0.5.14",
+        "-e",
+        "num2words 42",
+        "--more-options",
+        "--compact",
+    )
+    assert {f["key"] for f in spec["fields"]} >= {"--lang", "number"}
+    page.goto(path.as_uri())
+    assert run(page)[1].strip() == b"forty-two"
+    page.locator("#advanced > summary").click()
+    page.locator('[name="--lang"]').fill("fr")
+    assert run(page)[1].strip() == b"quarante-deux"
+
+    script = tmp / "basket.py"
+    script.write_text(
+        "import argparse\np=argparse.ArgumentParser()\n"
+        "p.add_argument('fruit')\n"
+        "p.add_argument('--'+''.join(['co','unt']), type=int, default=1)\n"
+        "args=p.parse_args()\nprint(' '.join([args.fruit]*args.count))\n"
+    )
+    help_file = tmp / "usage.txt"
+    help_file.write_text("Options:\n  --count INT  How many pieces of fruit\n")
+    path, spec = build(
+        "basket",
+        "build",
+        script,
+        "-e",
+        "basket.py pear",
+        "--help-file",
+        help_file,
+        "--more-options",
+        "--compact",
+    )
+    assert any(f["kind"] == "number" and f["key"] == "--count" for f in spec["fields"])
+    page.goto(path.as_uri())
+    page.locator("#advanced > summary").click()
+    page.locator('[name="--count"]').fill("3")
+    assert run(page)[1] == b"pear pear pear\n"
+    print("PASS literal docopt help and supplementary options on a dynamic Python CLI")
+
+
 def markdown_command(page, tmp):
     """Fastcore dispatches on the top-level console frame and uses real Rust extensions."""
     note = tmp / "chapter.md"
@@ -1068,6 +1115,7 @@ def main():
         browser_wheel(page, Path(tmp))
         vector_graphics(page, Path(tmp))
         native_ports(page, Path(tmp))
+        inferred_options(page, Path(tmp))
         markdown_command(page, Path(tmp))
         wasi_commands(page, Path(tmp))
         print_documents(page, Path(tmp))

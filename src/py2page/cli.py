@@ -274,7 +274,7 @@ def parser():
         sub.add_argument(
             "--help-file",
             type=Path,
-            help="Check WASI options against saved help instead of inferring them from examples",
+            help="Read option declarations from saved help for Python, JavaScript or WASI",
         )
         sub.add_argument("--notice", type=Path, help="Embed license text for a local WASI command")
         sub.add_argument("--package", help="PyPI requirement, e.g. pysubs2==1.9.1")
@@ -653,8 +653,9 @@ def standalone(args, cfg):
         cfg.setdefault("tool", "api")
         if cfg["tool"] not in ("api", "gh", "github"):
             raise ValueError("Use API options with --tool gh, github or api")
-    if {"tool", "wasm", "help_file", "program", "notice"} & cfg.keys() or (
-        "directory" in cfg and not ({"script", "package", "installed"} & cfg.keys())
+    if {"tool", "wasm", "program", "notice"} & cfg.keys() or (
+        {"directory", "help_file"} & cfg.keys()
+        and not ({"script", "package", "installed"} & cfg.keys())
     ):
         from .engines import prepare_tool
 
@@ -712,6 +713,7 @@ def standalone(args, cfg):
             *cfg.get("helper_wasm", []),
             *cfg.get("include", []),
             *cfg.get("wheels", []),
+            *(cfg[k] for k in ("help_file",) if k in cfg),
         ],
         report,
     )

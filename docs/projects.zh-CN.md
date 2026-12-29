@@ -49,8 +49,10 @@ py2page build --package pysubs2==1.9.1 \
 - `-e` 提供一条完整命令。多写几条会生成任务页签。原始参数顺序保留，输入不会交给 Shell，请避免管道和重定向。
 - 命令中的文件名代表浏览器中的虚拟路径。`-s` 才会把真实样本装进页面。后来选择其他文件时，程序仍可按照原路径读取。
 - `--stdin -s sample.txt` 预填标准输入。`--stdout result.txt` 为控制台输出指定下载名。
-- 支持静态识别常见 argparse、Click、Typer、optparse、getopt 和 fastcore 2 `@call_parse` 写法。用 `--more-options` 展开其他选项。名称、菜单、单位和默认值都可以通过 [TOML](guide.md#configuration) 调整。多个入口不明确时，用 `--bin` 选择。
-- 例如用 `--package mdhtml==0.2.5 --more-options` 打包 `md2html chapter.md --out report.html --hl off --toc`，页面会识别模式选项，把只输出正文和关闭自动编号等开关收进高级设置。工具会按指定入口读取参数。处理带代码块的文档时，未安装高亮依赖请保持 `--hl off`。
+- 支持静态识别常见 argparse、Click、Typer、optparse、getopt、docopt 和 fastcore 2 `@call_parse` 写法。用 `--more-options` 展开其他选项。名称、菜单、单位和默认值都可以通过 [TOML](guide.md#configuration) 调整。多个入口不明确时，用 `--bin` 选择。
+- 例如用 `--package mdhtml==0.2.5 --more-options` 打包 `md2html chapter.md --out report.html --hl off --toc`，页面会识别模式选项，把只输出正文和关闭自动生成 ID等开关收进高级设置。工具会按指定入口读取参数。处理带代码块的文档时，未安装高亮依赖请保持 `--hl off`。
+- 对于把命令入口和解析器分开的项目，工具会在包内有限追踪函数调用和延迟导入，构建机不会运行项目代码。例如 `py2page build --package num2words==0.5.14 -e "num2words 42" --more-options --compact` 生成可编辑的数字框及高级语言选项。改成 `fr` 后下载的结果是 `quarante-deux`。
+- 如果程序动态注册参数，可以加 `--help-file usage.txt --more-options`。每份 UTF-8 帮助文本用于一个 Python 入口，补充无歧义的选项，已从源码读出的声明保持优先。请用可以公开的帮助文本，避免在说明中带入凭据和本机信息。用 `--verify` 核对真实任务输出。
 - 先试一条最有价值的任务。对于动态注册的命令、交互式终端和复杂子命令，静态分析可能漏掉参数。
 
 ### 文件夹、多文件和资源

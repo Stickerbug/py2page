@@ -167,6 +167,61 @@ class BrowserPortTests(unittest.TestCase):
 
 
 class WheelTests(unittest.TestCase):
+    def test_console_follows_lazy_imports_and_preloaded_modules_as_data(self):
+        pkg = release(
+            "orchard",
+            "1",
+            files={
+                "orchard-1.dist-info/entry_points.txt": "[console_scripts]\nfruit = orchard.run:main\n",
+                "orchard/run.py": """
+import orchard.daemon
+def main():
+    start()
+    orchard.daemon.run()
+
+def start():
+    from .bootstrap import Application as App
+    App.create()
+
+def unused():
+    from . import old
+    old.register()
+""",
+                "orchard/bootstrap.py": """
+from . import parser
+class Application:
+    @staticmethod
+    def create():
+        return parser.args()
+""",
+                "orchard/parser.py": """
+raise RuntimeError('never import on the build machine')
+def args():
+    p.add_argument('--fresh', action='store_true')
+""",
+                "orchard/daemon.py": "def run(): p.add_argument('--daemon')",
+                "orchard/old.py": "def register(): p.add_argument('--unused')",
+            },
+        )
+        entry, source = pkg.entry("fruit")
+        self.assertEqual(entry["target"], "orchard.run:main")
+        self.assertIn(b"--fresh", source)
+        self.assertNotIn(b"--daemon", source)
+        self.assertNotIn(b"--unused", source)
+        with pkg.archive() as z:
+            self.assertNotIn(b"--fresh", z.read("orchard/run.py"))
+
+    def test_qualified_module_reference_and_wrapper_cycle(self):
+        from py2page.entrypoints import declarations
+
+        sources = {
+            "plant/cli.py": b"import plant.ops.args\ndef run(): plant.ops.args.read()",
+            "plant/ops/args.py": b"from ..cli import run\ndef read(): p.add_argument('tree'); run()",
+        }
+        result = declarations("plant/cli.py", sources["plant/cli.py"], sources.get, "run")
+        self.assertEqual(result.count(b"add_argument('tree')"), 1)
+        self.assertEqual(result.count(b"def run"), 1)
+
     def test_shared_wheel_directory(self):
         from dataclasses import replace
 

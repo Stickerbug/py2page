@@ -42,9 +42,13 @@ py2page build --package pysubs2==1.9.1 \
 
 One `-e` supplies one task. The program receives ordered arguments. The example never runs in a shell. A file path in the command refers to the virtual workspace. Only `-s` embeds a real input file or folder. A replacement upload keeps the path the program expects. To supply standard input, use `--stdin -s sample.txt`. Console text can be saved with `--stdout result.txt`. Use one invocation per example, without shell redirection, pipes or environment assignments.
 
-Literal declarations in argparse, Click, Typer, optparse, getopt, fastcore 2 `@call_parse` and several other parser patterns help infer labels, types, restrictions and groups. A working example also works for many custom parsers. Repeat `-e` for tabs, use `--more-options` to expose additional discoverable settings, or set `[fields."--flag"]` in TOML. See [tasks and groups](tasks.md). Use `--bin` if a package exposes multiple unrelated programs. Dynamic parser definitions can escape static inspection.
+Literal declarations in argparse, Click, Typer, optparse, getopt, docopt, fastcore 2 `@call_parse` and several other parser patterns help infer labels, types, restrictions and groups. A working example also works for many custom parsers. Repeat `-e` for tabs, use `--more-options` to expose additional discoverable settings, or set `[fields."--flag"]` in TOML. See [tasks and groups](tasks.md). Use `--bin` if a package exposes multiple unrelated programs. Dynamic parser definitions can escape static inspection.
 
 For example, `md2html chapter.md --out report.html --hl off --toc` with `--package mdhtml==0.2.5 --more-options` reads the mode choices and exposes `--fragment` and `--no-auto-ids` in advanced settings. The page uses the selected console entry. Dynamically delegated parameters can still require an example. For a document with code blocks, keep highlighting off unless the highlighter is available.
+
+A package can hide its parser behind a console launcher. py2page follows a small number of calls and imports inside the distribution, including lazy imports, without loading those modules into the builder. For example, `py2page build --package num2words==0.5.14 -e "num2words 42" --more-options --compact` makes the number editable and adds a language setting. Change it to `fr` and the downloaded text reads `quarante-deux`.
+
+For options registered dynamically, add `--help-file usage.txt --more-options` to a build. Use a public UTF-8 help sheet for the selected command. On Python this fills in missing, unambiguous flags and preserves declarations in source. Help descriptions may appear in the page. Avoid including credentials or machine-specific details. One sheet covers one Python entry. Run a real example with `--verify` to check the result.
 
 ### Folders and side files
 

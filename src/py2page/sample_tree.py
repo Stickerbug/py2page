@@ -233,6 +233,13 @@ def classify(parts, samples, overrides, directory, *, explicit):
         if value and sample_name(value, samples) and dec.get("file_role") != "output":
             p["kind"] = "file"
             continue
+        # A declared Path can point at an uploaded tree. Preserve its trailing
+        # slash until folder_control binds it, before validating file names.
+        if dec.get("file_role") != "output" and (
+            value.removeprefix("./").removesuffix("/") in roots
+            or (value.endswith("/") and "://" not in value and not p.get("flag"))
+        ):
+            p["directory"] = True
         if not p.get("flag") and name in (
             "directory",
             "folder",

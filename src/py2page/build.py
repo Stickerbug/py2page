@@ -43,6 +43,7 @@ KEYS = {
     "local_imports",
     "public_env",
     "more_options",
+    "help_file",
     "helpers",
     "helper_wasm",
     "wheels",
@@ -444,6 +445,12 @@ def prepare(config, core=None, *, runtimes=None):
                 modern_fastcore="fastcore" not in wheels
                 or wheels["fastcore"].version.startswith("2."),
             )
+            if config.get("help_file"):
+                from .usage import supplement_options
+
+                if inspected:
+                    raise ValueError("Use one Python entry per --help-file")
+                supplement_options(info, config["help_file"])
             inspected[selection] = (entry, info)
         entry, info = inspected[selection]
         if public_env:

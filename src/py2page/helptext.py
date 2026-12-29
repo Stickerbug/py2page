@@ -15,7 +15,7 @@ from .catalog import SENSITIVE
 ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\n]*\x07)")
 FLAG = re.compile(r"--?(?:\[no-])?[\w?.][\w?.-]*", re.ASCII)
 SECRET = re.compile(
-    r"^--(?:env|header|user|auth(?:entication)?|key|credentials?|authorization)$", re.I
+    r"^--(?:env|header|user|pass|auth(?:entication)?|key|credentials?|authorization)$", re.I
 )
 
 

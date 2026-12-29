@@ -1,6 +1,7 @@
 """Follow thin Python entry points as data, never importing project code."""
 
 import ast
+import heapq
 import re
 from importlib.util import resolve_name
 from pathlib import PurePath
@@ -119,30 +120,60 @@ def selected_source(source, target, commands):
     return b"".join(lines)
 
 
+def dotted_call(expr):
+    """Recover direct dotted references. Computed call targets stay opaque."""
+    parts = []
+    while isinstance(expr, ast.Attribute):
+        parts.append(expr.attr)
+        expr = expr.value
+    if isinstance(expr, ast.Name):
+        return ".".join([expr.id, *reversed(parts)])
+    return ""
+
+
 def forwarded(source, path, symbol):
-    """Resolve direct imports used by a launcher, including aliases and relative imports."""
+    """Find imports a launcher calls, including lazy imports and local wrappers."""
     try:
         body = parse_source(source).body
     except (SyntaxError, ValueError, RecursionError):
         return
     package = path.rpartition("/")[0].replace("/", ".")
-    # Restrict probes to imported symbols called by the launcher. Never scan an
-    # entire distribution just because it contains files named cli.py.
-    names = {symbol} if symbol else set()
-    for statement in body:
-        if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            if statement.name != symbol:
-                continue
-        for node in ast.walk(statement):
-            if isinstance(node, ast.Call):
-                func = node.func
-                if isinstance(func, ast.Name):
-                    names.add(func.id)
-                if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
-                    names.add(func.value.id + "." + func.attr)
-    for node in body:
-        if not isinstance(node, (ast.Import, ast.ImportFrom)):
-            continue
+    definitions = {
+        item.name: item
+        for item in body
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    }
+    pending = [
+        item
+        for item in body
+        if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    ]
+    names = set()
+    imports = []
+    visited = set()
+    if symbol:
+        names.add(symbol)
+    # Follow same-module helper calls, including a method on a named class.
+    # Each definition is inspected at most once. Never scan unrelated launchers.
+    while True:
+        for statement in pending:
+            for node in ast.walk(statement):
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    imports.append(node)
+                elif isinstance(node, ast.Call) and (target := dotted_call(node.func)):
+                    names.add(target)
+        reached = {n.partition(".")[0] for n in names} & definitions.keys() - visited
+        if not reached or len(visited) >= 24:
+            break
+        reached = sorted(reached)[: 24 - len(visited)]
+        visited.update(reached)
+        pending = [definitions[key] for key in reached]
+
+    paths = {}
+    for target in sorted(names):
+        paths.setdefault(target.partition(".")[0], []).append(target)
+    links = {}
+    for node in imports:
         base = ""
         if isinstance(node, ast.ImportFrom):
             try:
@@ -151,30 +182,73 @@ def forwarded(source, path, symbol):
                 continue
         for item in node.names:
             alias = item.asname or item.name
-            if alias in names and base:
-                yield base, item.name
-            for call in sorted(n for n in names if n.startswith(alias + ".")):
-                yield (base + "." if base else "") + item.name, call.split(".")[-1]
+            for target in paths.get(alias.partition(".")[0], ()):
+                if target == alias and base:
+                    links[base, item.name] = None
+                elif target.startswith(alias + "."):
+                    module = (base + "." if base else "") + item.name
+                    tail = target[len(alias) + 1 :]
+                    links[module, tail.partition(".")[0]] = None
+                    # 'from pkg.mod import Class; Class.parse_args()'
+                    if base:
+                        links[base, item.name] = None
+                    if "." in tail:
+                        sub, _, leaf = tail.rpartition(".")
+                        links[module + "." + sub, leaf] = None
+
+    yield from links
 
 
-def declarations(path, source, read, symbol=""):
-    """Follow up to three small wrapper modules. The entry executed never changes."""
+PARSER_NAME = re.compile(
+    r"(?:^|[._])(?:cmdline|args?|parser|parse|arguments?|options?|flags?)(?:$|[._])",
+    re.I,
+)
+LAUNCHER_NAME = re.compile(
+    r"(?:^|[._])(?:cli|main|app(?:lication)?|bootstrap|launcher|config(?:uration)?)(?:$|[._])", re.I
+)
+PARSER_SOURCE = re.compile(
+    rb"\b(?:add_argument|add_option|option|argument|docopt|call_parse|typer\.Option|typer\.Argument)\s*\("
+    rb"|@call_parse\b|@[\w.]+\.command\("
+)
+
+
+def declarations(path, source, read, symbol="", *, parser_only=False, exclude=()):
+    """Read a bounded graph of launchers. The entry executed never changes."""
     pieces = {path: source}
-    queue = [(path, symbol, 0)]
-    while queue and len(pieces) < 6:
-        name, symbol, level = queue.pop(0)
-        if level >= 3 or len(pieces[name]) > 128000:
-            continue
-        for module, func in forwarded(pieces[name], name, symbol):
-            stem = module.replace(".", "/")
-            if len(pieces) >= 6:
-                break
-            for sibling in (stem + "/__init__.py", stem + ".py"):
-                if sibling in pieces:
-                    break
+    queue = []
+    seen = set()
+    fallback = b""
+    visited = {(path, symbol)}
+
+    def enqueue(name, function, depth):
+        if depth > 4 or len(pieces[name]) > 128000:
+            return
+        for module, func in forwarded(pieces[name], name, function):
+            if (module, func) in seen or len(seen) >= 256:
+                continue
+            seen.add((module, func))
+            ref = module.rsplit(".", 1)[-1] + "." + func
+            priority = 0 if PARSER_NAME.search(ref) else 1 if LAUNCHER_NAME.search(ref) else 2
+            heapq.heappush(queue, (priority, depth, len(seen), module, func))
+
+    enqueue(path, symbol, 1)
+    while queue and len(visited) < 12:
+        priority, depth, _, module, func = heapq.heappop(queue)
+        stem = module.replace(".", "/")
+        for sibling in (stem + "/__init__.py", stem + ".py"):
+            if sibling not in pieces:
                 data = read(sibling)
-                if data is not None and len(data) <= 512000:
-                    pieces[sibling] = data
-                    queue.append((sibling, func, level + 1))
-                    break
-    return b"\n".join(pieces.values())
+                if data is None or len(data) > 512000:
+                    continue
+                pieces[sibling] = data
+                # A CLI can import another program. Prefer its own parser or
+                # launcher over a generic helper and never merge both catalogs.
+                if parser_only and sibling not in exclude and PARSER_SOURCE.search(data):
+                    if priority < 2:
+                        return data
+                    fallback = fallback or data
+            if (sibling, func) not in visited:
+                visited.add((sibling, func))
+                enqueue(sibling, func, depth + 1)
+            break
+    return fallback if parser_only else b"\n".join(pieces.values())

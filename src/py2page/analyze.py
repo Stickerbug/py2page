@@ -260,6 +260,10 @@ def analyze(
         info.args.extend(a for a in absl_params(nodes, read) if a)
     if modern_fastcore and info.imports & {"fastcore.script", "fastcore.all"}:
         info.args.extend(a for a in fastcore_params(tree, source, read, symbol) if a)
+    if "docopt" in info.imports and not info.args:
+        from .usage import docopt_params
+
+        info.args.extend(docopt_params(nodes, read))
     if "getopt" in info.imports:
         info.args.extend(a for a in getopt_params(nodes, read) if a)
     info.args.extend(a for a in decorated_params(nodes, read, info.commands) if a)

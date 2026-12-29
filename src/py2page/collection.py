@@ -161,7 +161,12 @@ def prepare_member(cfg, mode, fast_start, cores):
     app = prepare(cfg, runtimes=cores)
     return (
         app,
-        [*cfg.get("helper_wasm", []), *cfg.get("include", []), *cfg.get("wheels", [])],
+        [
+            *cfg.get("helper_wasm", []),
+            *cfg.get("include", []),
+            *cfg.get("wheels", []),
+            *(cfg[k] for k in ("help_file",) if k in cfg),
+        ],
         app.spec,
     )
 

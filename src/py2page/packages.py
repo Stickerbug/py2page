@@ -27,7 +27,7 @@ from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import Version
 
 from . import ports
-from .entrypoints import declarations, sample_command, selected_source
+from .entrypoints import PARSER_SOURCE, declarations, sample_command, selected_source
 from .runtimes import DEFAULT, RUNTIMES, for_target
 from .runtimes import PYODIDE as PYODIDE
 from .syntax import parse as parse_source
@@ -323,12 +323,27 @@ class Wheel:
                 filename = f"{root}/{stem}.py"
                 if filename in z.namelist() and z.getinfo(filename).file_size <= 320000:
                     candidates.append(filename)
-            sources = [
-                selected_source(z.read(n), entry, points) if n in candidates[:2] else z.read(n)
+            sources = {
+                n: selected_source(z.read(n), entry, points) if n in candidates[:2] else z.read(n)
                 for n in dict.fromkeys(candidates)
-                if n in z.namelist() and z.getinfo(n).file_size < 1500000
-            ]
-            return dict(kind="console", target=entry, command=command), b"\n".join(sources)
+                if n in z.NameToInfo and z.getinfo(n).file_size < 1500000
+            }
+            source = b"\n".join(sources.values())
+            if source and not PARSER_SOURCE.search(source):
+
+                def read(path):
+                    if path in z.NameToInfo and z.getinfo(path).file_size <= 512000:
+                        return z.read(path)
+
+                for path in candidates[:2]:
+                    if path in sources:
+                        extra = declarations(
+                            path, sources[path], read, func, parser_only=True, exclude=sources
+                        )
+                        if extra:
+                            source += b"\n" + extra
+                        break
+            return dict(kind="console", target=entry, command=command), source
 
 
 def universal(meta, python):

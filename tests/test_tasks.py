@@ -224,6 +224,61 @@ def publish(
         other = analyze(b"from other import call_parse\n@call_parse\ndef f(x): pass", local=True)
         self.assertEqual(other.args, [])
 
+    def test_docopt_aliases_defaults_and_private_values(self):
+        info = analyze(
+            b'''
+"""Format a count.
+Usage:
+  count [options] <number>
+  count --list
+Options:
+  -l --lang=<lang>  Output language [default: en].
+  -q --quiet        Quiet mode.
+  --pass=<value>    Credentials.
+  --list            Print languages.
+"""
+from docopt import docopt
+options=docopt(__doc__)
+''',
+            local=False,
+        )
+        self.assertEqual([a["key"] for a in info.args], ["number", "lang", "quiet", "list"])
+        self.assertEqual(info.args[1]["aliases"], ["-l", "--lang"])
+        self.assertEqual(info.args[1]["default"], "en")
+        fields = make_fields(info, ["-q", "17"], {}, {}, local=False, more_options=True)
+        kinds = {f["key"]: f["kind"] for f in fields}
+        self.assertEqual(
+            kinds, {"--lang": "text", "--list": "bool", "-q": "bool", "number": "number"}
+        )
+
+    def test_python_saved_help_adds_only_unambiguous_missing_flags(self):
+        from py2page.usage import supplement_options
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "usage.txt"
+            path.write_text(
+                "Options:\n  --trim STRING  Trim characters\n  -c, --count INT  Copies\n  --token STR  Auth\n"
+            )
+            info = analyze(b"p.add_argument('--trim',action='store_true')", local=True)
+            supplement_options(info, path)
+            self.assertEqual([a["flag"] for a in info.args], ["--trim", "--count"])
+            self.assertTrue(info.args[0]["boolean"])
+            self.assertEqual(info.args[1]["type"], "int")
+            path.write_text("   --fake  Enable\n   --fake PATH  Input\n")
+            with self.assertRaisesRegex(ValueError, "unambiguous"):
+                supplement_options(info, path)
+
+    def test_directory_operand_wins_over_declared_file_hint(self):
+        info = analyze(b"p.add_argument('path', type=Path)", local=False)
+        samples = {"src/fruit.py": "x"}
+        for operand in ("src/", "./src/", "src"):
+            with self.subTest(operand):
+                fields = make_fields(info, [operand], samples, {}, local=False)
+                self.assertEqual([f["kind"] for f in fields], ["folder", "literal"])
+                self.assertEqual(fields[0]["mount"], "src")
+                self.assertEqual(fields[1]["value"], operand)
+                self.assertEqual(fields[0]["tree"], list(samples))
+
     def test_conditions_and_conflicts(self):
         fields = binding(
             """

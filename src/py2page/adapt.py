@@ -455,7 +455,6 @@ def adapted(args, config, attempt):
             native or path or config.get("package") or config.get("installed") or config.get("npm")
         )
         or config.keys() & {"tool", "download_url"}
-        or ("help_file" in config and not (javascript or native))
         or any(k.startswith("media_") for k in config)
         or config.get("mode") == "lite"
         or not (config.get("example") or config.get("examples") or config.get("sample"))
