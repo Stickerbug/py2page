@@ -468,6 +468,23 @@ input[type="checkbox"] {
   background: var(--wash);
   border-color: var(--blue);
 }
+.drop > img {
+  width: clamp(52px, 24%, 90px);
+  height: 52px;
+  flex: none;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 5px;
+}
+#content > img {
+  display: block;
+  margin: auto;
+  max-width: 100%;
+  max-height: 65dvh;
+  object-fit: contain;
+  background: #fff;
+}
 .drop > svg:last-child {
   color: var(--blue);
   margin-left: auto;

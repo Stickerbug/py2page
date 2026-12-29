@@ -4,8 +4,8 @@
   "issues": [],
   "tools": {
     "sqlite3": {
-      "bytes": 858267,
-      "sha256": "e1961777aff8ae9c97f463af596d90fff2eb52d652f62eeb84e52a6620a06182",
+      "bytes": 863774,
+      "sha256": "a9891193d050d8d311ce41cd268b332ae40cdb846da44ec3fe026f6a3ecbc7fc",
       "downloads": [
         {
           "name": "results.csv",
@@ -43,8 +43,8 @@
       }
     },
     "magick": {
-      "bytes": 5910066,
-      "sha256": "4965839583e18b8bd57095755595b31320e9e5e312f8469f4fbec3fbb823e9fd",
+      "bytes": 5926820,
+      "sha256": "aceac50e4b03a80498d2db6a2f426a10e4c1cc5f97f6f7fe2b5074ea6c6ccca8",
       "downloads": [
         {
           "name": "coast.webp",
@@ -54,17 +54,17 @@
         {
           "name": "coast-gray.png",
           "bytes": 17744,
-          "sha256": "09819af9efb0358c467548b2642b24f096e2bdf3c62f418513b7b902a6170b06"
+          "sha256": "cc1b9a2d34651b399670d4e192a1eef594524c337f76f6713294cdb12d649c9c"
         },
         {
           "name": "coast-rotated.png",
           "bytes": 44566,
-          "sha256": "8e8f6772826eb085dcbb77f11d403d3330ecdae46c007dce48e9f5d050d03d03"
+          "sha256": "c420d18cdda2c312ab6ddf1599b945c4796f76c09f4feb73a9cfef85d1cb34df"
         },
         {
           "name": "图片.png",
           "bytes": 17793,
-          "sha256": "8e295d83bbd8dd8b53b0aad3e13d61024d9a7a75457974f53ef2649c9ff8eb5e"
+          "sha256": "4afe11b4af74017bcc6378693438d4aabc00df339d4f3992625f97a26860fe54"
         }
       ],
       "engine": {
@@ -77,13 +77,13 @@
       }
     },
     "pandoc": {
-      "bytes": 16326907,
-      "sha256": "a13aabc8ac66ee70f8374437d98158fe6433a21bbee5afd99006dcbff3d27095",
+      "bytes": 16341482,
+      "sha256": "0e6e2988a2445eeb622cdcb36597f1a1cfd1d3b49721da666ed2e5aa50a7e250",
       "downloads": [
         {
           "name": "notes.docx",
-          "bytes": 11179,
-          "sha256": "a114116790540484868c7129f8bcd8ec7872be86faf0122fbb9e2b092b531cf1"
+          "bytes": 11178,
+          "sha256": "b31a045f0cf46d43eb2987a4bf26a0010e9e3c7aab627a983260d0c683319edb"
         },
         {
           "name": "roundtrip.md",
@@ -97,8 +97,8 @@
         },
         {
           "name": "中文.docx",
-          "bytes": 10454,
-          "sha256": "d4c6458486d6232c8ffdaf19121b8c3b78759903035ae39d38b559095c26b853"
+          "bytes": 10453,
+          "sha256": "e17317fbf3243762b3951414f3741da199e64c05f1982e7ef18623422dde7cf7"
         }
       ],
       "engine": {
@@ -111,8 +111,8 @@
       }
     },
     "ffmpeg": {
-      "bytes": 12379505,
-      "sha256": "975dff837ada5dabd463f081a0049258f51a214733021062e0ff2921c176d7a1",
+      "bytes": 12395867,
+      "sha256": "429d5c49a09594fbb947b4d1d82fcc2cb7f402bf77069c58bab28f30882b7e65",
       "downloads": [
         {
           "name": "frame.png",
@@ -149,6 +149,64 @@
         "note": "Single-thread FFmpeg CLI. Local files only. The loader instantiates an embedded WebAssembly module."
       },
       "mean_absolute_channel_error": 0.748
+    },
+    "tesseract": {
+      "bytes": 6456705,
+      "sha256": "c66f4b80a112350b5ebea1375ffe38149378d7acf36a4f9ea2ed14e96d81432d",
+      "downloads": [
+        {
+          "name": "receipt.txt",
+          "bytes": 56,
+          "sha256": "b7e9b8b126417342ab4ccbe47774b8f15d0363f84f737ff3532eccc54468605c"
+        },
+        {
+          "name": "note.txt",
+          "bytes": 24,
+          "sha256": "9ef113b6ef87ad875e873853fe9365ec5d935906d9546931f8b1fe98b249b41c"
+        },
+        {
+          "name": "postcard.txt",
+          "bytes": 13,
+          "sha256": "e494843ae795cb37764da751d747d36b66dd435a7d8f544875fe02ad6c15d341"
+        },
+        {
+          "name": "postcard.tsv",
+          "bytes": 282,
+          "sha256": "0920c51ca529cbcb584b4c73793315e55a49753798d0af3699343f17fbca9255"
+        },
+        {
+          "name": "postcard.box",
+          "bytes": 208,
+          "sha256": "3f3140a65ba8db7275466005855f1cd1f78ebdc86e430e71ba29245fbc5be023"
+        },
+        {
+          "name": "postcard.hocr",
+          "bytes": 707,
+          "sha256": "c9906ae91e4e76c1b8929e7c6f4443ae6af1517962e6ec83d1cfb954b3dda509"
+        },
+        {
+          "name": "postcard.pdf",
+          "bytes": 13478,
+          "sha256": "402ff7738f849c5d3651803fea07065bed764fd4b5cc0307ae784d473de14ab1"
+        },
+        {
+          "name": "postcard.txt",
+          "bytes": 13,
+          "sha256": "e494843ae795cb37764da751d747d36b66dd435a7d8f544875fe02ad6c15d341"
+        }
+      ],
+      "engine": {
+        "label": "Tesseract 5.1.0-284-g9c08",
+        "package": "tesseract.js-core",
+        "version": "6.1.2",
+        "url": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-6.1.2.tgz",
+        "sha256": "1b5863e7d912de9fc639222a38ede7876b2344565f8ad8d9527b242b0d793e24",
+        "note": "Tesseract 5.1 via the SIMD LSTM API and pinned tessdata_fast 4.1.0 language files.",
+        "models": {
+          "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+          "chi_sim": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730"
+        }
+      }
     }
   },
   "chromium": "158.0.8127.0",

@@ -46,6 +46,7 @@ KEYS = {
     "helper_wasm",
     "wheels",
     "helper_tools",
+    "ocr_languages",
     "serial_threads",
     "serial_pool",
     "notebook_kernel",
@@ -202,6 +203,8 @@ def prepare(config, core=None, *, runtimes=None):
         raise ValueError("Provide between 1 and 64 example commands")
     multiple = len(examples) > 1
     samples = public_samples(config.get("sample", []))
+    if config.get("ocr_languages") and "tesseract" not in config.get("helper_tools", []):
+        config = dict(config, helper_tools=[*config.get("helper_tools", []), "tesseract"])
     dependencies = list(config.get("dependencies", []))
     if "git" in config.get("helper_tools", []):
         from .helpers import DULWICH
@@ -869,6 +872,8 @@ def page_parts(apps, mode):
     if any("ruff" in app.spec.get("helpers", {}).get("tools", {}) for app in apps):
         runner += "\n" + read("ruff-helper.py")
         worker += "\n" + read("ruff-helper.js")
+    if any("tesseract" in app.spec.get("helpers", {}).get("tools", {}) for app in apps):
+        worker += "\n" + read("raster.js") + "\n" + read("ocr.js") + "\n" + read("ocr-helper.js")
     if any(app.programs is not None for app in apps):
         worker += "\n" + read("helper-tools.js")
         if any(app.programs for app in apps):
@@ -965,7 +970,7 @@ def page_parts(apps, mode):
     return template, "\n".join(read(x) for x in scripts), data
 
 
-UI_SCRIPTS = ("common.js", "ui.js", "tasks.js", "preview.js", "app.js")
+UI_SCRIPTS = ("common.js", "raster.js", "ui.js", "tasks.js", "preview.js", "app.js")
 
 
 def app_template(policy, css, *, extension=False, wasm=True, js_codegen=False, document=False):

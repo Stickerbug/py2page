@@ -56,6 +56,10 @@ PAGES = {
         "build -c examples/documents/books.toml --expect-file books.html --zip",
         "山径观察",
     ),
+    "ocr-zh": (
+        "build -c examples/documents/ocr/page.toml --expect-file text.txt --zip",
+        "请带上一本喜欢的书",
+    ),
     "clean-zh": (
         "build -c examples/documents/clean.toml --expect-file demo.ipynb --zip",
         "print(sum(pages))",
@@ -79,6 +83,7 @@ NON_PYTHON = {
     "xml-zh",
     "books-zh",
     "clean-zh",
+    "ocr-zh",
 }
 
 

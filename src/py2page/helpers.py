@@ -36,13 +36,17 @@ def helper_programs(config, registry):
             reserve(name)
             metadata[name] = dict(kind="git", version=DULWICH, sha256=DULWICH_SHA256)
             continue
-        if name not in ("jq", "ruff"):
+        if name not in ("jq", "ruff", "tesseract"):
             raise ValueError(
-                "Only jq, ruff and git are built-in helpers. For WASI use helper_wasm."
+                "Only jq, ruff, tesseract and git are built-in helpers. For WASI use helper_wasm."
             )
         reserve(name)
         engine = ENGINES[name]
         metadata[name] = dict(kind="builtin", version=engine.version, sha256=engine.digest)
+        if name == "tesseract":
+            from .ocr import helper_languages
+
+            metadata[name]["models"] = helper_languages(config)
     for path in config.get("helper_wasm", []):
         if path.suffix != ".wasm":
             raise ValueError("Use a .wasm file for a WASI helper")
@@ -79,9 +83,16 @@ def pack_tools(app, mode, notices):
             assets, license = resources(engine)
             notices[engine.package] = license
             for n in engine.notices:
-                folder = "licenses" if n == "emscripten" else "notices"
+                folder = "licenses" if n in ("emscripten", "tesseract") else "notices"
                 notices[n] = (ROOT / folder / (n + ".txt")).read_text("utf8")
             tools[name] = dict(kind="builtin", data=pack(assets["module"]))
+            if name == "tesseract":
+                from .ocr import model_assets
+
+                models = model_assets(info["models"])
+                tools[name].update(
+                    wasm=pack(assets["wasm"]), models={k: pack(v) for k, v in models.items()}
+                )
             if name == "ruff":
                 tools[name].update(wasm=pack(assets["wasm"]), version=engine.version)
     result = dict(commands=tools)

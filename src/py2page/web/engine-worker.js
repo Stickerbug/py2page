@@ -21,7 +21,7 @@ async function loadEngine({ assets, compiled, cache }) {
       self.postMessage({ prepared: true });
     }
   }
-  return { glue, wasm, shim };
+  return { glue, wasm, shim, assets };
 }
 // A text engine accepts one stream. Bridge file operands by their positions,
 // never by comparing a filename to arbitrary user-supplied option values.

@@ -17,6 +17,7 @@ from .filefields import control, guest_file, literal
 from .mediafields import media_fields
 
 FILE_TOOLS = {
+    "tesseract": ("Tesseract OCR", ("Extract text", "提取文字"), ".png,.jpg,.jpeg"),
     "magick": ("ImageMagick", ("Convert image", "处理图片"), ".png,.jpg,.jpeg,.webp"),
     "ffmpeg": (
         "FFmpeg",
@@ -77,6 +78,7 @@ def demo_files(tool):
     if tool == "sqlite3":
         return {"orders.db": demo_database()}
     names = {
+        "tesseract": {"receipt.png": "receipt.png"},
         "magick": {"coast.png": "coast.png"},
         "ffmpeg": {"scene.mp4": "scene.mp4"},
         "pandoc": {"notes.md": "notes.md", "notes.docx": "notes.docx"},
@@ -119,14 +121,18 @@ def sql_fields(tokens, zh):
     return src, fields
 
 
-def file_task(tool, example, label, index, zh, samples):
+def file_task(tool, example, label, index, zh, samples, *, models=None, defaults=False):
     tokens = shlex.split(example)
     if not tokens or tokens.pop(0) != tool:
         raise ValueError(f"Start the example with {tool}")
     if any("\0" in t for t in tokens):
         raise ValueError("Invalid command argument")
     entry = dict(kind="engine", command=tool)
-    if tool == "sqlite3":
+    if tool == "tesseract":
+        from .ocr import fields as ocr_fields
+
+        src, out, fields = ocr_fields(tokens, models, zh, demo=defaults)
+    elif tool == "sqlite3":
         src, fields = sql_fields(tokens, zh)
         out = "results.csv"
     else:
@@ -196,16 +202,24 @@ def prepare_file_tool(tool, engine, cfg, mode, examples, timeout):
     items = [(f"任务 {i}" if zh else f"Task {i}", ex) for i, ex in enumerate(examples, 1)] or [
         (row[zh], row[2]) for row in engine.examples
     ]
-    tasks = [file_task(tool, ex, label, i, zh, samples) for i, (label, ex) in enumerate(items, 1)]
+    models = None
+    if tool == "tesseract":
+        from .ocr import languages
+
+        models = languages(cfg, examples)
+    tasks = [
+        file_task(tool, ex, label, i, zh, samples, models=models, defaults=not examples)
+        for i, (label, ex) in enumerate(items, 1)
+    ]
     if examples:
         label_tasks(tasks)
-        if tool != "sqlite3":
+        if tool not in ("sqlite3", "tesseract"):
             name_operations(tasks, zh)
     used = {field.get("sample") for t in tasks for field in t["fields"]}
     if set(samples) - used:
         raise ValueError("Choose samples matching the input filename or supported file type")
     description = engine.description[zh]
-    if examples and tool != "sqlite3":
+    if examples and tool not in ("sqlite3", "tesseract"):
         description = {
             "magick": (
                 "Edit an image locally and preview the result.",
@@ -245,6 +259,8 @@ def prepare_file_tool(tool, engine, cfg, mode, examples, timeout):
         samples=list(samples),
         warnings=[],
     )
+    if models:
+        spec["engine"]["models"] = models
     if tool in ("ffmpeg", "pandoc", "magick"):
         spec["warnings"].append(
             "Review bundled licenses and corresponding source requirements before redistribution. See docs/files.md."

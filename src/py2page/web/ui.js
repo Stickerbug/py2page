@@ -126,8 +126,15 @@ function dialogAbout() {
             ]
           : []),
         ...(spec.libraries || []).map(
-          (item) => item.name + " " + item.version + " · " + item.file +
-            (item.url ? "\n" + item.url : "") + "\nSHA-256 " + item.sha256,
+          (item) =>
+            item.name +
+            " " +
+            item.version +
+            " · " +
+            item.file +
+            (item.url ? "\n" + item.url : "") +
+            "\nSHA-256 " +
+            item.sha256,
         ),
         ...spec.packages.map(
           (w) =>
@@ -223,6 +230,29 @@ function editFile(f) {
     ),
   );
 }
+// Only inert, bounded raster images are shown as thumbnails. Use a private
+// URL so clearing previous outputs does not invalidate the original image.
+function originalImage(file, onError) {
+  if (!file?.bytes || !/\.(?:png|jpe?g)$/i.test(file.name)) return;
+  let mime;
+  try {
+    mime = checkRaster(file.bytes);
+  } catch {
+    return;
+  }
+  const image = el("img");
+  const url = URL.createObjectURL(new Blob([file.bytes], { type: mime }));
+  image.alt = "";
+  image.decoding = "async";
+  image.onload = () => URL.revokeObjectURL(url);
+  image.onerror = () => {
+    URL.revokeObjectURL(url);
+    if (image.isConnected) onError(image);
+  };
+  image.src = url;
+  return image;
+}
+
 function addFile(f, wrap) {
   let fileRevision = 0;
   const picker = el("input"),
@@ -244,7 +274,17 @@ function addFile(f, wrap) {
     dirty();
   });
   const actions = el("div", "editrow");
-  actions.append(edit, remove);
+  const original = button(t("View image", "查看原图"), () => {
+    const file = files.get(f);
+    const image = originalImage(file, (node) =>
+      node.replaceWith(t("Preview unavailable", "无法预览")),
+    );
+    if (!image) return;
+    image.alt = file.name;
+    modal(file.name, image);
+    $("dialog").addEventListener("close", () => image.remove(), { once: true });
+  });
+  actions.append(edit, original, remove);
   function paint() {
     const file = files.get(f),
       meta = el("span", "meta");
@@ -254,7 +294,13 @@ function addFile(f, wrap) {
         (f.accept ? f.accept.toUpperCase() + " · " : "") + t("Up to ", "最大 ") + limitMiB + " MiB";
     const name = file ? file.name : t("Choose or drop a file", "点击选择或拖入文件");
     meta.append(el("strong", null, name), el("span", null, help));
-    drop.replaceChildren(file ? fileBadge(name) : icon("upload", 26), meta);
+    drop.dataset.ready = String(!!file);
+    const thumbnail = originalImage(file, (node) => {
+      node.replaceWith(fileBadge(name));
+      original.hidden = true;
+    });
+    original.hidden = !thumbnail;
+    drop.replaceChildren(thumbnail || (file ? fileBadge(name) : icon("upload", 26)), meta);
     if (file) drop.append(icon("swap", 20));
     drop.title = file ? t("Replace file", "替换文件") : name;
     drop.setAttribute("aria-label", drop.title + " · " + name);

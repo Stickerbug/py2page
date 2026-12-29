@@ -29,6 +29,34 @@ class FileTools(unittest.TestCase):
                     self.assertEqual(len(files), 1)
                     self.assertIn(files[0]["sample"], page.samples["files"])
 
+    def test_ocr_models_and_fields(self):
+        spec = app(
+            "tesseract", "tesseract picture.png out -l chi_sim+eng --psm 6 pdf", language="zh"
+        ).spec
+        models = spec["engine"]["models"]
+        self.assertEqual(list(models), ["chi_sim", "eng"])
+        self.assertTrue(all(len(v) == 64 for v in models.values()))
+        self.assertEqual(spec["stdout"], "out.pdf")
+        fields = {item["key"]: item for item in spec["fields"]}
+        self.assertEqual(fields["-l"]["optionLabels"]["chi_sim+eng"], "简体中文 + 英语")
+        self.assertEqual(fields["--psm"]["value"], "6")
+        self.assertEqual(fields["format"]["value"], "pdf")
+        self.assertTrue(app("tesseract").spec["autorun"])
+        self.assertEqual(app("tesseract", "tesseract in.jpg out makebox").spec["stdout"], "out.box")
+        multi = app("tesseract", "tesseract in.jpg out -l jpn", "tesseract receipt.png text").spec
+        self.assertEqual(set(multi["engine"]["models"]), {"eng", "jpn"})
+
+    def test_ocr_rejects_unsafe_or_unavailable_modes(self):
+        for bad in ["-l ../eng", "-l osd", "-l eng+", "--psm 0", "--tessdata-dir /tmp", "pdf txt"]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                app("tesseract", "tesseract in.jpg out " + bad)
+        with self.assertRaisesRegex(ValueError, "four"):
+            app("tesseract", ocr_languages=["eng", "deu", "jpn", "ita", "ara"])
+        with self.assertRaisesRegex(ValueError, "simple"):
+            app("tesseract", "tesseract photo.jpg dir/result")
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            app("sqlite3", ocr_languages=["eng"])
+
     def test_document_engines_bind_input_and_output_flags(self):
         diagram = app("mmdc", "mmdc --input=plan.mmd -o out/plan.svg --width 640 -t dark")
         spec = diagram.spec

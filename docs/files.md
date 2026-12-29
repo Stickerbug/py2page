@@ -22,11 +22,31 @@ The first build downloads a pinned engine from the npm registry and checks SHA-2
 | Page | Compact HTML | Built-in tasks | Implementation |
 | --- | ---: | --- | --- |
 | [SQLite](cli/sqlite3.png) | 0.82 MiB | Query rows, inspect schema, export CSV or JSON | SQLite WASM 3.55.0-build1, read-only API |
-| [ImageMagick](cli/magick-zh.png) | 5.64 MiB | Resize to WebP, convert to grayscale, rotate, compare with original | ImageMagick 7.1.2-37 Q8 via `@imagemagick/magick-wasm` 0.0.47 |
-| [FFmpeg](cli/ffmpeg-zh.png) | 11.81 MiB | Capture a frame, extract audio, cut a clip, compress video | FFmpeg 9.0.2 via `@ffmpeg/core` 0.13.0, single-thread CLI |
-| [Pandoc](cli/pandoc-zh.png) | 15.57 MiB | Markdown to Word, Word to Markdown, Markdown to HTML | Pandoc 3.14 via `pandoc-wasm` 1.2.0, conversion API |
+| [Tesseract](cli/ocr-zh.png) | 6.16 MiB | Read text, inspect word positions, make a searchable PDF | Tesseract 5.1 via `tesseract.js-core` 6.1.2, English and simplified Chinese, PDF viewer |
+| [ImageMagick](cli/magick-zh.png) | 5.65 MiB | Resize to WebP, convert to grayscale, rotate, compare with original | ImageMagick 7.1.2-37 Q8 via `@imagemagick/magick-wasm` 0.0.47 |
+| [FFmpeg](cli/ffmpeg-zh.png) | 11.82 MiB | Capture a frame, extract audio, cut a clip, compress video | FFmpeg 9.0.2 via `@ffmpeg/core` 0.13.0, single-thread CLI |
+| [Pandoc](cli/pandoc-zh.png) | 15.58 MiB | Markdown to Word, Word to Markdown, Markdown to HTML | Pandoc 3.14 via `pandoc-wasm` 1.2.0, conversion API |
 
 Sizes refer to the [Chinese test pages](cli/files.json). See the [narrow dark layout](cli/magick-mobile.png). The app footer identifies the underlying tool. About lists the wrapper version, archive hash and licenses.
+
+## Turn a photo into searchable text
+
+[Download the bilingual example](try/ocr-zh.zip?raw=1) or build one locally. Select **View image** to compare with the original. Change the page layout to **Single line** for a label. Choosing **Searchable PDF** keeps the image and embeds a text layer.
+
+~~~sh
+py2page build --tool tesseract --compact --open
+py2page build --tool tesseract --compact --pdf-preview \
+  -e "tesseract invite.png text -l chi_sim+eng --psm 6" \
+  -s examples/documents/ocr/invite.png -o scan.html
+
+py2page build --package pytesseract==0.3.13 --compact --adapt \
+  -e "pytesseract -l chi_sim+eng note.png" \
+  -s examples/documents/ocr/note.png -o python-scan.html
+~~~
+
+The first page has the English engine and model only (3.48 MiB). The second infers two models from the example. Add `--pdf-preview` if you need to read PDF downloads in the page itself. The last command runs the actual Python package, including Pillow and a bundled Tesseract subprocess. It needs the `verify` extra and Chromium on the builder for `--adapt`, and recent Chromium with WebAssembly JSPI on the recipient's device. If you already know the dependency, replace `--adapt` with `--helper-tool tesseract`.
+
+Choose up to four [pinned languages](../src/py2page/ocr.py) with `-l` or repeated `--ocr-language`. The builder verifies the models from [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) via jsDelivr. They stay embedded offline. Language order affects spacing and recognition. The tests cover English and simplified Chinese. Check your own samples before sharing.
 
 ## Start with your own commands
 
@@ -57,15 +77,16 @@ The [command parser](../src/py2page/filetools.py) maps supported options to numb
 
 - **One input and one result per run**, each up to 16 MiB. Decompression and decoding can require much more memory. Start with short clips and small documents. A fresh worker runs each job. Where supported the page reuses a compiled module without retaining the previous worker's filesystem. Cancel terminates the worker. Timeouts are 120 seconds for FFmpeg and Pandoc, 30 seconds for the others. Override with `--timeout` (1–600 seconds).
 - **SQLite** needs a self-contained SQLite 3 snapshot. Export or back up a live database first. The page cannot read sidecar WAL files, encrypted databases or shell dot commands. Use one read-only `SELECT`, `WITH`, `VALUES` or `EXPLAIN` statement. The menu lists up to 50 tables. Give duplicate columns distinct aliases for JSON. BLOBs use hex and 64-bit integers are written as decimal digits. A consumer parsing JSON into JavaScript numbers can lose precision.
+- **Tesseract** reads a PNG or JPEG up to 16 megapixels and 16,384 pixels on either side. It supports LSTM, page layouts 3–11 and 13, and the output modes `txt`, `tsv`, `makebox`, `hocr` and `pdf`. Orientation detection, TIFF, PDF input and arbitrary Tesseract configuration files are unavailable.
 - **ImageMagick** reads the first frame of PNG, JPEG or WebP. Put the input first. The adapter applies resize, thumbnail, quality, colorspace, rotation, mirroring and metadata operations in order using the ImageMagick API. The build uses 8-bit channels. Encoded data and color rounding may differ across builds.
 - **FFmpeg** uses local media, a restricted demuxer list and selected encoder settings. No network URLs, playlists, devices, arbitrary filter graphs or multi-input mixing. A stream copy starts near a keyframe. Browser playback depends on codec support even when conversion succeeds.
 - **Pandoc** edits UTF-8 Markdown and related text inputs of up to 400,000 bytes inline. For DOCX up to 1 MiB it attempts a text preview by converting the result back to HTML. Preview elements are reconstructed without links, images, styles or scripts. **Downloaded HTML can still contain active content.** Inspect untrusted output as text. No PDF engine, external filters or additional resource files.
 
 ## Reproduce the checks
 
-Install `.[test]` and Chromium as in [CONTRIBUTING](../CONTRIBUTING.md). Run `python tests/file_browser.py sqlite3` for the lightweight CI case. For all four, install native ImageMagick 7 (`magick`), FFmpeg with ffprobe and Pandoc, then run `python tests/file_browser.py`. The optional `--reuse` switch tests the existing pages in `build/files/`. The report includes HTML hashes, browser version, downloaded filenames, sizes and hashes. Generated document metadata may vary.
+Install `.[test]` and Chromium as in [CONTRIBUTING](../CONTRIBUTING.md). Run `python tests/file_browser.py sqlite3 tesseract` for the two CI cases. For all five, install native ImageMagick 7 (`magick`), FFmpeg with ffprobe and Pandoc, then run `python tests/file_browser.py`. The optional `--reuse` switch tests the existing pages in `build/files/`. The report includes HTML hashes, browser version, downloaded filenames, sizes and hashes. Generated document metadata may vary.
 
-[18 offline downloads](cli/files.json) cover repeated runs and edits across 12 built-in tasks. The browser opens `file://` with networking disabled and records HTTP(S) requests and page errors. The tests check a 360 px dark layout and a 1366 px desktop, replaced files, invalid inputs and cancellation followed by a successful encode. SQLite rows were compared with Python's sqlite3. Image rotation matched native RGB bytes exactly. Pandoc tests read Word XML, convert the download back with native Pandoc and round-trip it in the page. A 640 × 360 FFmpeg frame had a mean absolute difference of 0.748 per channel on a 0–255 scale against native FFmpeg. Other checks inspect WAV samples, duration, streams and dimensions. This measures these tasks and inputs only.
+[26 offline downloads](cli/files.json) cover repeated runs and edits across 13 built-in tasks. The browser opens `file://` with networking disabled and records HTTP(S) requests and page errors. The tests check a 360 px dark layout and a 1366 px desktop, replaced files, invalid inputs and cancellation followed by a successful encode. The OCR tests check text, word coordinates, character boxes, hOCR and searchable PDF extraction. Text downloads for the receipt, Chinese line and invitation also matched native Tesseract with the same models. SQLite rows were compared with Python's sqlite3. Image rotation matched native RGB bytes exactly. Pandoc tests read Word XML, convert the download back with native Pandoc and round-trip it in the page. A 640 × 360 FFmpeg frame had a mean absolute difference of 0.748 per channel on a 0–255 scale against native FFmpeg. Other checks inspect WAV samples, duration, streams and dimensions. This measures these tasks and inputs only.
 
 ## Source and redistribution
 

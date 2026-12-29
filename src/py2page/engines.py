@@ -42,6 +42,22 @@ class Engine:
 
 
 ENGINES = {
+    "tesseract": Engine(
+        "tesseract.js-core",
+        "6.1.2",
+        "1b5863e7d912de9fc639222a38ede7876b2344565f8ad8d9527b242b0d793e24",
+        "tesseract-core-simd-lstm.js",
+        "tesseract-core-simd-lstm.wasm",
+        "LICENSE",
+        ("emscripten", "tesseract"),
+        "Tesseract 5.1 via the SIMD LSTM API and pinned tessdata_fast 4.1.0 language files.",
+        (
+            "Extract printed text from a photo or scan. A sharp, upright image works best.",
+            "从照片或扫描件中提取印刷文字。清晰、方向端正的图片效果更好。",
+        ),
+        (("Read text", "提取文字", "tesseract receipt.png receipt"),),
+        upstream="Tesseract 5.1.0-284-g9c08",
+    ),
     "magick": Engine(
         "@imagemagick/magick-wasm",
         "0.0.47",
@@ -681,6 +697,8 @@ def prepare_tool(cfg, mode, *, source_options=None, output_slots=()):
         }
         if "tool" in cfg:
             raise ValueError("Choose --wasm or --tool")
+    if tool == "tesseract":
+        extra.discard("ocr_languages")
     if tool in WASI_PORTS:
         extra -= {"directory", "fields", "examples", "more_options"}
     if extra:
@@ -781,6 +799,8 @@ def resources(engine):
         assets = {"module": member(engine.module)}
         if engine.wasm:
             assets["wasm"] = member(engine.wasm)
+        if engine.package == "tesseract.js-core":
+            assets["module"] += b"\nexport default TesseractCore;\n"
         if engine.package == "tailwindcss":
             # The publisher ships a self-contained CommonJS entry. Expose
             # only the compiler and the package's four public CSS imports.
@@ -863,6 +883,11 @@ def engine_data(app, mode):
             notices[engine.package] = license.replace("X.Y.Z", "3.14")
         more.extend(engine.notices)
     scripts = ["worker-common.js", "engine-" + tool + ".js", "engine-worker.js"]
+    if tool == "tesseract":
+        from .ocr import model_assets
+
+        assets.update(model_assets(app.spec["engine"]["models"]))
+        scripts[1:1] = ["raster.js", "ocr.js"]
     if tool in ("wasi", "javascript"):
         zip_script = "../vendor/fflate-0.8.2.js"
         digest = "ceb540ec2c5685fb44567599da3ff3f72647cfd18e8e20d1b407c954b03807f6"

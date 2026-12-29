@@ -74,6 +74,71 @@ config.unlink()
 """
 
 
+OCR = """
+from pathlib import Path
+import subprocess
+import sys
+
+from PIL import Image
+import pytesseract as ocr
+
+path = sys.argv[1]
+assert ocr.get_languages() == ["eng"]
+assert ocr.get_tesseract_version().major == 5
+data = ocr.image_to_data(path,config="--psm 7",output_type=ocr.Output.DICT)
+assert data["text"][-2:] == ["Postcard", "728"], data
+with Image.open(path) as img:
+    assert ocr.image_to_string(img, config="--psm 7").strip() == "Postcard 728"
+    text, tsv, hocr, box, pdf = ocr.run_and_get_multiple_output(
+        img, extensions=["txt", "tsv", "hocr", "box", "pdf"]
+    )
+    assert "Postcard" in text and "Postcard" in tsv and b"ocr_page" in hocr
+    assert box.startswith("P ") and pdf.startswith(b"%PDF-")
+answer = subprocess.check_output(
+    ["tesseract","stdin","stdout","--psm","7","-c","tessedit_char_whitelist=0123456789"],
+    input=Path(path).read_bytes(),
+)
+assert answer.strip() == b"728", answer
+for opt, reason in [
+    (["-l", "fra"], b"Missing language"),
+    (["--psm", "0"], b"page segmentation"),
+    (["--tessdata-dir", "/"], b"Unsupported"),
+]:
+    failed = subprocess.run(["tesseract", path, "out", *opt], capture_output=True)
+    assert failed.returncode and reason in failed.stderr, failed.stderr
+assert list(Path(".").iterdir()) == [Path(path)]
+print("Postcard 728")
+"""
+
+
+def ocr(browser, root):
+    script = root / "scan.py"
+    script.write_text(OCR, encoding="utf-8")
+    sample = Path(__file__).resolve().parents[1] / "examples/documents/ocr/postcard.jpg"
+    page, spec = build(
+        "ocr-helper",
+        "build",
+        script,
+        "-s",
+        sample,
+        "-e",
+        "python scan.py postcard.jpg",
+        "--helper-tool",
+        "tesseract",
+        "--with",
+        "pytesseract==0.3.13",
+        "--compact",
+        "--timeout",
+        "120",
+    )
+    assert list(spec["helpers"]["tools"]["tesseract"]["models"]) == ["eng"]
+    result = {}
+    files, log = observe(browser, page, result, inputs=[sample])
+    assert result["requests"] == result["rc"] == 0, (result, log)
+    assert files == {"output.txt": b"Postcard 728\n"}, files
+    print("PASS pytesseract image, scratch files, OCR outputs, stdin and invalid options")
+
+
 def main():
     BUILD.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -124,6 +189,7 @@ def main():
                 "PASS Ruff fixes and formatting, jq, serial jobs and WASI gofmt parity",
                 browser.version,
             )
+            ocr(browser, root)
         finally:
             browser.close()
 

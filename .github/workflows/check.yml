@@ -39,8 +39,8 @@ jobs:
       - run: python tests/toolbox_browser.py
       - run: python tests/renderers_browser.py
       - run: py2page verify build/folder-report.html --expect-file summary.csv --expect coast/market.csv --json
-      - name: Exercise the offline SQLite app
-        run: python tests/file_browser.py sqlite3
+      - name: Exercise offline SQLite and Tesseract
+        run: python tests/file_browser.py sqlite3 tesseract
       - name: Compare offline patches and merges with native Git
         run: python tests/complex_browser.py git
       - name: Verify Git and REST clients with disposable local servers

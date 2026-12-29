@@ -532,6 +532,17 @@ class AdaptationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "jq"):
             helper_programs({"helper_tools": ["custom"]}, registry)
 
+    def test_ocr_helper_uses_language_codes_and_respects_opt_out(self):
+        err = CommandError("tesseract is not installed or it's not in your PATH.")
+        self.assertEqual(suggestion(err, {})[0], "helper_tools")
+        self.assertIsNone(suggestion(err, {"helpers": False}))
+        cfg = {"helper_tools": ["tesseract"], "example": "pytesseract -l chi_sim+eng note.png"}
+        registry = {"commands": {}}
+        helper_programs(cfg, registry)
+        self.assertEqual(list(registry["tools"]["tesseract"]["models"]), ["chi_sim", "eng"])
+        helper_programs(dict(cfg, ocr_languages=["fra"]), registry)
+        self.assertEqual(list(registry["tools"]["tesseract"]["models"]), ["fra"])
+
     def test_only_analyze_relevant_launchers(self):
         source = b"""
 def unused(): pass

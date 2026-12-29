@@ -273,9 +273,11 @@ def previous_python(error):
 def requested_helper(message):
     if "Bad git executable" in message and "GIT_PYTHON_GIT_EXECUTABLE" in message:
         return "git"
+    if "tesseract is not installed or it's not in your PATH" in message:
+        return "tesseract"
     names = {
         helper
-        for helper in ("jq", "git", "ruff")
+        for helper in ("jq", "git", "ruff", "tesseract")
         if f"Command not packaged for this browser: '{helper}'" in message
     }
     if len(names) == 1:

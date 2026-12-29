@@ -32,6 +32,7 @@ OFFLINE_TOOLS = (
     "mmdc",
     "rg",
     "magick",
+    "tesseract",
     "ffmpeg",
     "pandoc",
     "sqlite3",
@@ -316,8 +317,15 @@ def parser():
             "--helper-tool",
             dest="helper_tools",
             action="append",
-            choices=["jq", "git", "ruff"],
-            help="Embed jq, Ruff or read-only Git queries for Python subprocess calls",
+            choices=["jq", "git", "ruff", "tesseract"],
+            help="Embed jq, Tesseract, Ruff or read-only Git queries for Python subprocess calls",
+        )
+        sub.add_argument(
+            "--ocr-language",
+            dest="ocr_languages",
+            action="append",
+            metavar="CODE",
+            help="Embed a Tesseract language model, e.g. eng or chi_sim (repeat for mixed text)",
         )
         sub.add_argument(
             "--helper-wasm",

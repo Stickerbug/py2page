@@ -46,14 +46,22 @@ def resolve_config(cfg, root):
     for name in ("script", "wasm", "help_file", "notice"):
         if cfg.get(name):
             cfg[name] = local(cfg[name])
-    for k in ("sample", "include", "dependencies", "helper_wasm", "helper_tools", "wheels"):
+    for k in (
+        "sample",
+        "include",
+        "dependencies",
+        "helper_wasm",
+        "helper_tools",
+        "ocr_languages",
+        "wheels",
+    ):
         if k in cfg and isinstance(cfg[k], str):
             cfg[k] = [cfg[k]]
         if k in cfg and (
             not isinstance(cfg[k], list) or not all(isinstance(f, str) for f in cfg[k])
         ):
             raise ValueError(f"Expected strings for {k}")
-        if k not in ("dependencies", "helper_tools") and k in cfg:
+        if k not in ("dependencies", "helper_tools", "ocr_languages") and k in cfg:
             cfg[k] = [local(f) for f in cfg[k]]
     if "mode" in cfg and cfg["mode"] not in MODES:
         raise ValueError("Mode must be offline, compact or lite")

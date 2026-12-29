@@ -1,0 +1,8 @@
+tool = "tesseract"
+language = "zh"
+pdf_preview = true
+title = "图片转文字"
+action = "提取文字"
+description = "从照片或扫描件中提取中英文，直接复制或下载。"
+example = "tesseract invite.png text -l chi_sim+eng --psm 6"
+sample = "invite.png"

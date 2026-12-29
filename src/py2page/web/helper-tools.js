@@ -81,6 +81,8 @@ async function runEmbeddedTool(tools, { entry, argv, stdin }, inputs) {
       removed: result.removedPaths,
     };
   }
+  if (kind === "builtin" && key === "tesseract")
+    return runOcr(tools.commands[key], argv, inputs, bytes);
   if (kind === "builtin" && key === "ruff")
     return runRuff(tools.commands[key], entry.options, inputs, bytes);
   if (kind !== "builtin" || key !== "jq")

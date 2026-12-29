@@ -250,7 +250,52 @@ def video(page, temp):
     assert error(page)
 
 
-CASES = {"sqlite3": sql, "magick": picture, "pandoc": document, "ffmpeg": video}
+def ocr(page, temp):
+    from pypdf import PdfReader
+
+    fixtures = ROOT / "examples/documents/ocr"
+    # English receipt and single Chinese line were checked against the native CLI
+    # using the same tessdata_fast 4.1.0 files. No host Tesseract is needed here.
+    receipt = take(page, False)
+    assert receipt.decode() == "ORCHARD MARKET\n\nApples 4.80\nGreen tea 7.20\n\nTotal 12.00\n"
+    expect(page.locator(".drop img")).to_be_visible()
+    page.get_by_role("button", name="查看原图").click()
+    expect(page.locator("#dialog img")).to_be_visible()
+    page.locator("#close").click()
+    lang = page.locator('[name="-l"]')
+    mode = page.locator('[name="--psm"]')
+    fmt = page.locator("[name=format]")
+    open_file(page, "note.png", (fixtures / "note.png").read_bytes())
+    lang.select_option("chi_sim")
+    mode.select_option("7")
+    assert take(page).decode() == "离线文字识别 2026\n"
+    open_file(page, "postcard.jpg", (fixtures / "postcard.jpg").read_bytes())
+    lang.select_option("eng")
+    assert take(page) == b"Postcard 728\n"
+    fmt.select_option("tsv")
+    words = list(csv.DictReader(io.StringIO(take(page).decode()), delimiter="\t"))
+    assert [r["text"] for r in words if r["level"] == "5"] == ["Postcard", "728"]
+    fmt.select_option("makebox")
+    assert take(page).startswith(b"P ")
+    fmt.select_option("hocr")
+    assert b"ocr_page" in take(page)
+    assert not page.locator("#canvas .ocr_page").count()
+    fmt.select_option("pdf")
+    pdf = PdfReader(io.BytesIO(take(page)))
+    assert len(pdf.pages) == 1 and "Postcard728" in "".join(pdf.pages[0].extract_text().split())
+    expect(page.locator(".pdf-sheet canvas")).to_be_visible(timeout=15000)
+    open_file(page, "corrupt.png", b"not an image")
+    assert "PNG" in error(page)
+    oversized = bytearray((fixtures / "note.png").read_bytes())
+    oversized[16:20] = (20000).to_bytes(4, "big")
+    open_file(page, "huge.png", bytes(oversized))
+    assert "megapixels" in error(page)
+    open_file(page, "postcard.jpg", (fixtures / "postcard.jpg").read_bytes())
+    fmt.select_option("txt")
+    assert take(page) == b"Postcard 728\n"
+
+
+CASES = {"sqlite3": sql, "magick": picture, "pandoc": document, "ffmpeg": video, "tesseract": ocr}
 
 
 def check(browser, tool, args, temp):
@@ -264,6 +309,11 @@ def check(browser, tool, args, temp):
                 "build",
                 "--tool",
                 tool,
+                *(
+                    ["--ocr-language", "eng", "--ocr-language", "chi_sim", "--pdf-preview"]
+                    if tool == "tesseract"
+                    else []
+                ),
                 "--compact",
                 "--language",
                 "zh",

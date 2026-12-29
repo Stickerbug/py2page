@@ -14,6 +14,16 @@ Open `print.html`, change a heading in the source and generate the PDF. Select *
 
 [![A PDF created locally from HTML and SVG in an offline browser](cli/print-zh.png)](../examples/documents/page.toml)
 
+## Read printed text from a photo
+
+~~~sh
+py2page build --tool tesseract --compact --open
+~~~
+
+Drop in a PNG or JPEG and choose the document language and page layout. [Download a bilingual page](try/ocr-zh.zip?raw=1) or [build from a Python wrapper](files.md#turn-a-photo-into-searchable-text). The default English page starts with a receipt.
+
+[![Offline OCR showing the receipt text](cli/ocr.png)](files.md)
+
 ## Browse working examples
 
 Search [550 measured tasks](compatibility.md) and download editable examples from the offline report. The installed builder has the same library. Run `py2page demo --list`, `py2page demo pysubs2 --open` or `py2page demo marked --open`. JavaScript builds require the `js` extra and Node.js 20+ on the builder.

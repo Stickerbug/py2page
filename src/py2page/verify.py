@@ -169,9 +169,9 @@ def fill(page, inputs, stdin):
             slot = pickers.nth(n)
             slot.set_input_files(path.resolve())
             # Selecting a new file clears the old label before reading, even for equal names.
-            slot.locator("..").locator(".drop .document").or_(
-                page.locator("#message:visible")
-            ).first.wait_for()
+            slot.locator("..").locator(
+                '.drop[data-ready="true"], .drop .document, .drop > img'
+            ).or_(page.locator("#message:visible")).first.wait_for()
             if page.locator("#message").is_visible():
                 raise ValueError(page.locator("#message").text_content())
             slot.locator("..").get_by_text(path.name, exact=True).first.wait_for()

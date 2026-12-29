@@ -76,6 +76,7 @@ py2page build -c examples/folder-report/page.toml
 | `--task-only` | 已知任务不需要某些间接依赖时，允许跳过或推迟部分受限系统调用。需要检查警告 |
 | `--serial-threads` | 依次执行互相独立的工作。依赖并发、锁和队列的程序可能无法工作 |
 | `--helpers`、`--helper-tool jq`、`--helper-wasm PATH` | 把明确打包的子命令放进嵌套 Worker。依赖浏览器支持 WebAssembly JS Promise Integration，不能调用宿主机的任意程序 |
+| `--helper-tool tesseract` | 让 Python 调用[离线 OCR 引擎](files.zh-CN.md#把照片变成可搜索的文字)。可用 `ocr_languages = ["chi_sim", "eng"]` 或多次 `--ocr-language` 指定语言 |
 | `--helper-tool git` | 使用 Dulwich 在虚拟工作区内处理部分 `rev-parse`、`ls-files`、`symbolic-ref` 和 `hash-object` 只读查询。交互式仓库操作见 [Git 工作区](repository.zh-CN.md) |
 | `--public-env KEY=VALUE` | 写入允许公开的字面设置。接收者可以读到这些值，切勿放入凭据 |
 

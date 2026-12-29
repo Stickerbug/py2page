@@ -93,6 +93,7 @@ def install_helpers(registry, launch, parent):
             encoding=None,
             errors=None,
             close_fds=True,
+            startupinfo=None,
             env=None,
             **options,
         ):
@@ -108,8 +109,13 @@ def install_helpers(registry, launch, parent):
             # Only this worker's runtime state is copied. Nothing comes from
             # the host environment, and nothing is persisted in the HTML.
             directory = Path(os.fsdecode(cwd) if cwd is not None else ".").resolve()
-            if options or not (
-                directory.is_relative_to("/work") or directory.is_relative_to(globals()["SCRATCH"])
+            if (
+                startupinfo is not None
+                or options
+                or not (
+                    directory.is_relative_to("/work")
+                    or directory.is_relative_to(globals()["SCRATCH"])
+                )
             ):
                 raise ValueError("Use supported options and a child directory inside /work")
             if not directory.is_dir():
@@ -205,7 +211,14 @@ def install_helpers(registry, launch, parent):
             if len(data) > 1024**2:
                 raise ValueError("Helper stdin exceeds 1 MiB")
             directories = set()
-            scan = "snapshot" if self.entry["kind"] == "helper" else "shared_snapshot"
+            # Image wrappers commonly pass a temporary PNG and output prefix.
+            embedded = self.entry["kind"] == "helper"
+            ocr = (
+                embedded
+                and self.entry["target"] == "tesseract"
+                and tools["tesseract"]["kind"] == "builtin"
+            )
+            scan = "snapshot" if embedded and not ocr else "shared_snapshot"
             paths = [globals()["shared_path"](p) for p in globals()[scan](directories)]
             request = dict(
                 paths=paths,

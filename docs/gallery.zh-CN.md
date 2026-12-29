@@ -14,6 +14,18 @@ py2page build -c examples/documents/page.toml --compact --fast-start -o print.ht
 
 [![断网状态下把 HTML 和插图排版成中文 PDF](cli/print-zh.png)](../examples/documents/page.toml)
 
+## 把邀请函照片变成可复制的文字
+
+[下载中英文识别页](try/ocr-zh.zip?raw=1) · [查看示例配置](../examples/documents/ocr/page.toml) · [使用原版 Python 包](files.zh-CN.md#把照片变成可搜索的文字)
+
+~~~sh
+py2page build -c examples/documents/ocr/page.toml --compact --open
+~~~
+
+换一张 PNG 或 JPEG 就能继续识别。可以核对原图、下载文本，或者导出可搜索的 PDF。
+
+[![离线识别读书会邀请函](cli/ocr-zh.png)](try/ocr-zh.zip?raw=1)
+
 ## 从实测清单开始
 
 [搜索 550 项实测任务](compatibility.zh-CN.md)，展开任意通过的项目即可下载配置和公开样本。安装构建器后也可以用 `py2page demo --list`、`py2page demo pysubs2 --language zh --open` 或 `py2page demo marked --language zh --open`。生成 JavaScript 应用需要在构建端安装 `js` 扩展和 Node.js 20+。
