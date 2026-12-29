@@ -190,9 +190,7 @@
     "adapt": true
   },
   "xml2json-cli": {
-    "dependencies": [
-      "node-expat@npm:expat-wasm@5.0.2"
-    ]
+    "adapt": true
   },
   "yaml-lint": {
     "merge_stderr": true

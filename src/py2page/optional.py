@@ -6,6 +6,7 @@ import re
 
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 from .resolver import browser_environment
 
@@ -17,6 +18,92 @@ def requirements(wheel):
         req = Requirement(text)
         if not (req.url or req.extras):
             yield req
+
+
+def previous_provider(message, root, wheels, python, settings):
+    """Look for an imported submodule removed from an already selected dependency.
+
+    Inspect at most one compatible pure wheel from each of two earlier minor
+    lines. The full resolver still checks the new pin against every requirement.
+    A diagnostic alone must never supply a name for a registry lookup.
+    """
+    from .packages import acquire, matching_releases, universal
+    from .stdlib import direct_imports
+
+    if (
+        not settings.get("auto_deps", True)
+        or not settings.get("package")
+        or settings.get("wheels")
+        or not python
+    ):
+        return
+    names = set(
+        re.findall(
+            r"""ModuleNotFoundError: No module named ['"]([A-Za-z]\w{0,62}(?:\.[A-Za-z_]\w{0,62}){1,5})['"]""",
+            message,
+        )
+    )
+    if len(names) != 1:
+        return
+    module = names.pop()
+    top = module.split(".")[0]
+    name = canonicalize_name(top)
+    active = wheels.get(name)
+    if (
+        not active
+        or name == root.name
+        or not active.filename.endswith("-none-any.whl")
+        or any(
+            canonicalize_name(Requirement(r).name) == name for r in settings.get("dependencies", ())
+        )
+    ):
+        return
+    current = Version(active.version)
+    if current.epoch or current.minor == 0 or current.is_prerelease or current.local:
+        return
+    stems = [module.replace(".", "/") + ext for ext in (".py", "/__init__.py")]
+    with active.archive() as z:
+        if top + "/__init__.py" not in z.NameToInfo or any(s in z.NameToInfo for s in stems):
+            return
+    budget = 1 << 20
+    with root.archive() as z:
+        for info in z.infolist()[:512]:
+            if not info.filename.endswith(".py") or info.file_size > budget:
+                continue
+            budget -= info.file_size
+            data = z.read(info)
+            if module.encode() in data and module in direct_imports(data, info.filename):
+                break
+        else:
+            return
+    floor = max(current.minor - 2, 0)
+    req = Requirement(f"{active.name}>={current.major}.{floor},<{current.major}.{current.minor}")
+    constraints = [
+        r.specifier
+        for r in requirements(root)
+        if not r.marker and canonicalize_name(r.name) == name
+    ]
+    releases, versions = matching_releases(req)
+    inspected = set()
+    for version, label in versions:
+        if (
+            version.minor in inspected
+            or version.local
+            or version.is_prerelease
+            or any(not spec.contains(version) for spec in constraints)
+        ):
+            continue
+        file = universal({"urls": releases[label]}, python)
+        if not file or not 0 < file.get("size", 0) <= 4 << 20:
+            continue
+        inspected.add(version.minor)
+        older = acquire(
+            name, (label, file["filename"], file["url"], file["digests"]["sha256"], False)
+        )
+        older.metadata()
+        with older.archive() as z:
+            if any(s in z.NameToInfo for s in stems):
+                return f"{name}=={label}"
 
 
 def missing_command(message):

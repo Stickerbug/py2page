@@ -493,6 +493,25 @@ class AdaptationTests(unittest.TestCase):
         self.assertIsNone(javascript_suggestion(err, {"auto_deps": False}))
         self.assertIsNone(javascript_suggestion(err, {"dependencies": ["@swc/core@1.8.0"]}))
 
+    def test_nested_xml_adapter_is_release_gated_and_has_an_opt_out(self):
+        message = 'Could not find module root given file: "blob:null/placeholder"'
+        module = dict(name="node-expat", version="2.4.1")
+        pin = "node-expat@npm:expat-wasm@5.0.2"
+        self.assertEqual(browser_dependency(message, [module]), pin)
+        for wrong in (
+            [],
+            [dict(module, alias="other")],
+            [dict(module, version="2.4.2")],
+            [module, module],
+        ):
+            self.assertIsNone(browser_dependency(message, wrong))
+        self.assertIsNone(browser_dependency("other binding failed", [module]))
+        err = CommandError(message)
+        err.module_pin = pin
+        err.wasm_adapter = True
+        self.assertIsNone(javascript_suggestion(err, {"dependencies": ["node-expat@2.4.1"]}))
+        self.assertIsNone(javascript_suggestion(err, {"auto_deps": False}))
+
     def test_sample_inference_requires_a_unique_matching_operation(self):
         samples = ["leaf.svg"]
         bins = ["svg-inspect", "svg2png", "svg2pdf"]

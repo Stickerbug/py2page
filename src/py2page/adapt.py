@@ -143,6 +143,16 @@ def browser_dependency(message, packages):
             matches.add(f"{name}@npm:{target}@{version}")
     if len(matches) == 1:
         return matches.pop()
+    # This bridge has independent version numbers. Only the exact installed
+    # native binding is eligible. The final file must pass browser verification.
+    if (
+        not matches
+        and "Could not find module root given file:" in message
+        and "blob:" in message
+        and [m["version"] for m in packages if m["name"] == "node-expat" and not m.get("alias")]
+        == ["2.4.1"]
+    ):
+        return "node-expat@npm:expat-wasm@5.0.2"
 
 
 def javascript_suggestion(error, settings):
@@ -196,6 +206,11 @@ def javascript_suggestion(error, settings):
     if overrides([pin]).keys() & overrides(settings.get("dependencies", [])).keys():
         return
     if getattr(error, "wasm_adapter", False):
+        if pin == "node-expat@npm:expat-wasm@5.0.2":
+            return (
+                "modules",
+                "Use Expat Wasm for basic XML parser events without external entities or DTDs",
+            )
         return "modules", f"Use a matching WebAssembly distribution for {pin.split('@npm:')[0]}"
     return "modules", f"The command loads the declared dependency {pin} by name"
 

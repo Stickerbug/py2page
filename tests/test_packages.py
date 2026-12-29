@@ -14,7 +14,7 @@ from packaging.requirements import Requirement
 
 from py2page.build import format_hints
 from py2page.cli import parser, plan
-from py2page.optional import declared_provider
+from py2page.optional import declared_provider, previous_provider
 from py2page.packages import Wheel, candidates, release_runtime, resolve, wasm_wheel
 from py2page.runtimes import DEFAULT
 from py2page.sdist import guarded_namespace, optional_mypyc, repack, script_paths, sources
@@ -325,6 +325,69 @@ class ResolverTests(unittest.TestCase):
         with patch("py2page.packages.fetch", return_value=json.dumps({"releases": files})):
             found = list(candidates(Requirement("plugin>=7"), {}, "3.14.2", main=False))
         self.assertEqual([v for v, *_ in found], [str(n) for n in range(17, 7, -1)])
+
+    def test_missing_submodule_needs_a_static_import_and_verified_wheel_member(self):
+        active = release("leaf", "2.4.5", files={"leaf/__init__.py": ""})
+        active.filename = "leaf-2.4.5-py3-none-any.whl"
+        app = release("garden", "1", files={"main.py": "from leaf.legacy import shade"})
+        message = "ModuleNotFoundError: No module named 'leaf.legacy'"
+
+        def retry(root=app, log=message, **overrides):
+            return previous_provider(
+                log, root, {"leaf": active}, "3.14.2", dict(package="garden", **overrides)
+            )
+
+        data = {}
+        records = {}
+        for label in ("2.4.4", "2.3.2", "2.3.1", "2.2.0", "2.1.1", "1.9.3"):
+            files = {"leaf/__init__.py": ""}
+            if label != "2.3.2":
+                files["leaf/legacy.py"] = "shade = True"
+            older = release("leaf", label, files=files)
+            data[label] = older.data
+            records[label] = [
+                dict(
+                    filename=f"leaf-{label}-py3-none-any.whl",
+                    size=len(older.data),
+                    url=label,
+                    digests={"sha256": older.sha256},
+                )
+            ]
+
+        queries = []
+
+        def fetch(url, digest=None):
+            if not digest:
+                self.assertEqual(url, "https://pypi.org/pypi/leaf/json")
+                return json.dumps(dict(releases=records))
+            self.assertEqual(hashlib.sha256(data[url]).hexdigest(), digest)
+            queries.append(url)
+            return data[url]
+
+        with patch("py2page.packages.fetch", side_effect=fetch) as request:
+            self.assertIsNone(retry(auto_deps=False))
+            self.assertIsNone(retry(dependencies=["leaf>=2"]))
+            self.assertIsNone(retry(wheels=[Path("leaf.whl")]))
+            self.assertIsNone(
+                retry(log=message + "\nModuleNotFoundError: No module named 'leaf.misc'")
+            )
+            self.assertIsNone(retry(log=message.replace("leaf.", "other.")))
+            self.assertIsNone(
+                retry(release("garden", "1", files={"main.py": "# import leaf.legacy"}))
+            )
+            self.assertIsNone(
+                retry(
+                    release("garden", "1", files={"main.py": "if False:\n    import leaf.legacy"})
+                )
+            )
+            request.assert_not_called()
+            self.assertEqual(retry(), "leaf==2.2.0")
+            self.assertEqual(queries, ["2.3.2", "2.2.0"])
+            declared = release(
+                "garden", "1", ["leaf>=2.3"], files={"main.py": "import leaf.legacy"}
+            )
+            self.assertIsNone(retry(declared))
+            self.assertEqual(queries[-1], "2.3.2")
 
     def test_retry_providers_must_be_declared_and_unambiguous(self):
         direct = release(

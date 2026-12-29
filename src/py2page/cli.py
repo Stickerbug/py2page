@@ -774,7 +774,7 @@ def candidate(args):
                 error.omitted = spec.get("omitted", [])
                 root = apps[0].wheels.get(spec["name"])
                 if root and not (root.builtin and root.filename.endswith(".zip")):
-                    from .optional import declared_provider
+                    from .optional import declared_provider, previous_provider
 
                     error.extra = declared_extra(
                         error.diagnostics, root.name, root.metadata().get_all("Provides-Extra", [])
@@ -787,6 +787,10 @@ def candidate(args):
                         error.extra,
                         samples=apps[0].samples,
                     )
+                    if not error.extra and not error.provider:
+                        error.provider = previous_provider(
+                            error.diagnostics, root, apps[0].wheels, error.python, settings(args)
+                        )
             raise
         samples = [*samples, *args.input, *([args.stdin_file] if args.stdin_file else [])]
     return apps, samples, spec, page

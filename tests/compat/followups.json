@@ -164,9 +164,7 @@
     "adapt": true
   },
   "rst2ansi": {
-    "dependencies": [
-      "docutils==0.21.2"
-    ]
+    "adapt": true
   },
   "ruff": {
     "adapt": true

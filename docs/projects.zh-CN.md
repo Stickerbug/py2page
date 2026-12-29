@@ -154,6 +154,8 @@ py2page build -c examples/helpers/yq.zh.toml --adapt --expect Chestnut -o query.
 `--adapt` 适用于带命令或样本的离线 Python、JavaScript 和 WASI 应用。WASI 及源码构建可尝试识别输出路径，编译仍需遵守原有的信任设置。默认验证全部示例，最多额外尝试四次。用 `--json` 查看 `adaptation.changes`，再换一份输入确认。
 
 - Python 可以尝试使用已声明的可选依赖、旧版依赖、已打包的子命令、串行执行或仅运行特定任务。遇到已知的标准库接口缺失时，可以回退到兼容的 Python 版本。用户指定的 `--python` 优先。
+- 如果依赖包删除了某个子模块，`--adapt` 会核对程序的顶层导入、现有 wheel 和实际报错。它最多检查同一主版本下前两个次版本系列各一个纯 Python wheel，确认存在对应模块且满足依赖约束，再重试。显式版本设置与 `--no-auto-deps` 优先。
+- 如果 `node-expat` 2.4.1 的原生绑定无法加载，自动验证可尝试 Expat 的基础事件接口。此接口拒绝 DTD，不支持外部实体、暂停或恢复解析。
 - npm 支持补充已声明的直接依赖。如果发布的入口明确导入某个组件、缺失时退出，而且开发依赖中写明了版本范围，也可以尝试补充这一个组件。构建器会选定精确版本并校验完整性，不会自动开启 `--js-codegen` 或执行日志里的命令。
 - 清理笔记本或把 CSV 制作成可搜索的表格，直接使用 `py2page build --tool nb-clean --compact --language zh` 或 `py2page build --tool csvtotable --compact --language zh`。带 `--adapt` 的同版本软件包示例也可自动改用[从 Rust 和 Go 源码编译的离线版本](ports.md#offline-commands)。不支持 Git 过滤器安装和本地服务器。下载的表格含脚本，仅打开由可信数据生成的网页。
 - 原生模块不可用时，可以尝试对应发行版的 WebAssembly 实现，包括部分 esbuild、Rollup、SWC 模块。Ruff、Biome、Mermaid 和 Tailwind 的部分命令还可使用匹配版本的浏览器引擎。请检查调整记录以及[支持的操作](web-tools.md#中文)。
