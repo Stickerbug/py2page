@@ -1,0 +1,47 @@
+#canvas .notebook {
+  padding: var(--pad);
+  font-size: 0.91rem;
+  overflow-wrap: anywhere;
+}
+.notebook .book-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1.2em;
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+.notebook section {
+  margin-top: 18px;
+}
+.notebook h3 {
+  font-size: 1.35em;
+  font-weight: 630;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.notebook p,
+.notebook pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.notebook pre {
+  font: 0.87rem/1.65 var(--mono);
+}
+.notebook .cell-code {
+  display: grid;
+  grid-template-columns: minmax(3.4em, max-content) 1fr;
+  align-items: baseline;
+  padding: 14px 14px 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--tint);
+}
+.notebook .cell-count {
+  color: var(--blue);
+  text-align: center;
+  white-space: pre;
+  font: 0.84rem/1.65 var(--mono);
+}
+.notebook .cell-result {
+  margin: 8px 0 0 3.4em;
+}

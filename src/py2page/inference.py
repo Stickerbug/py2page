@@ -278,6 +278,7 @@ def flag_parts(part, opt, *, folder=False):
         "options",
         "command options",
         "global flags",
+        "global options",
         "",
     ):
         dec["group"] = opt["group"]

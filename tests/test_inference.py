@@ -119,6 +119,15 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual((first["sample"], last["kind"]), (source.name, "output"))
         self.assertEqual(app.spec["engine"]["abi"], "wasi_snapshot_preview1")
         self.assertFalse(app.spec["warnings"])
+        page = prepare_tool(
+            dict(cfg, language="zh", example='csvtotable --theme nord "west coast.csv" table.html'),
+            "compact",
+        )
+        theme, upload, _dest = page.spec["fields"]
+        self.assertEqual((theme["label"], theme["kind"]), ("主题", "select"))
+        self.assertIn("solarized", theme["choices"])
+        self.assertNotIn("group", theme)
+        self.assertLess(upload["priority"], theme.get("priority", 1))
         port = WASI_PORTS["csvtotable"]
         self.assertEqual(app.spec["engine"]["sha256"], port.wasm)
         self.assertEqual(app.spec["engine"]["sourceSha256"], port.source_sha256)

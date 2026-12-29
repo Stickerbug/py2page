@@ -15,6 +15,24 @@ DOCUMENT_TYPES = FORMATS | frozenset(
 )
 
 
+def declares_file(spec, suffix, mime):
+    """Only use real file and output declarations when selecting optional viewers."""
+    for task in spec.get("tasks", [spec]):
+        if str(task.get("stdout", "")).lower().endswith(suffix):
+            return True
+        for field in task.get("fields", ()):
+            if field["kind"] not in {"file", "output"}:
+                continue
+            accept = {v.strip().lower() for v in str(field.get("accept", "")).split(",")}
+            if accept & {suffix, mime}:
+                return True
+            if any(
+                str(field.get(k, "")).lower().endswith(suffix) for k in ("value", "path", "sample")
+            ):
+                return True
+    return False
+
+
 def describe(spec, tasks, cfg, sources, zh):
     """Use the input and output roles in the instructions, leaving custom copy intact."""
     # A script's own description and explicit overrides take precedence.

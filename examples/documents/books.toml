@@ -12,7 +12,6 @@ help = ""
 
 [fields."--theme"]
 label = "配色"
-choices = ["auto", "default", "dark", "nord", "gruvbox", "solarized"]
 optionLabels = { auto = "跟随系统", default = "浅色", dark = "深色", nord = "北欧蓝", gruvbox = "暖棕", solarized = "青绿" }
 help = ""
 

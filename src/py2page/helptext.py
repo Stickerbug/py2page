@@ -152,6 +152,24 @@ def usage_roles(patterns, command, operands):
     )
 
 
+def listed_values(option):
+    """A labelled list with its default is stronger evidence than commas in prose."""
+    match = re.fullmatch(
+        r"([\w -]{1,50}):\s*([\w.-]+(?:,\s*[\w.-]+){1,31})"
+        r"""\s*\(default:\s*["']?([\w.-]+)["']?\)""",
+        option["help"],
+        re.I,
+    )
+    if not match:
+        return []
+    label = match[1].lower().split()
+    noun = option["flag"].lstrip("-").split("-")[-1].lower()
+    if not label or label[-1] not in (noun, "choices", "options", "values"):
+        return []
+    values = [item.strip() for item in match[2].split(",")]
+    return values if match[3] in values and len(set(values)) == len(values) else []
+
+
 def declarations(text):
     """Split a plain-text help scope. Keep track of unresolved duplicates."""
     text = ANSI.sub("", text).expandtabs(8)
@@ -290,7 +308,7 @@ def declarations(text):
             match = re.search(
                 r"[<{\[]([\w.-]+(?:\|[\w.-]+)+)[>}\]]", opt.get("hint", "") + " " + opt["help"]
             )
-            values = match[1].split("|") if match else []
+            values = match[1].split("|") if match else listed_values(opt)
         if (
             values
             and opt["arity"] == 1

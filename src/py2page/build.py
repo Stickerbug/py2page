@@ -21,7 +21,7 @@ from .entrypoints import conversion_pair, conversion_title, declarations
 from .environment import public_environment
 from .local import Project, SourceTree, is_python_project
 from .packages import coinstalled, release_runtime, resolve, runtime
-from .presentation import describe
+from .presentation import declares_file, describe
 from .runtimes import DEFAULT, RUNTIMES, choose, for_target
 from .sample_tree import public_samples
 from .stdlib import (
@@ -993,11 +993,16 @@ def render_page(template, ui, data, apps, blocks=""):
     """Add optional viewers once, outside every command's worker and asset pool."""
     from .pdf_preview import payload, wants_pdf
 
+    viewers = []
     if any(wants_pdf(app.spec) for app in apps):
         data["pdf"] = payload()
-        style = (WEB / "pdf-preview.css").read_text("utf8")
+        viewers.append("pdf")
+    if any(declares_file(app.spec, ".ipynb", "application/x-ipynb+json") for app in apps):
+        viewers.append("notebook")
+    for viewer in viewers:
+        style = (WEB / f"{viewer}-preview.css").read_text("utf8")
         template = template.replace("</style>", style + "</style>", 1)
-        ui = (WEB / "pdf-preview.js").read_text("utf8") + "\n" + ui
+        ui = (WEB / f"{viewer}-preview.js").read_text("utf8") + "\n" + ui
     program = blocks + f"<script>{ui}</script>"
     return embed_data(template.replace("__PROGRAM__", program, 1), data)
 

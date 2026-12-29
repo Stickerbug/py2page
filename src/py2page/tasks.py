@@ -72,6 +72,8 @@ WORDS = {
     "no-copy-stat": ("Skip file attributes", "跳过文件属性"),
     "force": ("Overwrite existing file", "覆盖已有文件"),
     "title": ("Title", "标题"),
+    "theme": ("Theme", "主题"),
+    "page-size": ("Page size", "分页大小"),
     "metadata": ("Metadata", "元数据"),
     "sort": ("Sort", "排序"),
     "column": ("Column", "列名"),

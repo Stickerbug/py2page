@@ -33,6 +33,20 @@ def wasi_commands(page, tmp):
     page.locator("#run").click()
     page.locator("#run:enabled").wait_for(timeout=95000)
     assert page.locator("#zip").is_visible(), page.locator("#log").text_content()
+    expect(page.locator("#canvas tr")).to_have_count(3)
+    expect(page.locator("#canvas td")).to_have_text(["Pear, Anjou", "15", "Kiwi", "42"])
+    expect(page.locator("#canvas")).not_to_contain_text("Gruvbox")
+    assert page.evaluate("""() => {
+        const text = '<img src="x" onerror="alert(1)">';
+        const data = '<script type="application/json">' +
+          JSON.stringify({columns:["a"],data:[[text]]}) + '</script>';
+        const html = '<h1>Rows</h1><table></table>';
+        const view = documentView(html + data);
+        return !view.querySelector("img,script") && view.querySelector("td").textContent === text &&
+          !documentView(html + data + data).querySelector("td") &&
+          !documentView(html + data.replace('"a"', '"a","b"')).querySelector("td") &&
+          typeof notebookView === "undefined";
+    }""")
     data = downloads(page, ["table.html", "output.txt"])
     # Only this test's own synthetic table is opened. The app treats downloaded
     # active content as data and never executes it inside its UI.
@@ -65,7 +79,15 @@ def wasi_commands(page, tmp):
             "buffer": json.dumps(book).encode(),
         }
     )
+    expect(page.locator("#canvas .cell-count")).to_have_text("[1]")
+    expect(page.locator("#canvas .cell-result")).to_have_text("7")
     name, data = run(page)
+    expect(page.locator("#canvas .cell-code pre")).to_have_text("print(3 + 4)")
+    expect(page.locator("#canvas .cell-result")).to_have_count(0)
+    expect(page.locator("#canvas .book-info")).to_contain_text("0 outputs")
+    page.locator("#raw").click()
+    expect(page.locator("#canvas .code")).to_contain_text('"execution_count": null')
+    page.locator("#raw").click()
     assert name == "lab.ipynb", name
     cleaned = json.loads(data)["cells"][0]
     assert not cleaned["outputs"] and cleaned["execution_count"] is None
@@ -74,6 +96,15 @@ def wasi_commands(page, tmp):
     cell2 = json.loads(run(page)[1])["cells"][0]
     assert "".join(cell2["outputs"][0]["text"]) == "7\n"
     assert cell2["execution_count"] is None
+    expect(page.locator("#canvas .cell-count")).to_have_text("[ ]")
+    expect(page.locator("#canvas .cell-result")).to_have_text("7")
+    assert page.evaluate("""() => {
+        const cell = {cell_type:"code",source:"<script>x</script>",
+          outputs:[{data:{"text/html":"<img src='x'>"}}]};
+        const view = notebookView(JSON.stringify({nbformat:4, cells:Array(40).fill(cell)}));
+        return !view.querySelector("img,script") && view.querySelectorAll("section").length === 32 &&
+          view.textContent.includes("Partial preview") && !notebookView("bad data");
+    }""")
     print("PASS WASI commands, offline table search, notebook cleanup and rerun")
 
 

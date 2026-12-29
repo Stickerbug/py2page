@@ -106,6 +106,42 @@ function markdownTable(text) {
   return box;
 }
 
+// An empty table plus one unambiguous JSON matrix is enough for a static
+// preview. Do not run the page's data binding code or attach its controls.
+function embeddedTable(content) {
+  let matrix;
+  const scalar = (v) => v === null || ["number", "boolean", "string"].includes(typeof v);
+  for (const block of content.querySelectorAll('script[type="application/json" i]')) {
+    let data;
+    try {
+      data = JSON.parse(block.textContent);
+    } catch {
+      continue;
+    }
+    const headers = data?.headers ?? data?.columns;
+    const rows = data?.rows ?? data?.data;
+    if (
+      !Array.isArray(headers) ||
+      !headers.length ||
+      headers.length > 30 ||
+      !headers.every(scalar) ||
+      !Array.isArray(rows) ||
+      !rows.every((row) => Array.isArray(row) && row.length === headers.length && row.every(scalar))
+    )
+      continue;
+    if (matrix) return null;
+    matrix = [headers, ...rows.slice(0, 100)];
+  }
+  if (!matrix) return null;
+  const table = el("table");
+  matrix.forEach((row, i) => {
+    const line = el("tr");
+    for (const item of row) line.append(el(i ? "td" : "th", null, item));
+    table.append(line);
+  });
+  return table;
+}
+
 // Parse in an inert template only. Never copy a node, URL, style, attribute,
 // custom element or event handler from the conversion to the live document.
 function documentView(html) {
@@ -118,7 +154,7 @@ function documentView(html) {
     ),
   );
   const ignore = new Set(
-    "script style iframe object embed template svg math link title head audio video canvas noscript".split(
+    "script style iframe object embed template svg math link title head audio video canvas noscript select option button textarea".split(
       " ",
     ),
   );
@@ -138,6 +174,11 @@ function documentView(html) {
     for (const child of node.childNodes) append(container, child, depth + 1);
   }
   for (const node of template.content.childNodes) append(root, node, 0);
+  const tables = root.querySelectorAll("table");
+  if (tables.length === 1 && !tables[0].rows.length && !tables[0].textContent.trim()) {
+    const table = embeddedTable(template.content);
+    if (table) tables[0].replaceWith(table);
+  }
   if (!root.textContent.trim()) return null;
   if (nodes > 3000 || html.length >= 64000)
     root.append(el("p", "muted", t("Partial preview", "部分预览")));
@@ -273,7 +314,12 @@ function showFile(file, output = false) {
     );
   } else {
     const text = decoder.decode(bytes.subarray(0, 64000));
-    const pretty = textPresentation(text, extension, output, name, bytes.length);
+    const book =
+      extension === "ipynb" &&
+      typeof notebookView === "function" &&
+      bytes.length <= 2 * 1024 * 1024 &&
+      notebookView(bytes.length > 64000 ? decoder.decode(bytes) : text);
+    const pretty = book || textPresentation(text, extension, output, name, bytes.length);
     $("raw").hidden = !pretty;
     $("raw").setAttribute("aria-pressed", String(raw));
     $("copy").hidden = false;
@@ -281,8 +327,7 @@ function showFile(file, output = false) {
     if (raw && pretty?.querySelector("table")) preview.classList.add("nowrap");
     canvas.replaceChildren(preview);
     if (
-      bytes.length > 64000 ||
-      text.split("\n", 502).length > 501 ||
+      ((!book || raw) && (bytes.length > 64000 || text.split("\n", 502).length > 501)) ||
       (pretty &&
         !raw &&
         (pretty.querySelectorAll("tr").length >= 100 || pretty.childElementCount >= 150))

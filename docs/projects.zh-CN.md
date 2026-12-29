@@ -83,6 +83,14 @@ py2page build -c examples/folder-report/page.toml
 
 WeasyPrint、CairoSVG、Sass 和部分原生扩展支持离线运行。只有需要它们的应用才会带上对应资源。生成 PDF 时，中文页面或前 48 KiB 有中日文的 UTF-8 样例会自动带上备用字体。没有这类样例时可加 `--cjk-font`，用 `--no-cjk-font` 可关闭。请实际查看字形和分页，尤其是韩文和表情符号。7z 建议使用默认的 LZMA2，目前无法解码依赖原生线程的 PPMd。发布前请查阅[组件版本、源代码和再分发说明](ports.md)。
 
+### 先看清处理结果
+
+打开[书架示例](try/books-zh.zip?raw=1)，修改标题和配色后点击“生成表格”。页面先显示静态数据，下载 `books.html` 后可以搜索、排序。生成器从命令帮助识别可选配色，[配置](../examples/documents/books.toml)只给选项加上中文名称。下载的网页带有脚本，请只打开由可信数据生成的文件。
+
+![表格生成器先显示文件，再展示标题、配色与每页行数](cli/books-zh.png)
+
+用[清理笔记本](try/clean-zh.zip?raw=1)打开示例，勾选“保留代码输出”再运行，比较右侧的单元格和输出数量。原文按钮可以查看 JSON。预览不执行单元格，也不加载富媒体。
+
 ### 直接在页面里看 PDF
 
 执行 `py2page build -c examples/documents/page.toml --compact --fast-start`，打开生成的网页，编辑[示例文字与插图](../examples/documents/walk.htm)，点击“生成 PDF”。“适合宽度”可以放大查看文字，右上角可以展开预览。

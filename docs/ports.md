@@ -20,6 +20,11 @@ Only explicit PDF file fields, a PDF console-output path or the layout dependenc
 
 To refresh the existing assets, download `pdfjs-dist-6.5.438.tgz` from the [registry](https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz), install the checkout in editable mode and run `python tools/vendor_pdfjs.py pdfjs-dist-6.5.438.tgz`. The [vendor script](../tools/vendor_pdfjs.py) checks the archive's SHA-512 and each module's SHA-256. Test both [PDF input](../tests/javascript_browser.py) and [paginated output](../tests/project_browser.py) before changing the version.
 
+### Documents with embedded data
+
+- An `.ipynb` input or output includes a small text viewer for v4 notebooks up to 2 MiB. Compare the input and cleaned output, or switch to the raw JSON preview. The viewer shows up to 32 cells and four plain outputs per cell. It never executes notebook code. [Try the Chinese example](try/clean-zh.zip?raw=1).
+- An HTML preview rebuilds a subset of the first 64,000 bytes using text nodes. A single empty table can also display a JSON matrix from a single unambiguous `application/json` data block. Headers and rows must be scalar values in a rectangular grid. The preview caps this view at 100 rows and 30 columns. [Try a CSV conversion](try/books-zh.zip?raw=1), then download the HTML to use search and sorting. The downloaded program output may contain active code. Only open trusted reports.
+
 ## What is pinned
 
 - The Python ports match **both** the source archive hash advertised for a non-yanked release and the exact target ABI. The builder verifies the decoded wheel's hash as well. The page manifest records `browserPort`, `sourceSha256` and `sha256`. There is no compiler fallback on the user's machine.

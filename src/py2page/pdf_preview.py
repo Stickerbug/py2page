@@ -6,6 +6,7 @@ from pathlib import Path
 import zstandard
 
 from .assets import gzip_asset, notice_assets
+from .presentation import declares_file
 
 ROOT = Path(__file__).parent
 VERSION = "6.5.438"
@@ -23,20 +24,7 @@ def wants_pdf(spec):
         return spec["pdfPreview"]
     if any(lib["name"] == "layout" for lib in spec.get("libraries", ())):
         return True
-    for task in spec.get("tasks", [spec]):
-        if str(task.get("stdout", "")).lower().endswith(".pdf"):
-            return True
-        for field in task.get("fields", ()):
-            if field["kind"] not in {"file", "output"}:
-                continue
-            accept = {v.strip().lower() for v in str(field.get("accept", "")).split(",")}
-            if accept & {".pdf", "application/pdf"}:
-                return True
-            if any(
-                str(field.get(k, "")).lower().endswith(".pdf") for k in ("value", "path", "sample")
-            ):
-                return True
-    return False
+    return declares_file(spec, ".pdf", "application/pdf")
 
 
 def configure(spec, report, choice):

@@ -6,7 +6,6 @@ from pathlib import PurePosixPath
 
 from . import BRAND
 from .analyze import INPUT, OUTPUT, resolve_fields, safe_path, title
-from .arguments import label_tasks
 from .build import ROOT, Prepared
 from .helptext import declarations, usage_patterns, usage_roles
 from .inference import (
@@ -604,10 +603,7 @@ def command_app(
                     share="source",
                 ),
             )
-    if "tool" not in cfg:
-        present(tasks, cfg.get("fields", {}), zh)
-    else:
-        label_tasks(tasks)
+    present(tasks, cfg.get("fields", {}), zh)
     entry = tasks[0]["entry"]
     stdout = tasks[0]["stdout"]
     spec = dict(
