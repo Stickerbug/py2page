@@ -107,6 +107,14 @@ py2page build -c examples/javascript/xml/page.toml --compact \
   --verify --expect-file inventory.json --expect 青柠
 ~~~
 
+If the **input itself** is a trusted TypeScript script, a page can run it with the official `tsx/cjs/api` loader. For example, save `const distance: number = 12; console.log(distance * 3)` in `trip.ts` and run this command.
+
+~~~sh
+py2page build --npm tsx@4.23.16 -e "tsx trip.ts" -s trip.ts --js-codegen --compact
+~~~
+
+This uses the package's CommonJS loader with the matching browser build of esbuild. It supports file execution, script arguments and relative imports from supplied files. It does not provide the Node ESM loader, REPL or watch mode. The selected API appears in `engine.loader` under `--json`. An explicit `--with` or `--no-auto-deps` takes priority over compiler selection. To **package a known TypeScript program** one time, use `py2page build trip.ts` without enabling executable input.
+
 With `--js-codegen`, trusted programs can use `child_process.fork`, `spawn("node", [script])` and `worker_threads.Worker` for statically linked scripts. Files are copied at startup and changes merge on exit. Concurrent edits to the same file can fail. Send pipe input synchronously before the first microtask. Workers accept structured messages, `workerData` and task-local broadcasts. They support one level of nesting, two workers at a time and 16 starts per run. No worker source strings, shells, shared host state or system commands. VM wrappers share the worker’s JavaScript environment. The HTTP adapter handles in-process events only.
 
 ## Check the download

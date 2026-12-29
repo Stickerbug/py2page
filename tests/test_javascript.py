@@ -70,6 +70,43 @@ class JavaScriptTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
 
+    def test_file_runner_requires_a_supported_public_api_and_file_operation(self):
+        from py2page.js_launchers import file_runner
+
+        tree = npm.Tree(self.root)
+        target = "dist/cjs/index.cjs"
+        tree.put(tree.root / target, b"throw Error('host must not run the program')")
+        api = {"./cjs/api": {"require": {"default": "./" + target}}}
+        meta = {"name": "tsx", "exports": api}
+        entries = {"tsx": "dist/cli.js"}
+        records = [{"command": "tsx sums.ts print"}]
+        for row in ["tsx watch values.ts", "tsx -e 1", "tsx --test other.ts", "tsx app.mts"]:
+            self.assertIsNone(file_runner(tree, meta, entries, records + [{"command": row}]))
+        self.assertIsNone(file_runner(tree, dict(meta, name="other"), entries, records))
+        api["./cjs/api"]["require"]["default"] = "./../bad.cjs"
+        self.assertIsNone(file_runner(tree, meta, entries, records))
+        api["./cjs/api"]["require"]["default"] = "./" + target
+        self.assertEqual(file_runner(tree, meta, entries, records), "tsx/cjs/api")
+        self.assertNotIn("sums.ts", (tree.root / entries["tsx"]).read_text())
+
+    def test_browser_compiler_uses_compatible_published_runtime_dependency(self):
+        meta = {"dependencies": {"esbuild": "~0.28.0"}}
+        info = dict(
+            name="esbuild",
+            version="0.28.2",
+            optionalDependencies={
+                "@esbuild/darwin-arm64": "0.28.2",
+                "@esbuild/linux-x64": "0.28.2",
+            },
+        )
+        with patch("py2page.npm.metadata", return_value=info) as fetch:
+            self.assertIsNone(npm.browser_compiler({"devDependencies": meta["dependencies"]}, {}))
+            self.assertIsNone(npm.browser_compiler(meta, {"esbuild": "0.28.0"}))
+            fetch.assert_not_called()
+            self.assertEqual(npm.browser_compiler(meta, {}), "0.28.2")
+            info["version"] = "0.27.9"
+            self.assertIsNone(npm.browser_compiler(meta, {}))
+
     def test_only_static_node_forwarders_are_accepted(self):
         from py2page.js_launchers import dispatch
 

@@ -264,6 +264,28 @@ def previous_peer(peer):
         return f"{name}@{choice}"
 
 
+def browser_compiler(meta, direct):
+    """Match the declared esbuild compiler to its sibling browser distribution.
+
+    A developer's own pin or alias wins. Never take the mapped name or
+    version from the running command or from a development dependency.
+    """
+    if "esbuild" in direct:
+        return
+    requirement = dependencies(meta).get("esbuild")
+    if not requirement or requirement.startswith("npm:"):
+        return
+    info = metadata("esbuild", requirement)
+    version = info.get("version", "")
+    if (
+        info.get("name") == "esbuild"
+        and re.fullmatch(r"\d+\.\d+\.\d+", version)
+        and any(matching([version], requirement))
+        and platform_variants(info)
+    ):
+        return version
+
+
 def launcher_requirement(meta, missing, direct):
     """A single CLI-only dependency with a bounded, published semver range.
 

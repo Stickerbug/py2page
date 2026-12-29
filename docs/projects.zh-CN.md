@@ -124,6 +124,14 @@ py2page build -c examples/javascript/xml/page.toml --compact \
   --verify --expect-file inventory.json --expect 青柠
 ~~~
 
+如果希望把可信的 TypeScript 脚本本身作为输入，可以通过 `tsx/cjs/api` 运行。例如将 `const distance: number = 12; console.log(distance * 3)` 保存为 `trip.ts`，再执行下面的命令。
+
+~~~sh
+py2page build --npm tsx@4.23.16 -e "tsx trip.ts" -s trip.ts --js-codegen --compact --language zh
+~~~
+
+此时使用项目公开的 CommonJS 加载器及匹配版本的 esbuild 浏览器构建，支持执行文件、脚本参数和在已提供的文件之间进行相对导入。暂不支持 Node ESM 加载器、交互式终端或持续监听。`--json` 会在 `engine.loader` 标明实际使用的接口。显式给出的 `--with` 和 `--no-auto-deps` 优先。如果只需要把某个已知的 TypeScript 程序做成网页，直接用 `py2page build trip.ts` 即可，无需允许执行用户上传的脚本。
+
 显式启用 `--js-codegen` 后，可信程序可通过 `child_process.fork`、`spawn("node", [script])` 或 `worker_threads.Worker` 启动打包好的入口。管道输入要在第一个微任务之前同步写入。子 Worker 支持结构化消息、`workerData` 和任务内广播。启动时复制文件，结束后合并改动，并发修改同一文件可能产生冲突。只支持一层子任务，同时最多运行两个，每次任务最多启动 16 个。不能传入脚本字符串、启动 Shell 或运行本机命令。VM 代码与 Worker 共用 JavaScript 环境。HTTP 适配只在内部传递事件。
 
 ## 检查实际下载

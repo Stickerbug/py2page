@@ -397,7 +397,7 @@ import {buffer as collect} from "node:stream/consumers"
 import {Readable} from "node:stream"
 import {hash,createHash} from "node:crypto"
 import { WASI } from 'node:wasi'
-import { createServer,Server } from 'node:http'
+import { createServer,Server,ServerResponse } from 'node:http'
 const store=new AsyncLocalStorage()
 const pause=ms=>new Promise(r=>setTimeout(r,ms))
 const jobs=["one","two"].map(async(name,i)=>{
@@ -438,6 +438,9 @@ const add=vm.compileFunction("return x+offset",["x"],{parsingContext:context})
 if(add(2)!==7) throw Error("bad wrapper")
 const values=v8.deserialize(v8.serialize({x:new TypeError("problem"),date:new Date(100),r:/abc/i}))
 if(values.x.message!=="problem"||values.date.getTime()!==100||!values.r.test("ABC")) throw Error("v8")
+if(!process.env.PATH||!process.binding('constants').fs.O_CREAT)throw Error("constants")
+if(typeof Object.create(ServerResponse.prototype).write!=="function")throw Error("prototype")
+try {new ServerResponse();throw Error("created socket")}catch(err){if(err.code!=="ERR_NOT_SUPPORTED")throw err}
 const server=createServer((tag)=>results.push(tag))
 if(!(server instanceof Server)||server.address()!==null)throw Error("server")
 server.emit("request","local")
@@ -914,6 +917,7 @@ const os = require('node:os')
 const cp = require('node:child_process')
 if (cp.execFileSync("getconf", ["LONG_BIT"], {encoding:"utf8"}) !== "32\\n" ||
     cp.execFileSync("uname", ["-m"]).toString().trim() !== process.arch ||
+    cp.execFileSync(process.execPath, ["--version"]).toString().trim() !== process.version ||
     cp.spawnSync('unknown').error.code !== "ENOENT" ||
     cp.spawnSync('pwd',[],{shell:true}).status !== null || os.constants.signals.SIGINT !== 2)
     throw Error('Unexpected system probe')
@@ -964,6 +968,54 @@ process.reallyExit(0)
     print("PASS single and shared output roles proven by download, no host command access")
 
 
+def runtime_loader(page, root):
+    main = root / "crate.ts"
+    main.write_text("""import { sum } from './add.js'
+const values: number[] = [7, 19, 5]
+console.log(process.argv[2], values.reduce(sum, 0))
+""")
+    util = root / "add.ts"
+    util.write_text("export const sum = (a: number, b: number) => a + b")
+    path, spec = build(
+        "typescript-loader",
+        "build",
+        "--npm",
+        "tsx@4.23.16",
+        "--js-codegen",
+        "-s",
+        main,
+        "-s",
+        util,
+        "-e",
+        "tsx crate.ts total",
+        "--compact",
+    )
+    engine = spec["engine"]
+    assert engine["loader"] == "tsx/cjs/api"
+    assert any(pkg["name"] == "esbuild-wasm" for pkg in engine["packages"])
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    assert download(page)[1].strip() == b"total 31"
+    field = page.locator("#form input[type=file]:not([multiple])").first
+    field.set_input_files(
+        {"name": "bad.ts", "mimeType": "text/plain", "buffer": b"const number: = 7"}
+    )
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert not page.locator("#save").is_visible()
+    assert "error" in page.locator("#log").text_content().lower()
+    field.set_input_files(
+        {
+            "name": "new.ts",
+            "mimeType": "text/plain",
+            "buffer": b"const n: number=6; console.log(n*7)",
+        }
+    )
+    page.locator("#run").click()
+    assert download(page)[1].strip() == b"42"
+    print("PASS public TypeScript loader, relative imports, diagnostics and fresh input")
+
+
 def typescript(page):
     path, spec = build(
         "amounts",
@@ -1008,6 +1060,7 @@ if __name__ == "__main__":
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         edit(page, path)
         typescript(page)
+        runtime_loader(page, Path(temp))
         project(page, Path(temp))
         nested_tasks(page, Path(temp))
         threaded_command(page, Path(temp))

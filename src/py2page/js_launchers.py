@@ -34,6 +34,55 @@ def forwarded(lines):
         )
 
 
+def file_runner(tree, meta, entries, records):
+    """Use a published loader instead of the Node CLI's IPC/ESM bootstrap.
+
+    Only the opt-in JS branch may call this. Never interpret a launcher flag
+    as a script, or embed user filenames or argument strings in source.
+    """
+    if meta.get("name") != "tsx" or list(entries) != ["tsx"] or not records:
+        return
+    for record in records:
+        args = shlex.split(record["command"])
+        if (
+            len(args) < 2
+            or args[0] != "tsx"
+            or args[1].startswith(("-", "/"))
+            or not args[1].endswith((".ts", ".tsx", ".cts", ".js", ".cjs", ".jsx"))
+        ):
+            return
+    target = meta.get("exports")
+    for part in ("./cjs/api", "require", "default"):
+        if not isinstance(target, dict):
+            return
+        target = target.get(part)
+    if (
+        not isinstance(target, str)
+        or not re.fullmatch(r"\./(?:[\w-]+/)*[\w-]+\.cjs", target, re.ASCII)
+        or not (tree.root / target).is_file()
+    ):
+        return
+    script = "file-runner.cjs"
+    if (tree.root / script).exists():
+        return
+    # Use the package's real require() hook, which invokes esbuild for every
+    # imported TypeScript file. Keep arguments after the script untouched.
+    tree.put(
+        tree.root / script,
+        (
+            "const {require: load} = require(" + json.dumps(target) + ");\n"
+            "const path = require('node:path');\n"
+            "process.argv.splice(1, 1);\n"
+            "const file = path.resolve(process.argv[1]);\n"
+            "if (!file.startsWith('/work/')) throw Error('Choose a workspace file');\n"
+            "process.argv[1] = file;\n"
+            "load(file, __filename);\n"
+        ).encode(),
+    )
+    entries["tsx"] = script
+    return "tsx/cjs/api"
+
+
 def dispatch(tree, command, entry, records):
     path = tree.root / entry
     lines = body(path)

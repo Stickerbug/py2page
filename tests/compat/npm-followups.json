@@ -74,9 +74,6 @@
     "adapt": true
   },
   "esbuild-runner": {
-    "dependencies": [
-      "esbuild@npm:esbuild-wasm@0.28.2"
-    ],
     "js_codegen": true
   },
   "eslint": {
@@ -161,6 +158,9 @@
   },
   "tslint": {
     "adapt": true
+  },
+  "tsx": {
+    "js_codegen": true
   },
   "typescript": {
     "version": "5.9.3"

@@ -1,6 +1,17 @@
 // Middleware stacks use HTTP servers as in-memory request dispatchers. Expose
 // the EventEmitter interface only. No socket, open port or network delegation.
 import { EventEmitter } from "./events.js";
+import { Writable } from "./stream.js";
+
+// Frameworks such as Express derive their response object from the Node
+// prototype even when only their static build command is being imported.
+export class ServerResponse extends Writable {
+  constructor() {
+    throw Object.assign(Error("HTTP responses need a listening socket"), {
+      code: "ERR_NOT_SUPPORTED",
+    });
+  }
+}
 
 export class Server extends EventEmitter {
   constructor(options, listener) {

@@ -451,7 +451,7 @@ const builtins = {
             ";module.exports.findSourceMap=()=>undefined" +
             ";module.exports.createRequire=globalThis.createLocalRequire" +
             ";module.exports._nodeModulePaths=globalThis.modulePaths" +
-            ";module.exports._resolveFilename=(name,parent)=>globalThis.createLocalRequire(parent?.filename||process.argv[1]).resolve(name)";
+            ";module.exports._resolveFilename=(name,parent)=>globalThis.createLocalRequire(parent?.filename||process.argv[1]).resolveOriginal(name)";
         if (args.path === "module" && trusted)
           contents +=
             ";module.exports._extensions=globalThis.require.extensions" +

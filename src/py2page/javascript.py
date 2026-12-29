@@ -547,6 +547,15 @@ def javascript_app(cfg, mode, *, compile_now):
             label=command if single else f"{command} {version}",
             jsCodegen=cfg.get("js_codegen", False),
         )
+        if tree.published and engine["jsCodegen"]:
+            from .js_launchers import file_runner
+
+            if loader := file_runner(tree, meta, entries, records):
+                engine["loader"] = loader
+                engine["note"] += f" · {loader}"
+                warnings.append(
+                    f"Running the selected file through {loader}. No watch mode, Node flags or ESM loader."
+                )
         core = {"assets": {}, "notices": tree.notices}
         sources = sorted(set(entries.values()))
         details = {}
@@ -556,6 +565,12 @@ def javascript_app(cfg, mode, *, compile_now):
             )
             engine.update(commands=list(entries), label=f"{clean['title']} {version}")
         if compile_now:
+            if tree.published and engine["jsCodegen"] and cfg.get("auto_deps", True):
+                if pin := npm.browser_compiler(meta, direct):
+                    direct["esbuild"] = "npm:esbuild-wasm@" + pin
+                    warnings.append(
+                        f"Using the browser build of esbuild {pin} for the declared compiler dependency."
+                    )
             try:
                 tree.install(meta, direct=direct)
             except npm.ArchiveLimit as error:

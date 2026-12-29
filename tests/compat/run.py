@@ -207,6 +207,8 @@ def trial(
                 result["pyodide"] = app.spec["pyodide"]
             if app:
                 spec = app.spec
+            if loader := spec.get("engine", {}).get("loader"):
+                result["loader"] = loader
             result["omitted"] = spec.get("omitted", [])
             result["sources"] = [p["name"] for p in spec["packages"] if p.get("sourceSha256")]
             result["python_only"] = [p["name"] for p in spec["packages"] if p.get("pythonOnly")]

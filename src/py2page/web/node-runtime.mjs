@@ -78,12 +78,11 @@ for (const [name, file, load] of registered) {
     pluginIndex.set("/app/node_modules/" + name, value);
 }
 
-function createLocalRequire(base) {
-  const dir = path.dirname(
-    String(base).startsWith("file:")
-      ? url.fileURLToPath(String(base))
-      : String(base),
-  );
+function createLocalRequire(base, parent) {
+  const source = String(base).startsWith("file:")
+    ? url.fileURLToPath(String(base))
+    : String(base);
+  const dir = path.dirname(source);
   const resolve = (name) => {
     if (load.builtin(name) !== undefined) return name;
     if (pluginIndex.has(name)) return pluginIndex.get(name).file;
@@ -159,13 +158,27 @@ function createLocalRequire(base) {
     util,
     console,
   };
+  // CommonJS transpilers can wrap Module._resolveFilename. Their saved
+  // original resolver must reach the unhooked lookup without recursing.
+  function lookup(name, options) {
+    if (__WORKSPACE_CJS__ && self.WorkspaceModule?._resolveFilename)
+      return self.WorkspaceModule._resolveFilename(
+        name,
+        parent || { filename: source, path: dir },
+        false,
+        options,
+      );
+    return resolve(name);
+  }
   const load = (name) => {
     const builtin = load.builtin(name);
     if (builtin !== undefined) return builtin;
     if (pluginIndex.has(name)) return pluginIndex.get(name).load();
     if (__WORKSPACE_CJS__ && libraries.has(name)) return libraries.get(name);
-    const filename = resolve(name);
+    const filename = lookup(name);
     if (pluginIndex.has(filename)) return pluginIndex.get(filename).load();
+    const coreModule = load.builtin(filename);
+    if (coreModule !== undefined) return coreModule;
     if (
       __WORKSPACE_CJS__ &&
       !filename.endsWith(".json") &&
@@ -173,15 +186,22 @@ function createLocalRequire(base) {
     ) {
       if (Object.keys(moduleCache).length >= 256)
         throw Error("Too many dynamic modules");
+      // A loader may qualify one source with different query strings.
+      // Keep separate cache keys, but check the physical file in each case.
+      const file = filename.split("?", 1)[0];
       if (
-        !filename.startsWith(root + "/") ||
-        fs.statSync(filename).size > 2 << 20
+        !file.startsWith(root + "/") ||
+        path.resolve(file) !== file ||
+        fs.statSync(file).size > 2 << 20
       )
         throw Error("Use a CommonJS input in the workspace up to 2 MiB");
+      const extension = extensions[path.extname(file)];
+      if (typeof extension !== "function")
+        throw Error("Use a registered CommonJS extension");
       const mod = new self.WorkspaceModule(filename);
       moduleCache[filename] = mod;
       try {
-        extensions[path.extname(filename)](mod, filename);
+        extension(mod, filename);
         mod.loaded = true;
       } catch (error) {
         delete moduleCache[filename];
@@ -212,7 +232,9 @@ function createLocalRequire(base) {
     if (/^\.{1,2}(?:\/|$)/.test(name)) return [dir];
     return self.modulePaths(dir);
   };
-  load.resolve = resolve;
+  lookup.paths = resolve.paths;
+  load.resolve = lookup;
+  load.resolveOriginal = resolve;
   load.modules = Object.freeze(
     Object.fromEntries(
       Object.keys(core).map((id) => [id, "/* browser module */"]),
@@ -745,6 +767,7 @@ export async function run(
     env: {
       NO_COLOR: "1",
       HOME: "/home",
+      PATH: "/usr/bin",
       TMPDIR: "/tmp",
       TERM: "dumb",
       ...publicEnv,
@@ -810,11 +833,12 @@ export async function run(
         this.loaded = false;
         this.path = path.dirname(filename);
         this.paths = self.modulePaths(this.path);
-        this.require = createLocalRequire(filename);
+        this.require = createLocalRequire(filename, this);
       }
       _compile(content, source) {
         if (
-          source !== this.filename ||
+          (source !== this.filename &&
+            source !== this.filename.split("?", 1)[0]) ||
           typeof content !== "string" ||
           content.length > 4 << 20
         )
@@ -833,8 +857,8 @@ export async function run(
           this.exports,
           this.require,
           this,
-          this.filename,
-          this.path,
+          source,
+          path.dirname(source),
         );
       }
     };
@@ -876,6 +900,7 @@ export async function run(
   proc.binding = (name) => {
     if (name === "natives") return self.require.modules;
     if (name === "util") return util.types;
+    if (name === "constants") return { fs: fs.constants, os: os.constants };
     throw Error("Node binding unavailable in a browser: " + name);
   };
   for (const dir of ["/home", "/tmp"]) fs.mkdirSync(dir, { recursive: true });

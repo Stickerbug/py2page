@@ -151,6 +151,10 @@ def evidence(row, pin, case):
                 if release != expected or row.get("npm", {}).get(pkg) != expected:
                     raise ValueError("Replacement does not match the requested release")
                 out["replacement"] = pkg
+    if loader := row.get("loader"):
+        if not settings.get("js_codegen") or row.get("npm", {}).get(pin["package"]) != expected:
+            raise ValueError("The published script loader needs a trusted, version-matched package")
+        out["replacement"] = loader
     if row.get("omitted"):
         out["omitted"] = row["omitted"]
     if row.get("python_only"):
