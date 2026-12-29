@@ -26,7 +26,7 @@ The installed builder includes 403 public [starter projects](compatibility.md). 
 | A module | `py2page build examples/folder-report -e "python -m folder_report sales" -s examples/folder-report/sales` |
 | A published command | `py2page build --package xlsx2csv==0.8.8 -s examples/inventory.xlsx` |
 | A command in your current Python environment | `py2page build --installed sqlformat -e "sqlformat -k upper query.sql" -s examples/query.sql` |
-| A pure Python wheel | `py2page build ./mytool-1.0-py3-none-any.whl --bin mytool` |
+| A pure Python or matching Pyodide wheel | `py2page build ./mytool-1.0-py3-none-any.whl --bin mytool` |
 
 For a script, the builder reads the AST and [PEP 723](https://peps.python.org/pep-0723/) metadata. It follows static imports under the script's directory, including a helper imported by another helper. Review `localImports` and `sources` in `py2page check script.py --json`. Use `--no-local-imports` if only the entry and explicitly supplied files should travel. Add `--include data/rates.json` for a resource, or pass a project directory for manifest-based discovery. For a project it looks at `[project.scripts]` and `[project.dependencies]`, conventional modules and entry files, setuptools package data, `setup.cfg`, and ordinary requirements in `requirements.txt` if dependencies are absent. Simple Poetry script declarations also work. It follows static imports in the project and its source root, usually `src/`. Dynamic discovery and build backends may need manual help.
 
@@ -57,10 +57,22 @@ Name each public input with `--sample`. A folder path in a command such as `inpu
 The browser target is CPython in Pyodide, normally 3.14.2. The builder can select an older compatible runtime based on the project's Python requirements, a published wheel ABI and certain removed standard-library modules. `--python 3.13` selects a specific interpreter. Available minors are 3.11 through 3.14. Offline [toolboxes](toolbox.md) can carry multiple Python versions, each with a separate interpreter. Lite collections require one version.
 
 - `--with "name==version"` adds an explicit dependency. Matching imports such as `yaml` and `PIL` can be inferred from the pinned Pyodide package index. Use `--no-auto-deps` to require explicit dependencies.
+- `--wheel dist/helper-1.0-py3-none-any.whl` supplies a local dependency. Repeat it for more wheels, or set `wheels` in TOML. The builder reads wheel metadata without importing the code, pins each supplied version and checks the shared Python ABI. Browser extensions must target a supported Emscripten platform. Desktop wheels cannot supply native code for the browser.
 - The resolver handles pure wheels, selected browser-native wheels and small source archives with statically readable metadata. It does not invoke setup scripts. Some packages have a Python fallback for an optional accelerator. Review all fallback and omission warnings.
 - `--task-only` permits missing indirect dependencies and limited shims for a specific task. `--serial-threads` runs independent threaded work sequentially. These choices can affect semantics. Avoid them for synchronization, interactive programs and general services.
 - `--helpers` enables packaged child commands in nested workers on browsers with WebAssembly JS Promise Integration. `--helper-tool jq` adds a jq runtime. `--helper-wasm name.wasm` exposes a local WASI command by stem. These flags do not expose host executables, shells or the host PATH.
+- `--helper-tool git` bundles read-only Dulwich queries for Python commands, including selected `rev-parse`, `ls-files`, `symbolic-ref` and `hash-object` arguments. They see only the virtual workspace. For an interactive repository, use the [Git workspace](repository.md).
 - `--public-env KEY=VALUE` embeds a literal public setting in the page. Never put tokens, credentials or private URLs here.
+- `--serial-pool` is for independent pool tasks only. `--helper-tool ruff` exposes selected Ruff formatting and checking operations.
+- WeasyPrint, CairoSVG, Sass and several compiled dependencies can run offline with [pinned browser libraries](ports.md). Verify the rendered text. Use `--cjk-font` for Chinese and Japanese PDF inputs that will be added after building.
+
+### Notebooks and local inference
+
+- To export a notebook, use `py2page build --package nbconvert==7.18.0 -e "jupyter-nbconvert --to markdown demo.ipynb" -s demo.ipynb --adapt`. This export uses the packaged Jupyter templates and leaves the cells unevaluated.
+- To **run** trusted Python cells, add `--notebook-kernel` to an nbclient build. For example, `py2page build --package nbclient==0.11.0 -e "jupyter-execute --inplace demo.ipynb" -s demo.ipynb --notebook-kernel --verify`. Each run starts a disposable IPython session, shared across cells. No external kernels, sockets or interactive widgets. Automatic retries never enable notebook execution.
+- `--onnx-runtime` embeds Microsoft's pinned ONNX Runtime Web when a Python command needs local numeric CPU inference. A verified `--adapt` retry can select it. Bring compatible model files. The builder does not download models or call an inference API. Test input types, shapes and predictions before sharing.
+
+Both optional runtimes need WebAssembly JS Promise Integration (JSPI). ONNX also needs SIMD. Check the browser you plan to use. For generated pages, open About to inspect libraries, versions and hashes.
 
 ## JavaScript, TypeScript and npm
 
@@ -88,6 +100,15 @@ Use a local entry, a project with a `package.json` bin field or `--npm name@vers
 
 Generated pages use a fresh worker and a subset of Node APIs for files, paths, streams and process state. This includes common glob patterns, message ports and a few virtual system queries such as `getconf LONG_BIT`. A worker reports its own 32-bit target and cannot launch a host process. Node.js is absent from the resulting HTML. Dynamic module resolution, native addons, spawning tools, network clients and interactive terminals have limits. A package may expect executable configuration or generate JavaScript from its input. `--js-codegen` explicitly permits dynamic evaluation in the page. Use it only when both program **and inputs** are trusted. It enables features like compiling CommonJS inputs and using a transpiler's registered file extensions. Network access remains disabled for these offline pages.
 
+For example, [XML to JSON](../examples/javascript/xml/page.toml) uses an explicit browser adapter for an otherwise native parser. It handles the parser events needed by this command and rejects DTDs, external entities and truncated XML. Try [the offline page](try/xml-zh.zip?raw=1) or build it yourself.
+
+~~~sh
+py2page build -c examples/javascript/xml/page.toml --compact \
+  --verify --expect-file inventory.json --expect 青柠
+~~~
+
+With `--js-codegen`, trusted programs can use `child_process.fork`, `spawn("node", [script])` and `worker_threads.Worker` for statically linked scripts. Files are copied at startup and changes merge on exit. Concurrent edits to the same file can fail. Send pipe input synchronously before the first microtask. Workers accept structured messages, `workerData` and task-local broadcasts. They support one level of nesting, two workers at a time and 16 starts per run. No worker source strings, shells, shared host state or system commands. VM wrappers share the worker’s JavaScript environment. The HTTP adapter handles in-process events only.
+
 ## Check the download
 
 ~~~sh
@@ -99,12 +120,13 @@ py2page verify captions.html --input examples/coast.srt --expect "WEBVTT" --json
 py2page build -c examples/helpers/yq.zh.toml --adapt --expect Chestnut -o query.html
 ~~~
 
-`check` is a static assessment. `--verify` opens a trusted candidate over `file://` in offline Chromium, runs the form and downloads the result **before replacing the output file**. It checks the exit code and download, plus the assertions you supply. Combine `--expect-file`, repeated `--expect` and `--expect-sha256` to check one matching file. Use `--exit-code 1` for a diagnostic command that is expected to return 1. Use `--input` in form order and `--stdin-file` for replacement text. `--task` accepts a one-based index or `all`. Without it, verify checks the first task.
+`check` is a static assessment. `--verify` opens a trusted candidate over `file://` in offline Chromium, runs the form and downloads the result **before replacing the output file**. It checks the exit code and download, plus the assertions you supply. Combine `--expect-file`, repeated `--expect` and `--expect-sha256` to check one matching file. Use `--exit-code 1` for a diagnostic command that is expected to return 1. A linter that can legitimately return either code can use `--exit-code 0,1`. Still check the expected finding. If a command splits a text report between stdout and stderr, use `--merge-stderr` on a Python or JavaScript build. Leave streams separate for binary or structured data. Use `--input` in form order and `--stdin-file` for replacement text. `--task` accepts a one-based index or `all`. Without it, verify checks the first task.
 
-`--adapt` verifies an offline Python or JavaScript example. It checks all tasks by default and makes at most three additional attempts. Inspect `adaptation.changes` from `--json` and verify a second input.
+`--adapt` verifies an offline Python or JavaScript example. It checks all tasks by default and makes at most four additional attempts. Inspect `adaptation.changes` from `--json` and verify a second input.
 
 - Python can retry a declared extra, a legacy dependency, an older supported interpreter for a known missing API, an embedded helper, serial threads or task-only execution. An explicit `--python` selection takes priority.
-- A dynamic npm import can trigger `--with` only for a directly declared dependency with an exact version from the integrity-checked tree. No retry turns on `--js-codegen`. Log messages cannot supply a package name to install, a command to execute or a download URL.
+- npm retries use a declared dependency, or a single missing CLI dependency when the published launcher imports it literally, exits on failure and declares a precise development range. The builder resolves an exact version and verifies the archive. Log text cannot provide an arbitrary install command, package name or download URL. Retries leave `--js-codegen` off unless explicitly requested.
+- An unavailable native module may have a matching browser distribution, including esbuild, Rollup and SWC. A supported Ruff, Biome, Mermaid or Tailwind command can use its version-matched browser engine. Read the applied flags and the [engine limits](web-tools.md). A browser adapter supports selected operations.
 - For a single task with an example and one missing file argument, a supplied input or a named expected result can suggest a destination. The builder keeps this change only if the exact file is downloaded and all your assertions still pass. To declare it directly, use `--output-arg arg2`, `--output-arg=-F` or `kind = "output"` in the corresponding field table.
 
 For example, put `.card { margin-left: 4px; }` in `card.css`. The following command identifies the destination by testing the download.

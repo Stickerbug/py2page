@@ -16,8 +16,16 @@ from .wasi import read
 # Restrict lookups to local literals. Never follow an absolute path or a URL,
 # infer a package to download from a comment, or consult global node_modules.
 REFERENCE = re.compile(
-    r"""(?:\b(?:import|from)\s*|\b(?:import|require)\s*\(\s*)"""
+    r"""(?:\b(?:import|from)\s*|\b(?:import|require)\s*\(\s*|"""
+    r"""(?:\b(?:fork|new\s+Worker)\s*\(\s*|\bspawn\s*\(\s*(?:process\.execPath|'node'|"node")\s*,\s*\[\s*)"""
+    r"""(?:(?:new\s+URL|require\.resolve)\s*\(\s*)?)"""
     r"""(?P<quote>['"])(?P<path>\.{1,2}/[^'"\\:\x00-\x1f]{1,512})(?P=quote)"""
+)
+# A worker URL is often declared once and reused by multiple calls. The
+# linker checks that an actual Worker constructor uses the binding.
+WORKER_URL = re.compile(
+    r"""\bnew\s+URL\s*\(\s*(?P<quote>['"])(?P<path>\.{1,2}/[^'"\\:\x00-\x1f]{1,512}\.[cm]?js)"""
+    r"""(?P=quote)\s*,\s*import\.meta\.url\s*[,)]"""
 )
 EXTENSIONS = (".tsx", ".ts", ".jsx", ".js", ".json")
 TS_ALIASES = {".js": (".ts", ".tsx"), ".jsx": (".tsx",), ".cjs": (".cts",), ".mjs": (".mts",)}
@@ -80,7 +88,11 @@ def stage_script(tree, script, includes):
     attempts = 0
     while queue:
         current, data = queue.popleft()
-        for match in REFERENCE.finditer(data.decode("utf8", "replace")):
+        source = data.decode("utf8", "replace")
+        patterns = [REFERENCE]
+        if "worker_threads" in source:
+            patterns.append(WORKER_URL)
+        for match in (m for pattern in patterns for m in pattern.finditer(source)):
             attempts += 1
             if attempts > 8192:
                 raise ValueError("Use a package.json project for sources with many imports")

@@ -1,0 +1,86 @@
+--- a/pango-1.56.3/pango/pangofc-fontmap.c
++++ b/pango-1.56.3/pango/pangofc-fontmap.c
+@@ -1045 +1045 @@
+-  g_async_queue_push (fontmap->priv->queue, thread_data_new (FC_MATCH, pats));
++  match_in_thread (thread_data_new (FC_MATCH, pats));
+@@ -1221 +1221 @@
+-        g_async_queue_push (pats->fontmap->priv->queue, thread_data_new (FC_SORT, pats));
++        sort_in_thread (thread_data_new (FC_SORT, pats));
+@@ -1524,7 +1523,0 @@
+-  GThread *thread;
+-
+-  g_mutex_lock (&fc_init_mutex);
+-
+-  thread = g_thread_new ("[pango] fontconfig", fc_thread_func, g_async_queue_ref (fcfontmap->priv->queue));
+-  g_thread_unref (thread);
+-
+@@ -1532,7 +1525 @@
+-    {
+-      fc_initialized = DEFAULT_CONFIG_INITIALIZING;
+-
+-      g_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_INIT, NULL));
+-    }
+-
+-  g_mutex_unlock (&fc_init_mutex);
++    init_in_thread (thread_data_new (FC_INIT, NULL));
+@@ -1629 +1616 @@
+-  g_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_END, NULL));
++
+--- a/glib-2.84.4/gobject/gtype.c
++++ b/glib-2.84.4/gobject/gtype.c
+@@ -1895 +1895,7 @@
+-	  pnode->data->instance.instance_init (instance, class);
++
++    {
++      if (pnode->n_supers == 0)
++        pnode->data->instance.instance_init (instance, class);
++      else
++        ((void (*)(gpointer))(void (*)(void))pnode->data->instance.instance_init) (instance);
++    }
+@@ -1901 +1907,6 @@
+-    node->data->instance.instance_init (instance, class);
++    {
++      if (node->n_supers == 0)
++        node->data->instance.instance_init (instance, class);
++      else
++        ((void (*)(gpointer))(void (*)(void))node->data->instance.instance_init) (instance);
++    }
+@@ -2008 +2019 @@
+-            iface->data->iface.dflt_init (vtable, (gpointer) iface->data->iface.dflt_data);
++            ((void (*)(gpointer))(void (*)(void))iface->data->iface.dflt_init) (vtable);
+@@ -2095 +2106 @@
+-	iholder->info->interface_init (vtable, iholder->info->interface_data);
++	((void (*)(gpointer))(void (*)(void))iholder->info->interface_init) (vtable);
+@@ -2232 +2243,6 @@
+-    node->data->class.class_init (class, (gpointer) node->data->class.class_data);
++    {
++      if (node->data->class.class_data || NODE_TYPE(node) == G_TYPE_PARAM)
++        node->data->class.class_init (class, (gpointer) node->data->class.class_data);
++      else
++        ((void (*)(gpointer))(void (*)(void))node->data->class.class_init) (class);
++    }
+--- a/glib-2.84.4/glib/gslist.c
++++ b/glib-2.84.4/glib/gslist.c
+@@ -149 +149 @@
+-  g_slist_foreach (list, (GFunc) free_func, NULL);
++  for (GSList *cur = list; cur; cur = cur->next) free_func (cur->data);
+--- a/glib-2.84.4/glib/glist.c
++++ b/glib-2.84.4/glib/glist.c
+@@ -162 +162 @@
+-  g_list_foreach (list, (GFunc) free_func, NULL);
++  for (GList *cur = list; cur; cur = cur->next) free_func (cur->data);
+--- a/pango-1.56.3/pango/pango-item.c
++++ b/pango-1.56.3/pango/pango-item.c
+@@ -104 +104 @@
+-      g_slist_foreach (item->analysis.extra_attrs, (GFunc)pango_attribute_destroy, NULL);
++      for (GSList *cur = item->analysis.extra_attrs; cur; cur = cur->next) pango_attribute_destroy (cur->data);
+--- a/pango-1.56.3/pango/pango-markup.c
++++ b/pango-1.56.3/pango/pango-markup.c
+@@ -196 +196 @@
+-  g_slist_foreach (ot->attrs, (GFunc) pango_attribute_destroy, NULL);
++  for (GSList *cur = ot->attrs; cur; cur = cur->next) pango_attribute_destroy (cur->data);
+--- a/pango-1.56.3/pango/pangofc-font.c
++++ b/pango-1.56.3/pango/pangofc-font.c
+@@ -167 +167 @@
+-  g_slist_foreach (fcfont->metrics_by_lang, (GFunc)free_metrics_info, NULL);
++  for (GSList *cur = fcfont->metrics_by_lang; cur; cur = cur->next) free_metrics_info (cur->data);

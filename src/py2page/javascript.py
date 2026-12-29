@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 from . import npm
 from .analyze import safe_path
 from .build import WEB
-from .entrypoints import conversion_pair, conversion_title, converter
+from .entrypoints import conversion_pair, conversion_title, sample_command
 from .environment import public_environment
 from .helptext import declarations, parse_row
 from .inference import FORMATS
@@ -22,6 +22,7 @@ from .packages import fetch
 from .sample_tree import PRIVATE
 from .wasi import command_app, plan_tasks, read
 
+WASM_UTIL = ("0.11.3", "26f1121744e3c38433d3825ee0ede33d24b8bd2e4df0b01acdf1f70628a12b09")
 ACORN = ("8.19.2", "1ba033910f0e1ad8619193ab37c1319eaea004a103501f346585732f4bf1cba8")
 NATIVE_HOST = "e045f94c235c7adc50e77ba2a579c7bec41b496b6b47c3a7845f7c1e19959a88"
 CORE = ("2.1.0", "03f58f124bc351a4d965291ab4d961794508b612ec116ad215700a28e3b43b44")
@@ -29,7 +30,9 @@ WINPATH = ("2.0.1", "43f7789c617fb55e17b53c515ea2bc81a1db9ec0df27233ecee4dcfa498
 PARSEARGS = ("0.11.0", "56b159ed7f5c2bc0df8516522fdea4966cb8708a017fbfa3e148cd9fc3367425")
 ALLOWED = {
     "npm",
+    "auto_deps",
     "js_codegen",
+    "merge_stderr",
     "dependencies",
     "public_env",
     "script",
@@ -74,6 +77,12 @@ def choose_bin(meta, requested, hint=None, *, samples=(), warnings=None):
     if not isinstance(bins, dict) or not bins:
         raise ValueError("No package.json bin command. Supply the JS or TS entry file directly.")
     name = requested or (hint if hint in bins else default)
+    if not (requested or hint) and name not in bins and default == "cli":
+        scope = meta.get("name", "").partition("/")[0].removeprefix("@")
+        if scope in bins:
+            name = scope
+            if warnings is not None:
+                warnings.append(f"Selected {name} from the npm scope. Use --bin to change it.")
     if name not in bins and not requested and len(bins) == 1:
         name = next(iter(bins))
     if name not in bins and not (requested or hint):
@@ -85,12 +94,10 @@ def choose_bin(meta, requested, hint=None, *, samples=(), warnings=None):
                 warnings.append(
                     f"Selected {name} among aliases for one npm entry. Use --bin to change it."
                 )
-        elif inferred := converter(bins, samples):
+        elif inferred := sample_command(bins, samples, default):
             name = inferred
             if warnings is not None:
-                warnings.append(
-                    f"Selected {name} from the sample extension. Use --bin to change it."
-                )
+                warnings.append(f"Selected {name} for the supplied sample. Use --bin to change it.")
     if name not in bins:
         raise ValueError("Choose --bin from: " + ", ".join(sorted(bins)))
     if not re.fullmatch(npm.SEGMENT, name) or not isinstance(bins[name], str):
@@ -174,6 +181,18 @@ def stage_project(tree, root):
     return meta
 
 
+def stage_wasi(root, notices):
+    """A WASI preview1 adapter that shares the worker's in-memory filesystem."""
+    version, digest = WASM_UTIL
+    url = f"{npm.REGISTRY}@tybys/wasm-util/-/wasm-util-{version}.tgz"
+    for path, content in npm.entries(fetch(url, digest)):
+        if str(path) == "LICENSE":
+            notices["@tybys/wasm-util@" + version] = content.decode()
+        elif str(path) == "dist/wasm-util.js":
+            (root / "core" / "node-wasi-engine.js").write_bytes(content)
+    shutil.copyfile(WEB / "node-wasi.mjs", root / "core" / "node-wasi.mjs")
+
+
 def stage_tools(root, notices, native=False):
     """Only these checksum-pinned tooling files may be loaded as host JavaScript."""
     from .engines import ENGINES
@@ -206,6 +225,14 @@ def stage_tools(root, notices, native=False):
         if path.parts[:2] == ("nodelibs", "browser") and path.suffix == ".js":
             local = root / "core" / path.relative_to("nodelibs/browser")
             local.parent.mkdir(exist_ok=True, parents=True)
+            if local.name == "events.js":
+                # This pinned JSPM build references an absent iterator helper
+                # and uses the wrong parameter when once() handles an error.
+                content += b"\nfunction createIterResult(value, done){return {value, done}}\n"
+                content = content.replace(
+                    b"emitter.removeListener(name, eventListener)",
+                    b"emitter.removeListener(event, eventListener)",
+                )
             local.write_bytes(content)
     version, digest = WINPATH
     url = f"{npm.REGISTRY}path-browserify-win32/-/path-browserify-win32-{version}.tgz"
@@ -230,14 +257,28 @@ def stage_tools(root, notices, native=False):
             local.write_bytes(content)
     for helper in (
         "node-lines.mjs",
+        "node-expat.mjs",
+        "node-http.mjs",
+        "node-fork.mjs",
         "node-tracing.mjs",
         "node-context.mjs",
         "node-ports.mjs",
+        "node-threads.mjs",
         "node-system.mjs",
         "node-glob.mjs",
+        "node-v8.mjs",
+        "node-vm.mjs",
     ):
         shutil.copyfile(WEB / helper, root / "core" / helper)
-    for file in ("link.cjs", "inspect.cjs", "imports.cjs", "node-runtime.mjs", "node-clock.mjs"):
+    for file in (
+        "link.cjs",
+        "inspect.cjs",
+        "imports.cjs",
+        "runtime-graph.cjs",
+        "esbuild-service.cjs",
+        "node-runtime.mjs",
+        "node-clock.mjs",
+    ):
         shutil.copyfile(WEB / file, root / file)
 
 
@@ -250,12 +291,34 @@ def pack_resources(tree):
         if not path.is_relative_to(tree.root) or ".." in path.parts or path.is_symlink():
             raise ValueError("Invalid runtime data path")
         size = path.stat().st_size
-        if len(payload) + size > 32 << 20 or len(index) >= 2048:
-            raise ValueError("Runtime data exceeds 32 MiB or 2,048 files")
+        if len(payload) + size > 32 << 20 or len(index) >= 8192:
+            raise ValueError("Runtime data exceeds 32 MiB or 8,192 files")
         index.append(["/app/" + name, len(payload), size])
         payload.extend(path.read_bytes())
-    (tree.root.parent / "resources.json").write_text(json.dumps(index), "utf8")
-    return bytes(payload)
+    if not index:
+        return b""
+    # Encode only the file table as JSON. The payload contains raw bytes,
+    # including resources discovered by the static linker.
+    header = json.dumps(index, separators=(",", ":")).encode()
+    return len(header).to_bytes(4, "little") + header + payload
+
+
+def brotli_resource(tree):
+    """Ship the codec as compressed sidecar data, outside the JS parser."""
+    import zstandard
+
+    digest = "8ac8e730141af213df2d827239b249c6f08614285d0ba69055a9154f17a6e2c6"
+    data = zstandard.ZstdDecompressor().decompress(
+        (WEB.parent / "vendor/brotli-1.2.1.wasm.zst").read_bytes(), max_output_size=1 << 20
+    )
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Brotli runtime integrity check failed")
+    name = ".runtime/brotli.wasm"
+    if (tree.root / name).exists():
+        raise ValueError(f"Reserved codec location: {name}")
+    tree.put(tree.root / name, data)
+    tree.resources.append(name)
+    tree.notices["Brotli 1.2.1"] = (WEB.parent / "licenses/brotli.txt").read_text("utf8")
 
 
 def compile_program(tree, entries, warnings, *, codegen=False, modules=()):
@@ -267,6 +330,10 @@ def compile_program(tree, entries, warnings, *, codegen=False, modules=()):
     if native and not (Path(native).is_absolute() and Path(native).is_file()):
         raise ValueError("PY2PAGE_ESBUILD needs the absolute path to a trusted esbuild executable")
     stage_tools(work, tree.notices, bool(native))
+    if tree.uses_wasi:
+        stage_wasi(work, tree.notices)
+    if tree.uses_brotli:
+        shutil.copyfile(WEB / "node-brotli.mjs", work / "core/node-brotli.mjs")
     (work / "commands.json").write_text(json.dumps(entries), "utf8")
     (work / "modules.json").write_text(json.dumps(sorted(modules)), "utf8")
     # Use a clean environment, never NODE_OPTIONS, .npmrc, package hooks or local plugins.
@@ -281,6 +348,7 @@ def compile_program(tree, entries, warnings, *, codegen=False, modules=()):
                 "link.cjs",
                 "registry" if tree.published else "local",
                 "codegen" if codegen else "static",
+                "loader" if tree.uses_module_loader else "basic",
             ],
             env=env,
             cwd=work,
@@ -293,6 +361,8 @@ def compile_program(tree, entries, warnings, *, codegen=False, modules=()):
         error = job.stderr.decode("utf8", "replace").strip()
         raise ValueError("Cannot bundle this JavaScript command. " + error[:1200])
     summary = json.loads((work / "compiled.json").read_text("utf8"))
+    if summary.get("brotli"):
+        brotli_resource(tree)
     tree.resources.extend(summary["sourceFiles"])
     warnings.extend(summary["warnings"])
     return read(work / "bundle.mjs", 24), summary
@@ -386,6 +456,10 @@ def javascript_app(cfg, mode, *, compile_now):
     public_env = public_environment(cfg.get("public_env", {}))
     if public_env:
         warnings.append("Embedded public settings: " + ", ".join(sorted(public_env)))
+    if not isinstance(cfg.get("auto_deps", True), bool):
+        raise ValueError("auto_deps must be true or false")
+    if not isinstance(cfg.get("merge_stderr", False), bool):
+        raise ValueError("merge_stderr must be true or false")
     if not isinstance(cfg.get("js_codegen", False), bool):
         raise ValueError("js_codegen must be true or false")
     if cfg.get("js_codegen"):
@@ -422,7 +496,7 @@ def javascript_app(cfg, mode, *, compile_now):
                 hint,
                 samples=[]
                 if cfg.get("stdin")
-                else [p for p in cfg.get("sample", []) if p.is_file()],
+                else [p.name for p in cfg.get("sample", []) if p.is_file()],
                 warnings=warnings,
             )
         entries = {command: entry}
@@ -449,6 +523,17 @@ def javascript_app(cfg, mode, *, compile_now):
         elif path and not tree.notices:
             warnings.append("Review redistribution rights or supply --notice FILE.")
         clean = {k: v for k, v in cfg.items() if k not in ("examples", "example")}
+        if tree.published:
+            from .js_launchers import dispatch
+
+            for name, item in entries.items():
+                target, verbs = dispatch(tree, name, item, records)
+                if target != item:
+                    entries[name] = target
+                    clean.setdefault("_subcommands", set()).update(verbs)
+                    warnings.append(
+                        f"Linked the JavaScript entry behind {name}. Shell setup and shell commands are unavailable."
+                    )
         version = str(meta.get("version") or "local")
         engine = dict(
             version=version,
@@ -469,19 +554,37 @@ def javascript_app(cfg, mode, *, compile_now):
             )
             engine.update(commands=list(entries), label=f"{clean['title']} {version}")
         if compile_now:
-            tree.install(meta, direct=direct)
+            try:
+                tree.install(meta, direct=direct)
+            except npm.ArchiveLimit as error:
+                if cfg.get("npm"):
+                    error.browser_root = (meta["name"], version)
+                raise
             # Node launchers can canonicalize or read process.argv[1]. Retain
             # short bin scripts in the virtual app tree, never the host path.
             for item in sources:
                 if (tree.root / item).stat().st_size <= 32 << 10 and item not in tree.resources:
                     tree.resources.append(item)
-            resources = pack_resources(tree)
-            if resources or tree.resources:
-                core["assets"]["resources"] = resources
-                engine["resourceSha256"] = hashlib.sha256(resources).hexdigest()
             module, summary = compile_program(
                 tree, entries, warnings, codegen=engine["jsCodegen"], modules=direct
             )
+            if cfg.get("npm") and len(entries) == 1 and cfg.get("auto_deps", True):
+                if peer := npm.native_peer(meta, tree.packages, direct):
+                    engine["nativePeer"] = peer
+                dependency = npm.launcher_requirement(
+                    meta, summary.get("missingAtStartup", []), direct
+                )
+                if dependency:
+                    engine["launcherDependency"] = dependency
+                    warnings.append(
+                        "The launcher exits without "
+                        + dependency["name"]
+                        + ". Verify the sample with --adapt to try its declared CLI dependency."
+                    )
+            resources = pack_resources(tree)
+            if resources:
+                core["assets"]["resources"] = resources
+                engine["resourceSha256"] = hashlib.sha256(resources).hexdigest()
             sources = summary["sources"]
             details = summary["commands"]
             if len(entries) == 1:
@@ -503,11 +606,13 @@ def javascript_app(cfg, mode, *, compile_now):
         app = command_app(
             clean, mode, records, timeout, command, options, warnings, engine, core, tasks=tasks
         )
-        if public_env:
-            for task in app.spec.get("tasks", [app.spec]):
+        for task in app.spec.get("tasks", [app.spec]):
+            if public_env:
                 task["entry"]["publicEnv"] = public_env
+            if cfg.get("merge_stderr"):
+                task["entry"]["mergeStderr"] = True
         app.spec["sources"] = sources
-        app.spec["resources"] = sorted(tree.resources)
+        app.spec["resources"] = sorted(set(tree.resources))
         engine["packages"] = tree.packages
         app.spec["compiler"] = dict(
             language="TypeScript"

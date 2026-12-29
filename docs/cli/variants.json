@@ -1,0 +1,132 @@
+[
+  {
+    "suite": "audit",
+    "package": "hatchling",
+    "change": "Use the wheel tag produced for this project's Python range.",
+    "command": "hatchling build -t wheel",
+    "version": "1.33.0",
+    "settings": {},
+    "chromium": "158.0.8127.0",
+    "stage": "pass",
+    "rc": 0,
+    "argv": [
+      "hatchling",
+      "build",
+      "-t",
+      "wheel"
+    ],
+    "requests": 0,
+    "digest": "31c084fcebbde95c978b006a786e1eb1f5359491a6d9ea888bf392996b40f88f",
+    "bytes": 903
+  },
+  {
+    "suite": "forward",
+    "package": "wheel-inspect",
+    "change": "Include the missing Generator field in WHEEL.",
+    "command": "wheel2json flower-1.2-py3-none-any.whl",
+    "version": "1.8.0",
+    "settings": {},
+    "chromium": "158.0.8127.0",
+    "stage": "pass",
+    "rc": 0,
+    "argv": [
+      "wheel2json",
+      "flower-1.2-py3-none-any.whl"
+    ],
+    "requests": 0,
+    "digest": "8ce6ce620c4bb8c3963967ec8a8dcca81e22ad5e5861356610356691b6538a41",
+    "bytes": 1849
+  },
+  {
+    "suite": "challenge",
+    "package": "html5print",
+    "change": "Check the indented text node on its own line.",
+    "command": "html5-print -s4 -",
+    "version": "0.1.2",
+    "settings": {},
+    "chromium": "158.0.8127.0",
+    "stage": "pass",
+    "rc": 0,
+    "argv": [
+      "html5-print",
+      "-s4",
+      "-"
+    ],
+    "requests": 0,
+    "digest": "a73edad3a9338dde58b6280ae6a8328635350a6cb386999e40d05474a4757b55",
+    "bytes": 105
+  },
+  {
+    "suite": "npm_frontier",
+    "package": "svelte-check",
+    "change": "Supply peers and check the actual diagnostic and location.",
+    "command": "svelte-check --no-tsconfig --output machine",
+    "version": "4.8.2",
+    "settings": {
+      "dependencies": [
+        "typescript@5.9.3",
+        "svelte@5.45.0"
+      ]
+    },
+    "chromium": "158.0.8127.0",
+    "stage": "pass",
+    "rc": 1,
+    "argv": [
+      "svelte-check",
+      "--no-tsconfig",
+      "--output",
+      "machine"
+    ],
+    "requests": 0,
+    "digest": "4b55a376406d26eb1289658c6eacf42b8fc871e0fae86ab36e3e14164132129f",
+    "bytes": 298
+  },
+  {
+    "suite": "npm_frontier",
+    "package": "svelte-check",
+    "change": "Close the same block and require a clean check.",
+    "command": "svelte-check --no-tsconfig --output machine",
+    "version": "4.8.2",
+    "settings": {
+      "dependencies": [
+        "typescript@5.9.3",
+        "svelte@5.45.0"
+      ]
+    },
+    "chromium": "158.0.8127.0",
+    "stage": "pass",
+    "rc": 0,
+    "argv": [
+      "svelte-check",
+      "--no-tsconfig",
+      "--output",
+      "machine"
+    ],
+    "requests": 0,
+    "digest": "f541f60a4e1ca7b4e598fc76ae46d3daadc4e0117e5baa9242b2cf3d00191fcb",
+    "bytes": 102
+  },
+  {
+    "suite": "frontier",
+    "package": "pipdeptree",
+    "change": "Use the earlier Python CLI and its JSON spelling.",
+    "command": "pipdeptree --packages pipdeptree --json",
+    "version": "3.1.1",
+    "settings": {
+      "version": "3.1.1",
+      "example": "pipdeptree --packages pipdeptree --json"
+    },
+    "chromium": "158.0.8127.0",
+    "stage": "pass",
+    "rc": 0,
+    "argv": [
+      "pipdeptree",
+      "--packages",
+      "pipdeptree",
+      "--json"
+    ],
+    "requests": 0,
+    "digest": "194b64f4e5a947a90588c42d0acb66b73a0e5557da1e52dd5522571bb918355b",
+    "bytes": 582
+  }
+]

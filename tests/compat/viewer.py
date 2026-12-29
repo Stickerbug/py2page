@@ -32,6 +32,39 @@ def verify(browser, path, width, locale, scheme, save):
         save.mkdir(exist_ok=True, parents=True)
         page.screenshot(path=save / f"report-{width}.png")
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    totals = page.evaluate("""() => {
+      const tasks = data.tasks;
+      const count = test => tasks.filter(test).length;
+      return {
+        size: tasks.length,
+        direct: count(r=>r.first.stage==="pass"),
+        automatic: count(r=>r.first.stage==="pass" ||
+          (r.settings?.adapt && Object.keys(r.settings).length===1 && r.followup?.stage==="pass")),
+        ready: count(r=>r.status!=="failed"),
+        trusted: count(r=>r.status!=="failed" && r.settings?.js_codegen),
+        earlier: count(r=>r.firstSeen),
+        initial: count(r=>r.firstSeen?.stage==="pass"),
+        new: count(r=>r.independent),
+      }
+    }""")
+    assert totals["direct"] <= totals["automatic"] <= totals["ready"] < totals["size"]
+    for mode in ("direct", "automatic", "ready"):
+        button = page.locator(f'#summary [data-mode="{mode}"]')
+        if mode == "automatic" and not page.evaluate("data.automatic"):
+            continue
+        assert button.locator("b").text_content() == f"{totals[mode]} / {totals['size']}"
+        button.click()
+        assert page.locator("#filter").input_value() == mode
+        assert page.locator("#found").text_content().startswith(str(totals[mode]) + " ")
+    page.locator("#filter").select_option("dynamic")
+    assert page.locator("#found").text_content().startswith(str(totals["trusted"]) + " ")
+    page.locator("summary").first.click()
+    page.locator(".notice").first.wait_for()
+    assert "--js-codegen" in page.locator(".command").first.text_content()
+    page.locator("#clear").click()
+    assert page.locator("#clear").is_hidden() and page.locator("#query").evaluate(
+        "el=>el===document.activeElement"
+    )
     page.locator("#more").click()
     assert page.locator("details").count() == 80
     page.locator("#query").fill("pysubs2")
@@ -67,16 +100,21 @@ def verify(browser, path, width, locale, scheme, save):
     page.locator("#query").fill("")
     page.locator("#filter").select_option("failed")
     assert page.locator("details").count()
+    page.locator("#filter").select_option("")
     page.locator("#sample").select_option("fail")
     assert page.locator("details").count()
     page.locator("#early").click()
-    page.locator("#more").click()
-    assert page.locator("details").count() == 80
-    page.locator("#more").click()
-    assert page.locator("details").count() == 100
-    assert "53 / 100" in page.locator("#summary").text_content()
-    page.locator("#audit").click()
-    assert page.locator("details").count() == 30
+    for code in ("earlier", "new"):
+        if code == "new":
+            page.locator("#audit").click()
+        count = totals[code]
+        assert count > 0
+        for _ in range((count - 1) // 40):
+            page.locator("#more").click()
+        assert page.locator("details").count() == count
+        assert page.locator("#more").is_hidden()
+        if code == "earlier":
+            assert f"{totals['initial']} / {count}" in page.locator("#comparison").text_content()
     if page.evaluate("data.automatic"):
         page.locator("#filter").select_option("failed")
         page.locator("summary").first.click()

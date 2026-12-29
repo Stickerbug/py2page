@@ -1,22 +1,62 @@
 {
+  "@biomejs/biome": {
+    "adapt": true
+  },
+  "@commitlint/cli": {
+    "dependencies": [
+      "@commitlint/format@21.3.0"
+    ],
+    "example": "commitlint --config rules.json",
+    "js_codegen": true,
+    "stdin": true
+  },
+  "@graphql-codegen/cli": {
+    "dependencies": [
+      "@graphql-codegen/typescript@7.0.2"
+    ]
+  },
+  "@mermaid-js/mermaid-cli": {
+    "adapt": true
+  },
   "@redocly/cli": {
     "public_env": {
       "REDOCLY_SUPPRESS_UPDATE_NOTICE": "true",
       "REDOCLY_TELEMETRY": "off"
     }
   },
+  "@stoplight/spectral-cli": {
+    "js_codegen": true,
+    "stdout": "output.txt"
+  },
   "@swc/cli": {
-    "dependencies": [
-      "@swc/core@npm:@swc/wasm@1.16.32"
-    ],
-    "example": "swc --filename greet.ts",
-    "stdin": true
+    "adapt": true
+  },
+  "@tailwindcss/cli": {
+    "adapt": true
+  },
+  "@vercel/ncc": {
+    "js_codegen": true
   },
   "ajv-cli": {
     "js_codegen": true
   },
+  "ava": {
+    "js_codegen": true,
+    "version": "6.4.1"
+  },
   "browserify": {
     "js_codegen": true
+  },
+  "cpy-cli": {
+    "example": "cpy colors.txt archive/colors.txt",
+    "fields": {
+      "arg2": {
+        "kind": "output"
+      }
+    }
+  },
+  "csscomb": {
+    "example": "csscomb --tty-mode -c style.json card.css"
   },
   "d3-dsv": {
     "js_codegen": true
@@ -24,16 +64,55 @@
   "diff2html-cli": {
     "adapt": true
   },
+  "docco": {
+    "js_codegen": true
+  },
   "ejs": {
     "js_codegen": true
   },
   "esbuild": {
-    "tool": "esbuild"
+    "adapt": true
+  },
+  "esbuild-runner": {
+    "dependencies": [
+      "esbuild@npm:esbuild-wasm@0.28.2"
+    ],
+    "js_codegen": true
   },
   "eslint": {
     "js_codegen": true
   },
+  "graphql-schema-linter": {
+    "stdout": "output.txt"
+  },
   "html-validate": {
+    "js_codegen": true
+  },
+  "jake": {
+    "js_codegen": true
+  },
+  "jest": {
+    "dependencies": [
+      "@unrs/resolver-binding-wasm32-wasi@1.13.0"
+    ],
+    "example": "jest --runInBand --no-watchman demo.test.js --projects settings.json",
+    "js_codegen": true
+  },
+  "jscodeshift": {
+    "js_codegen": true
+  },
+  "jscpd": {
+    "dependencies": [
+      "cli-table3@0.6.5",
+      "gitignore-to-glob@0.3.0"
+    ],
+    "js_codegen": true,
+    "version": "4.0.8"
+  },
+  "jsdoc-to-markdown": {
+    "dependencies": [
+      "jsdoc@4.0.5"
+    ],
     "js_codegen": true
   },
   "mapshaper": {
@@ -47,11 +126,17 @@
     "example": "nunjucks page.tpl city.json --path .",
     "js_codegen": true
   },
+  "pkgroll": {
+    "adapt": true
+  },
   "pug-cli": {
     "js_codegen": true
   },
+  "resume-cli": {
+    "js_codegen": true
+  },
   "rollup": {
-    "npm": "@rollup/wasm-node@5.2.1"
+    "adapt": true
   },
   "rtlcss": {
     "adapt": true
@@ -74,14 +159,47 @@
     ],
     "js_codegen": true
   },
+  "tslint": {
+    "adapt": true
+  },
   "typescript": {
     "version": "5.9.3"
   },
   "uglify-js": {
     "js_codegen": true
   },
+  "vite": {
+    "adapt": true,
+    "version": "7.3.8"
+  },
+  "vitest": {
+    "dependencies": [
+      "vite@5.4.21",
+      "rollup@npm:@rollup/wasm-node@4.59.0",
+      "esbuild@npm:esbuild-wasm@0.21.5"
+    ],
+    "example": "vitest run --no-threads --api.middlewareMode --no-api.ws --api.host=127.0.0.1 score.test.js",
+    "js_codegen": true,
+    "version": "0.34.6"
+  },
   "webpack-cli": {
     "adapt": true,
     "js_codegen": true
+  },
+  "xlsx": {
+    "adapt": true
+  },
+  "xml2json-cli": {
+    "dependencies": [
+      "node-expat@npm:expat-wasm@5.0.2"
+    ]
+  },
+  "yaml-lint": {
+    "merge_stderr": true
+  },
+  "yaml2json": {
+    "dependencies": [
+      "yaml@0.2.1"
+    ]
   }
 }

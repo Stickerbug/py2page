@@ -34,7 +34,8 @@ def profiles(apps, mode):
             continue
         for i, item in zip(indices, data.pop("catalog"), strict=True):
             # Discard wheels that only belong to other entries before encoding any references.
-            pool = {p["sha256"]: data["pool"][p["sha256"]] for p in item["spec"]["packages"]}
+            records = [*item["spec"]["packages"], *item["spec"].get("libraries", ())]
+            pool = {p["sha256"]: data["pool"][p["sha256"]] for p in records}
             panels[i] = {**data, **item, "pool": pool}
     return panels
 
@@ -86,9 +87,12 @@ def render(apps, mode):
         features.append("git")
     modules = {"file-app": "file-preview", "git": "git-preview"}
     scripts = ["toolbox.js", *(modules.get(name, name) + ".js" for name in features)]
+    renderer = any(app.spec.get("engine", {}).get("abi") == "dom" for app in apps)
+    if renderer:
+        scripts.append("document-frame.js")
     css = "\n".join((WEB / (name + ".css")).read_text("utf8") for name in ["style", *features])
     js = "\n".join((WEB / name).read_text("utf8") for name in [*scripts, *UI_SCRIPTS])
-    template = app_template("'none'", css)
+    template = app_template("'none'", css, document=renderer)
     template = template.replace(
         "__PROGRAM__", "\n".join(blocks.parts) + f"<script>{js}</script>", 1
     )

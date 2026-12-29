@@ -1,0 +1,55 @@
+# Browser libraries and corresponding source
+
+An HTML page for a plain Python script includes no extra graphics stack. On the default Pyodide 314.0.8 target, **the resolved dependencies decide what travels**. You do not need to install the compilers below to build an app.
+
+| When the command needs… | What runs locally | Boundary |
+| --- | --- | --- |
+| WeasyPrint | Its original Python HTML/CSS renderer and a PangoFT2 text stack | In-memory fonts. No host fonts or remote images. Verify page breaks and writing systems. |
+| cairocffi, including CairoSVG | Cairo 1.18.6 with pixman and PNG support | Built-in vector font only. Prefer paths for artwork with lettering. |
+| Compiled Python modules | A matching upstream browser wheel or an exact [prebuilt port](../src/py2page/ports.py) | An import can work even when a specific command needs threads, a device or an external program. |
+| Brotli in a JS command | A separate [Brotli 1.2.1 build](../tools/build_brotli.py) for Node-compatible compression | Selected at link time. Independent of the Python extension. |
+
+Use `py2page check --package weasyprint==70.0 --json` to inspect the resolved packages, libraries and warnings. Supply a representative HTML sample if the document contains non-Latin text. Chinese interfaces and UTF-8 samples containing Han or kana within the first 48 KiB select Droid Sans Fallback in addition to DejaVu Sans regular and bold. Force it with `--cjk-font`, omit with `--no-cjk-font`, or use the Boolean `cjk_font` in TOML. The choice applies at build time. Test actual glyphs, including any characters added later. Coverage is incomplete, particularly for Korean and emoji.
+
+## What is pinned
+
+- The Python ports match **both** the source archive hash advertised for a non-yanked release and the exact target ABI. The builder verifies the decoded wheel's hash as well. The page manifest records `browserPort`, `sourceSha256` and `sha256`. There is no compiler fallback on the user's machine.
+- C and C++ extensions include Brotli, inflate64, libsass, pybcj, pyinstrument, pyppmd, skia-pathops, turbohtml and zopfli. The pyppmd port raises `NotImplementedError` before starting the native PPMd decoder threads. Use the default LZMA2 method for 7z files. Measurements from pyinstrument describe browser execution.
+- Rust ports include deptry, libcst, pipdeptree, pyproject-fmt, regress and watchfiles. Use one-shot commands. A host file watcher is unavailable. A dependency tree describes packages in the virtual environment.
+- `--task-only` can also compare two small platform wheels of one indirect dependency. Both must declare pure Python and agree on the files and metadata after ignoring the platform tag and RECORD. Native binaries are excluded. Inspect `comparedSha256` and the warnings, then test the chosen task.
+- The layout module combines PangoFT2 1.56.3, GLib 2.84.4, FriBidi 1.0.16, fontconfig, FreeType, HarfBuzz, Expat, PCRE2 and zlib. The [exact inputs](../tools/layout/sources.json), [patch](../tools/layout/wasm.patch) and [export list](../tools/layout/exports.txt) document synchronous font loading and typed WebAssembly callbacks. [The guest bindings](../src/py2page/web/layout.py) map six library names to a single dynamic module so that all callers see the same GLib type registry.
+- DejaVu Sans 2.37 is from Debian `fonts-dejavu-core` 2.37-8. [DroidSansFallbackFull.ttf](https://deb.debian.org/debian/pool/main/f/fonts-android/fonts-android_8.1.0r7.orig.tar.gz) is from the Android fonts 8.1.0r7 source archive, SHA-256 `5cb12904eb8fefd17fd820f7ca2ca175a6136269a5d65ca92bf334d7feb9cea0`. Font files are unmodified, compressed using Zstandard level 18. [Hashes](../src/py2page/libraries.py) refer to the uncompressed files.
+
+## Rebuilding and modifying a port
+
+Use an isolated Linux build machine. Upstream build tools, Meson configuration, Rust build scripts and proc macros may run native code. Keep the maintainer build separate from the normal packaging CLI. Install Python 3.12 with `zstandard`, Zig 0.16.0, GCC, pkg-config, patch, Meson 1.10.1, Ninja 1.13 and gperf 3.1. Store the requested archives under their listed filenames in `sources/`. These recipes check input hashes before extraction.
+
+~~~sh
+python tools/build_cairo.py --sources
+python tools/build_ports.py --sources
+cat tools/layout/sources.json
+mkdir -p src/py2page/vendor src/py2page/licenses
+python tools/build_layout.py /path/to/zig sources
+python tools/build_cairo.py /path/to/zig sources
+python tools/build_ports.py /path/to/zig sources pybcj inflate64 pyppmd
+~~~
+
+For all nine C and C++ extensions, obtain the remaining source distributions on the list, then omit the three names from the last command. For the separate JavaScript Brotli module use `python tools/build_brotli.py /path/to/zig sources/brotli-1.2.1.tar.gz`. The C toolchain uses Emscripten 5.0.3 headers and Pyodide's unmodified cross-build environment for CPython 3.14.2.
+
+For PyO3 use x86-64 Linux Rust 1.101.0 with `rust-lld` and Cargo. Run `python tools/build_rust_port.py sources --sources` for the target standard library and distribution hashes. Fetch the corresponding sdists from PyPI, then run the same command again for the locked crate list. For deptry, save the pinned Ruff source tree as `ruff-e4c7f357777a2fdd34dbe6a98b1b7d3e7488f675.tar.gz`. Place each `.crate` in the same directory and run `python tools/build_rust_port.py sources`. Cargo uses a temporary local source directory in offline mode. Check the license files included in each wheel, including the [purl](../src/py2page/licenses/purl.txt), [quote-use](../src/py2page/licenses/quote-use.txt) and [Ruff](../src/py2page/licenses/ruff-crates.txt) workspace notices.
+
+To use changes, work in an editable checkout. Make a copy of the upstream archive or apply your patch after verification in the recipe. Update any changed input hashes explicitly. Update the digest of the rebuilt, uncompressed module in `libraries.py` or the uncompressed wheel in `ports.py`, then rebuild the page. You can also pass an ABI-matched replacement dependency using `--wheel path/to/file.whl`. Keep your source edits with the binaries. Test the actual browser download, including unsupported inputs. The helper scripts do not sign or publish builds.
+
+## Before redistributing
+
+The builder's MIT license covers its own code. Review [distribution notes](notices.md), upstream licenses, bundled notices and the specific packages included in your app. [Cairo 1.18.6 source](https://deb.debian.org/debian/pool/main/c/cairo/cairo_1.18.6.orig.tar.xz) uses the MPL 1.1 option. The dynamic text module includes LGPL components, as do selected 7z extensions. Changes dated 2026-12-29 are recorded with the sources and notices. Recipients may modify or replace those libraries and reverse engineer for debugging such modifications. No warranty is provided.
+
+The [corresponding source archives](../tools/upstream) for GLib, FriBidi, Pango, pybcj, inflate64 and pyppmd are included in the source checkout. Their changes are in the build scripts and `tools/layout/wasm.patch`. These archives are excluded from the wheel and generated pages. Copy them to `sources/` alongside the other pinned inputs to rebuild.
+
+Supply the matching source and rebuild materials with distributions that require them. From the exact source checkout and archive directory, run the following command and provide the resulting file beside the distribution.
+
+~~~sh
+python tools/port_sources.py sources -o port-sources.zip
+~~~
+
+The archive covers the layout, Cairo and three Python archive extensions above. It includes their upstream code, headers, build scripts, patches and `sha256.json`. It excludes compiler binaries, unrelated Python packages, fonts and project data. Preserve any other source and license obligations separately, including those of your command and its dependencies.

@@ -72,14 +72,44 @@ def _options(argv, switches, samples, known, paths):
             break
         if not is_option(token, {}):
             continue
-        flag, eq, _ = token.partition("=")
+        flag, eq, joined = token.partition("=")
+        # Saxon-style single-dash paths use a colon instead of a separate
+        # operand. Do not split stream selectors (-c:v), URLs or known aliases.
+        base, colon, value = token.partition(":")
+        if (
+            colon
+            and not eq
+            and re.fullmatch(r"-[A-Za-z][\w-]*", base)
+            and filename(value, samples)
+            and flag not in known
+            and base not in known
+        ):
+            if SENSITIVE.search(base) or SECRET.fullmatch(base):
+                raise ValueError("Do not put sensitive options in examples")
+            if base in found and found[base].get("join") != ":":
+                raise ValueError(f"Ambiguous option {base}. Supply --help-file")
+            found[base] = dict(
+                flag=base,
+                aliases=[base],
+                arity=1,
+                label=title(base),
+                help="",
+                join=":",
+                hint="file",
+            )
+            continue
         if flag in known or declared_cluster(token, known):
             continue
         if not re.fullmatch(r"--?[\w?.][\w.:-]*", flag):
             raise ValueError("Supply --help-file for non-standard options")
-        if SENSITIVE.search(flag) or SECRET.fullmatch(flag):
-            raise ValueError("Do not put sensitive options in examples")
         following = argv[i + 1] if i + 1 < len(argv) else None
+        # Source analysers and tokenizers count lexical tokens. Exempt
+        # only an explicit numeric bound, never an access token or file.
+        count = flag in ("--min-tokens", "--max-tokens") and re.fullmatch(
+            r"[0-9]{1,9}", joined if eq else (following or "")
+        )
+        if not count and (SENSITIVE.search(flag) or SECRET.fullmatch(flag)):
+            raise ValueError("Do not put sensitive options in examples")
         name = flag.lstrip("-").replace("-", "_")
         takes_path = (
             flag in paths
@@ -88,6 +118,40 @@ def _options(argv, switches, samples, known, paths):
         )
         if name in ("config", "schema", "template", "config_file") and following:
             takes_path |= filename(following, samples)
+        # A short flag before a filename can also be a standalone switch.
+        # Require an additional operand (or an explicit equals sign) and
+        # evidence from supplied samples before joining the two.
+        operand = joined if eq else following
+        supplied = operand and operand.removeprefix("./") in samples
+        named_file = (
+            flag in ("-c", "-f")
+            and supplied
+            and filename(operand, {})
+            and (
+                eq
+                or flag == "-c"
+                and any(other in samples and other != operand for other in argv)
+                or flag == "-f"
+                and any(not is_option(v, {}) for v in argv[i + 2 :] + argv[:i])
+            )
+        )
+        takes_path |= bool(named_file) or bool(
+            operand
+            and name.endswith(("_directory", "_dir"))
+            and operand.removeprefix("./").removesuffix("/") in samples
+        )
+        # Some exporters use --FORMAT output.FORMAT next to a distinct
+        # input. A bare switch or a supplied sample still wins.
+        destination = (
+            not eq
+            and name in FORMATS
+            and following is not None
+            and following not in samples
+            and filename(following, samples)
+            and PurePosixPath(following).suffix.lower() == "." + name
+            and any(value in samples for value in argv)
+        )
+        takes_path |= destination
         arity = int(
             bool(eq)
             or (
@@ -111,10 +175,46 @@ def _options(argv, switches, samples, known, paths):
         if flag in found and found[flag]["arity"] != arity:
             raise ValueError(f"Ambiguous option {flag}. Supply --help-file")
         found[flag] = dict(flag=flag, aliases=[flag], arity=arity, label=title(flag), help="")
+        if arity and named_file:
+            found[flag]["hint"] = "file"
+        if count or (
+            flag
+            in (
+                "--min-lines",
+                "--max-lines",
+                "--min-words",
+                "--max-words",
+                "--max-workers",
+                "--max-depth",
+                "--limit",
+                "--count",
+                "--jobs",
+                "--threads",
+            )
+            and re.fullmatch(r"[0-9]{1,9}", operand or "")
+        ):
+            found[flag].update(numeric="int", hint="uint")
+        if arity and destination:
+            found[flag]["destination"] = True
     return list(found.values())
 
 
+def _count_option(opt):
+    """Distinguish a tokenizer's numeric bounds from credential fields."""
+    aliases = opt["aliases"]
+    counters = {"--min-tokens", "--max-tokens"}
+    if (
+        opt.get("sensitive")
+        and opt["arity"] == 1
+        and counters.intersection(aliases)
+        and all(a in counters or len(a) == 2 for a in aliases)
+    ):
+        return dict(opt, sensitive=False, numeric="int", hint="uint", token_count=True)
+    return opt
+
+
 def bindings(command, examples, options, samples, strict, warnings, paths=()):
+    options = [_count_option(option) for option in options]
     rows = [tokenize(command, item["command"]) for item in examples]
     # A bare spelling at the end of another example is strong evidence of a switch.
     switches = set()
@@ -164,6 +264,8 @@ def bindings(command, examples, options, samples, strict, warnings, paths=()):
 def flag_parts(part, opt, *, folder=False):
     """Project one bound option into fields, including its actual join syntax."""
     flag = part["spelling"]
+    if opt.get("token_count") and not all(re.fullmatch(r"[0-9]{1,9}", x) for x in part["values"]):
+        raise ValueError("Choose non-sensitive options for browser apps")
     if opt.get("sensitive") or part.get("redacted"):
         raise ValueError("Choose non-sensitive options for browser apps")
     canonical = opt["flag"]

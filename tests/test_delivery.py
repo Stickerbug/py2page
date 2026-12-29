@@ -40,6 +40,83 @@ def example_zip():
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_shared_wheel_data_handles_conflicts_without_install_scripts(self):
+        import runpy
+
+        from py2page.build import __file__ as build_file
+
+        install = runpy.run_path(str(Path(build_file).parent / "web/run.py"))["install_wheel_data"]
+        with tempfile.TemporaryDirectory() as folder:
+            prefix = Path(folder) / "prefix"
+            packages = Path(folder) / "pkgs"
+            a = packages / "renderer.data"
+            share = a / "data/share/templates"
+            share.mkdir(parents=True)
+            (share / "base.html").write_text("example")
+            (a / "scripts").mkdir()
+            (a / "scripts/launch").write_text("raise AssertionError")
+            (a / "purelib").mkdir()
+            (a / "platlib").mkdir()
+            self.assertEqual(install(packages, prefix), [str(a / "purelib"), str(a / "platlib")])
+            self.assertFalse((prefix / "scripts").exists())
+            self.assertEqual((prefix / "share/templates/base.html").read_text(), "example")
+            other = packages / "theme.data/data/share/templates"
+            other.mkdir(parents=True)
+            (other / "base.html").write_text("example")
+            install(packages, prefix)
+            (other / "base.html").write_text("conflicting template")
+            with self.assertRaisesRegex(ValueError, "Conflicting shared wheel data"):
+                install(packages, prefix)
+
+    def test_shared_graphics_library_pinned_and_optional(self):
+        from dataclasses import replace
+
+        from py2page.libraries import LIBRARIES, pack, select
+        from py2page.runtimes import DEFAULT, RUNTIMES
+
+        warnings = []
+        binding = {"cairocffi"}
+        self.assertEqual(select({"cffi"}, DEFAULT, warnings), [])
+        self.assertEqual(select(binding, RUNTIMES["3.12"], warnings), [])
+        self.assertIn("ABI", warnings[-1])
+        libs = select(binding, DEFAULT, warnings)
+        self.assertEqual([lib["file"] for lib in libs], ["libcairo.so.2"])
+        pool = {}
+        pack(libs * 2, "offline", pool)
+        self.assertEqual(len(pool), 1)
+        self.assertIn("cairo 1.18.6", pool[libs[0]["sha256"]]["notices"])
+        with self.assertRaisesRegex(ValueError, "integrity"):
+            replace(LIBRARIES["cairocffi"], sha256="0" * 64).payload("offline")
+
+    def test_text_layout_and_font_selection(self):
+        from py2page.libraries import EAST_ASIAN, pack, select
+        from py2page.runtimes import DEFAULT
+
+        def pdf(sample=b"", **opts):
+            samples = {"demo.html": base64.b64encode(sample).decode()}
+            return select({"weasyprint"}, DEFAULT, [], samples=samples, **opts)
+
+        plain = pdf()
+        self.assertEqual(
+            [x["file"] for x in plain], ["liblayout.so", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf"]
+        )
+        with_font = [*plain, EAST_ASIAN.record()]
+        self.assertEqual(pdf(language="zh"), with_font)
+        self.assertEqual(pdf(cjk_font=True), with_font)
+        self.assertEqual(pdf(language="zh", cjk_font=False), plain)
+        self.assertEqual(pdf("中文".encode(), cjk_font=False), plain)
+        # A UTF-8 code point cut by the prefix boundary should not hide earlier matches.
+        self.assertEqual(pdf("海".encode() + b"a" * 49148 + "景".encode()), with_font)
+        self.assertEqual(pdf(b"a" * 49152 + "試".encode()), plain)
+        self.assertEqual(pdf(b"\xff" + "試".encode()), plain)
+        self.assertEqual(pdf("かな".encode()), with_font)
+        with self.assertRaisesRegex(ValueError, "WeasyPrint"):
+            select({"cffi"}, DEFAULT, [], cjk_font=True)
+        pool = {}
+        pack(with_font, "compact", pool)
+        self.assertEqual(len(pool), 4)
+        self.assertIn("DroidSansFallbackFull 8.1.0r7", pool[EAST_ASIAN.sha256]["notices"])
+
     def test_compact_python_wheel_preserves_members_and_metadata(self):
         from py2page.assets import gzip_asset
 

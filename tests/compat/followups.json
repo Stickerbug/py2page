@@ -2,11 +2,18 @@
   "ansible-core": {
     "adapt": true
   },
+  "ansible-lint": {
+    "adapt": true
+  },
+  "camelot-py": {
+    "example": "camelot stream -f csv -o result.csv demo.pdf",
+    "task_only": true
+  },
   "cfn-lint": {
     "adapt": true
   },
-  "check-jsonschema": {
-    "version": "0.25.0"
+  "commitizen": {
+    "adapt": true
   },
   "csv2sqlite": {
     "example": "python -m csv2sqlite.cli sales.csv store.sqlite sales"
@@ -18,18 +25,16 @@
     "version": "2.1.1"
   },
   "csvw": {
-    "dependencies": [
-      "frictionless"
-    ]
+    "adapt": true
   },
   "darglint2": {
     "adapt": true
   },
   "datamodel-code-generator": {
-    "dependencies": [
-      "black",
-      "isort"
-    ]
+    "adapt": true
+  },
+  "docstrfmt": {
+    "example": "docstrfmt --preserve-adornments notes.rst"
   },
   "epub2txt": {
     "example": "epub2txt --filename story.epub"
@@ -37,6 +42,12 @@
   "fiona": {
     "example": "fio bounds",
     "stdin": true
+  },
+  "genbadge": {
+    "adapt": true
+  },
+  "goodtables": {
+    "adapt": true
   },
   "hatch": {
     "adapt": true
@@ -47,14 +58,20 @@
   "img2pdf": {
     "adapt": true
   },
+  "imgp": {
+    "serial_pool": true
+  },
   "ini2toml": {
     "adapt": true
   },
-  "libcst": {
-    "version": "1.8.6"
+  "invoke": {
+    "adapt": true
   },
   "markitdown": {
-    "version": "0.0.2"
+    "adapt": true
+  },
+  "md2pdf": {
+    "adapt": true
   },
   "mkdocs": {
     "adapt": true
@@ -62,23 +79,23 @@
   "nb-clean": {
     "version": "4.0.1"
   },
+  "nbclient": {
+    "notebook_kernel": true
+  },
   "nbconvert": {
-    "dependencies": [
-      "distutils",
-      "ipython_genutils",
-      "jinja2==3.0.3",
-      "mistune==0.8.4"
-    ],
-    "python": "3.11",
-    "task_only": true,
-    "version": "5.6.1"
+    "adapt": true
+  },
+  "nbdime": {
+    "adapt": true
   },
   "nbqa": {
-    "dependencies": [
-      "black"
-    ],
-    "helpers": true,
-    "task_only": true
+    "adapt": true
+  },
+  "openapi-python-client": {
+    "adapt": true
+  },
+  "openapi2jsonschema": {
+    "adapt": true
   },
   "pdf2docx": {
     "python": "3.13",
@@ -92,11 +109,7 @@
     "adapt": true
   },
   "pelican": {
-    "dependencies": [
-      "markdown"
-    ],
-    "task_only": true,
-    "version": "4.8.0"
+    "adapt": true
   },
   "pipreqs": {
     "adapt": true
@@ -108,11 +121,16 @@
     "adapt": true
   },
   "prance": {
-    "dependencies": [
-      "openapi-spec-validator"
-    ]
+    "adapt": true
   },
   "pre-commit": {
+    "adapt": true
+  },
+  "proselint": {
+    "example": "proselint note.md",
+    "version": "0.14.0"
+  },
+  "py7zr": {
     "adapt": true
   },
   "pyang": {
@@ -121,19 +139,33 @@
   "pybtex": {
     "example": "pybtex --style-language python references.aux"
   },
-  "pygount": {
-    "helpers": true,
-    "public_env": {
-      "GIT_PYTHON_REFRESH": "quiet"
-    },
-    "task_only": true
+  "pydocstringformatter": {
+    "example": "pydocstringformatter --style=pep257 --write orchard.py"
   },
-  "pylama": {
+  "pydoctor": {
+    "adapt": true
+  },
+  "pygount": {
     "adapt": true
   },
   "pymupdf": {
     "python": "3.13",
     "version": "1.26.3"
+  },
+  "pypdf-cli": {
+    "example": "pypdf-cli merge --all --output joined.pdf"
+  },
+  "pyroma": {
+    "adapt": true
+  },
+  "pysass": {
+    "adapt": true
+  },
+  "rasterio": {
+    "version": "1.5.0"
+  },
+  "rst-to-myst": {
+    "adapt": true
   },
   "rst2ansi": {
     "dependencies": [
@@ -141,7 +173,7 @@
     ]
   },
   "ruff": {
-    "tool": "ruff"
+    "adapt": true
   },
   "snakefmt": {
     "adapt": true
@@ -155,9 +187,18 @@
   "tox": {
     "adapt": true
   },
+  "visidata": {
+    "adapt": true
+  },
+  "vtt-to-srt": {
+    "adapt": true
+  },
   "xlrd": {
     "example": "runxlrd.py show demo.xls",
     "version": "1.2.0"
+  },
+  "xsdata": {
+    "adapt": true
   },
   "ydiff": {
     "example": "ydiff --color=never",

@@ -93,7 +93,62 @@ def sources(data):
     return files
 
 
-def script_paths(setup):
+def standard_2to3(tree, value):
+    """Recognise only distutils' optional Python 2 build shim.
+
+    We never import setup.py. Require the canonical import or a simple
+    try/except ImportError fallback to the regular distutils builder.
+    """
+    if not (
+        isinstance(value, ast.Dict)
+        and len(value.keys) == 1
+        and isinstance(value.keys[0], ast.Constant)
+        and value.keys[0].value == "build_py"
+        and isinstance(value.values[0], ast.Name)
+    ):
+        return False
+    alias = value.values[0].id
+
+    def matches(stmt, method):
+        return (
+            isinstance(stmt, ast.ImportFrom)
+            and stmt.level == 0
+            and stmt.module == "distutils.command.build_py"
+            and len(stmt.names) == 1
+            and stmt.names[0].name == method
+            and (stmt.names[0].asname or method) == alias
+        )
+
+    found = False
+    for node in tree.body:
+        if matches(node, "build_py_2to3"):
+            found = True
+        elif (
+            isinstance(node, ast.Try)
+            and len(node.body) == len(node.handlers) == 1
+            and matches(node.body[0], "build_py_2to3")
+            and isinstance(node.handlers[0].type, ast.Name)
+            and node.handlers[0].type.id == "ImportError"
+            and len(node.handlers[0].body) == 1
+            and matches(node.handlers[0].body[0], "build_py")
+            and not (node.finalbody or node.orelse)
+        ):
+            found = True
+        elif any(
+            (
+                isinstance(child, ast.Name)
+                and isinstance(child.ctx, (ast.Store, ast.Del))
+                and child.id == alias
+            )
+            or (isinstance(child, (ast.FunctionDef, ast.ClassDef)) and child.name == alias)
+            or (isinstance(child, ast.alias) and (child.asname or child.name) == alias)
+            for child in ast.walk(node)
+        ):
+            return False
+    return found
+
+
+def script_paths(setup, *, conversions=None, site=None):
     if not setup:
         return []
     if len(setup) > 256000:
@@ -108,6 +163,15 @@ def script_paths(setup):
             # Installation hooks are irrelevant when running importable sources
             # directly. A custom build or extension can create required code.
             if node.arg == "cmdclass":
+                if conversions is not None and site and standard_2to3(tree, node.value):
+                    paths_to_convert = sorted(n for n in site if n.endswith(".py"))
+                    if (
+                        len(paths_to_convert) > 128
+                        or sum(len(site[n]) for n in paths_to_convert) > 2 << 20
+                    ):
+                        raise ValueError("Source distribution exceeds Python 2 conversion limits")
+                    conversions.extend(paths_to_convert)
+                    continue
                 if isinstance(node.value, ast.Dict) and all(
                     isinstance(key, ast.Constant) and key.value in {"install", "test"}
                     for key in node.value.keys
@@ -218,8 +282,215 @@ def guarded_accelerator(data):
     return False
 
 
+def python_backend(files, layout):
+    """Identify a backend chooser that actually retries imports, including Python."""
+    if len(layout) != 1:
+        return False
+    root = layout[0]
+    source = files.get(root + "/__init__.py", b"")
+    if not source or len(source) > 256000 or not files.get(root + "/backends/python.py"):
+        return False
+    try:
+        tree = parse_source(source)
+    except (SyntaxError, ValueError, RecursionError):
+        return False
+    backends = {
+        stmt.targets[0].id
+        for stmt in tree.body
+        if isinstance(stmt, ast.Assign)
+        and len(stmt.targets) == 1
+        and isinstance(stmt.targets[0], ast.Name)
+        and isinstance(stmt.value, (ast.Tuple, ast.List))
+        and len(stmt.value.elts) > 1
+        and any(getattr(value, "value", None) == "python" for value in stmt.value.elts)
+    }
+    for loop in ast.walk(tree):
+        if not (
+            isinstance(loop, ast.For)
+            and isinstance(loop.target, ast.Name)
+            and getattr(loop.iter, "id", "") in backends
+        ):
+            continue
+        for trial in loop.body:
+            if not isinstance(trial, ast.Try) or not any(
+                getattr(h.type, "id", "") == "ImportError"
+                and len(h.body) == 1
+                and isinstance(h.body[0], (ast.Pass, ast.Continue))
+                for h in trial.handlers
+            ):
+                continue
+            if any(
+                isinstance(stmt, ast.Return)
+                and isinstance(stmt.value, ast.Call)
+                and any(getattr(a, "id", "") == loop.target.id for a in stmt.value.args)
+                for stmt in trial.body
+            ):
+                return True
+    return False
+
+
+def optional_mypyc(files, layout):
+    """A wheel accelerated by an opt-in mypyc hook can ship its original Python."""
+    data = files.get("pyproject.toml", b"")
+    if not data or len(data) > 256000 or not layout:
+        return False
+    config = tomllib.loads(data.decode("utf8"))
+    hook = config
+    for key in "tool.hatch.build.targets.wheel.hooks.mypyc".split("."):
+        hook = hook.get(key) if isinstance(hook, dict) else None
+    if not isinstance(hook, dict) or hook.get("enable-by-default") is not False:
+        return False
+    paths = hook.get("include")
+    return (
+        isinstance(paths, list)
+        and 0 < len(paths) <= 512
+        and all(
+            isinstance(p, str)
+            and p.endswith(".py")
+            and p in files
+            and any(p.startswith(root + "/") for root in layout)
+            for p in paths
+        )
+        and all(root + "/__init__.py" in files for root in layout)
+    )
+
+
+def guarded_namespace(files, layout):
+    """Some namespace packages expose a private optional C import in a child.
+
+    Look for a real import and its Python fallback. A PURE_PYTHON variable,
+    file name or setup.py comment alone does not establish a fallback.
+    """
+    if len(layout) != 1:
+        return False
+    native = [p for p in files if PurePosixPath(p).suffix.lower() in NATIVE]
+    if len(native) != 1 or not native[0].startswith(layout[0] + "/"):
+        return False
+    ext = PurePosixPath(native[0])
+    if ext.suffix not in (".c", ".cpp") or not ext.stem.startswith("_"):
+        return False
+    prefix = PurePosixPath(layout[0]).parent
+    module = ".".join(ext.parent.relative_to(prefix).parts)
+    for path, data in files.items():
+        if (
+            not path.endswith(".py")
+            or PurePosixPath(path).parent != ext.parent
+            or len(data) > 256000
+            or ext.stem.encode() not in data
+            or b"ImportError" not in data
+        ):
+            continue
+        try:
+            source = parse_source(data)
+        except (ValueError, SyntaxError, RecursionError):
+            continue
+        for func in source.body:
+            if not isinstance(func, ast.FunctionDef):
+                continue
+            for previous, stmt in zip(func.body, func.body[1:]):
+                if not (isinstance(stmt, ast.Try) and len(stmt.handlers) == 1 and stmt.body):
+                    continue
+                item = stmt.body[0]
+                if not (
+                    isinstance(item, ast.ImportFrom)
+                    and item.module == module
+                    and item.level == 0
+                    and len(item.names) == 1
+                    and item.names[0].name == ext.stem
+                ):
+                    continue
+                handler = stmt.handlers[0]
+                if (
+                    len(handler.body) != 1
+                    or not isinstance(handler.body[0], ast.Return)
+                    or not isinstance(handler.body[0].value, ast.Constant)
+                    or handler.body[0].value.value not in (False, None)
+                ):
+                    continue
+                catches = getattr(handler.type, "id", None)
+                if catches == "ImportError":
+                    return True
+                if (
+                    catches
+                    and isinstance(previous, ast.Assign)
+                    and len(previous.targets) == 1
+                    and getattr(previous.targets[0], "id", None) == catches
+                    and isinstance(previous.value, ast.IfExp)
+                    and any(
+                        isinstance(n, ast.Tuple)
+                        and len(n.elts) == 1
+                        and getattr(n.elts[0], "id", None) == "ImportError"
+                        for n in [previous.value.body, previous.value.orelse]
+                    )
+                ):
+                    return True
+    return False
+
+
+def function_fallback(files, layout):
+    """A package can select a local Python function if a single accelerator is absent."""
+    native = [PurePosixPath(p) for p in files if PurePosixPath(p).suffix.lower() in NATIVE]
+    if len(layout) != 1 or len(native) != 1:
+        return False
+    ext = native[0]
+    if ext.parent.as_posix() != layout[0] or ext.suffix not in (".c", ".cpp", ".pyx"):
+        return False
+    for path, data in files.items():
+        if (
+            not path.endswith(".py")
+            or PurePosixPath(path).parent != ext.parent
+            or len(data) > 256000
+            or b"ImportError" not in data
+            or ext.stem.encode() not in data
+        ):
+            continue
+        try:
+            source = parse_source(data)
+        except (SyntaxError, ValueError, RecursionError):
+            continue
+        functions = {n.name: n.lineno for n in source.body if isinstance(n, ast.FunctionDef)}
+        for node in source.body:
+            options = node.body + node.orelse if isinstance(node, ast.If) else (node,)
+            for branch in options:
+                if not (
+                    isinstance(branch, ast.Try) and len(branch.body) == len(branch.handlers) == 1
+                ):
+                    continue
+                stmt, handler = branch.body[0], branch.handlers[0]
+                if not (
+                    isinstance(stmt, ast.ImportFrom)
+                    and len(stmt.names) == 1
+                    and (stmt.level, stmt.module)
+                    in ((0, f"{ext.parent.name}.{ext.stem}"), (1, ext.stem))
+                    and getattr(handler.type, "id", None) == "ImportError"
+                    and (
+                        len(handler.body) == 1
+                        or (len(handler.body) == 2 and isinstance(handler.body[0], ast.If))
+                    )
+                ):
+                    continue
+                local = handler.body[-1]
+                if (
+                    isinstance(local, ast.Assign)
+                    and len(local.targets) == 1
+                    and getattr(local.targets[0], "id", None)
+                    == (stmt.names[0].asname or stmt.names[0].name)
+                    and isinstance(local.value, ast.Name)
+                    and local.value.id in functions
+                    and functions[local.value.id] < branch.lineno
+                ):
+                    return True
+    return False
+
+
 def has_python_implementation(files, layout):
     """Look for a parallel implementation, not just wrappers of a missing binary."""
+    if (
+        optional_mypyc(files, layout)
+        or guarded_namespace(files, layout)
+        or function_fallback(files, layout)
+    ):
+        return True
     for root in layout:
         if root + "/__init__.py" not in files:
             continue
@@ -350,7 +621,7 @@ def optional_accelerator(files, layout, name):
     return False
 
 
-def repack(data, name, version, *, python_only=False, probe=False):
+def repack(data, name, version, *, python_only=False, probe=False, hints=None, conversions=None):
     try:
         files = sources(data)
     except ArchiveLimit:
@@ -374,8 +645,12 @@ def repack(data, name, version, *, python_only=False, probe=False):
         if not layout:
             layout = setup_layout(files, name)
     accelerator = probe and optional_accelerator(files, layout, name)
+    backend = probe and python_backend(files, layout)
     if accelerator:
         layout = [name.replace("-", "_")]
+    elif backend:
+        # Keep the actual upstream chooser. It decides which imports work.
+        python_only = True
     elif python_only:
         if not has_python_implementation(files, layout):
             return None
@@ -402,18 +677,39 @@ def repack(data, name, version, *, python_only=False, probe=False):
                 if target in site:
                     raise ValueError("Conflicting Python source paths")
                 site[target] = value
-    for script in script_paths(None if python_only or accelerator else files.get("setup.py")):
+    for script in script_paths(
+        None if python_only or accelerator else files.get("setup.py"),
+        conversions=conversions,
+        site=site,
+    ):
         if script in files and b"python" in files[script][:100].split(b"\n", 1)[0].lower():
             site[f"{dist}.data/scripts/{PurePosixPath(script).name}"] = files[script]
     folder = f"{dist}.dist-info/"
     if entry := files.get(egg + "/entry_points.txt") or entry_points:
         site[folder + "entry_points.txt"] = entry
+    headers = []
     if not meta.get("Requires-Dist"):
         headers = [
             f"Requires-Dist: {line}\n" for line in requires(files.get(egg + "/requires.txt", b""))
         ]
         info = "".join(headers).encode() + info
     site[folder + "METADATA"] = info
+    # A few older sdists ship a requirements file instead of Requires-Dist.
+    # Retain named registry requirements as *hints* only. Do not carry comments,
+    # local paths, URLs, environment or pip options into the application.
+    if (
+        hints is not None
+        and not meta.get("Requires-Dist")
+        and not headers
+        and 0 < len(files.get("requirements.txt", b"")) <= 16384
+    ):
+        for line in files["requirements.txt"].decode("utf-8", "replace").splitlines()[:128]:
+            try:
+                req = Requirement(line.partition("#")[0].strip())
+            except ValueError:
+                continue
+            if not (req.url or req.extras or req.marker):
+                hints.append(str(req))
     for path, value in files.items():
         if re.fullmatch(r"(?:licen[cs]e|copying|notice|copyright)[\w.-]*", path, re.I):
             site[folder + "licenses/" + path] = value

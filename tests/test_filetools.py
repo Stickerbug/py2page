@@ -29,6 +29,61 @@ class FileTools(unittest.TestCase):
                     self.assertEqual(len(files), 1)
                     self.assertIn(files[0]["sample"], page.samples["files"])
 
+    def test_document_engines_bind_input_and_output_flags(self):
+        diagram = app("mmdc", "mmdc --input=plan.mmd -o out/plan.svg --width 640 -t dark")
+        spec = diagram.spec
+        self.assertTrue(spec["entry"]["pairedStreams"])
+        self.assertEqual(spec["stdout"], "out/plan.svg")
+        self.assertEqual(
+            [f["kind"] for f in spec["fields"]], ["file", "output", "number", "select"]
+        )
+        self.assertTrue(spec["fields"][0]["join"])
+        self.assertEqual(spec["fields"][-1]["value"], "dark")
+        self.assertEqual(
+            app("tailwindcss", "tailwindcss -i theme.css --output=site.css").spec["stdout"],
+            "site.css",
+        )
+        self.assertIn("审核", app("mmdc", language="zh").spec["fields"][0]["value"])
+        for tool, args in [
+            ("mmdc", "-i a.mmd -o ../x.svg"),
+            ("mmdc", "-i a.mmd -o file.pdf"),
+            ("mmdc", "-i a.mmd --width 4097"),
+            ("mmdc", "-i a.mmd -t bogus"),
+            ("mmdc", "-i file.txt -i foo.txt"),
+            ("mmdc", "-i file.png"),
+            ("tailwindcss", "-i a.css -o a.css"),
+            ("tailwindcss", "--minify -i a.css"),
+            ("tailwindcss", "-i a.css b.css"),
+            ("tailwindcss", "-i style.css -o no.html"),
+        ]:
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                app(tool, tool + " " + args)
+
+    def test_biome_preserves_the_source_type_and_output_path(self):
+        default = app("biome")
+        self.assertTrue(default.spec["autorun"])
+        self.assertEqual(
+            [task["stdout"] for task in default.spec["tasks"]], ["sample.ts", "diagnostics.json"]
+        )
+        path = next(f for f in default.spec["fields"] if f.get("flag") == "--stdin-file-path")
+        self.assertTrue(path["fixed"])
+        spec = app("biome", "biome format --indent-width=24 --write src/places.tsx").spec
+        self.assertEqual(spec["entry"]["filename"], "src/places.tsx")
+        self.assertEqual(spec["stdout"], "places.tsx")
+        self.assertEqual(spec["fields"][-1]["accept"], ".tsx")
+        self.assertEqual(app("biome", "biome lint file.json").spec["stdout"], "diagnostics.json")
+        for command in (
+            "format file.ts",
+            "lint file.py",
+            "format --write --stdin-file-path=main.js",
+            "format --write --indent-width=25 main.js",
+            "lint --write file.js",
+            "format --stdin-file-path=../x.ts",
+            "format --write a.ts b.ts",
+        ):
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                app("biome", "biome " + command)
+
     def test_options_and_task_names(self):
         page = app(
             "magick",

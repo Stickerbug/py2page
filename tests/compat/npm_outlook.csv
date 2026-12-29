@@ -1,0 +1,26 @@
+package,version,command,repository
+esbuild-runner,2.2.2,esr harvest.ts,https://www.npmjs.com/package/esbuild-runner
+jake,13.0.3,jake -f Jakefile.js harvest,https://www.npmjs.com/package/jake
+tslint,6.1.3,tslint -c checks.json source.ts,https://www.npmjs.com/package/tslint
+pkgroll,2.29.1,pkgroll,https://www.npmjs.com/package/pkgroll
+minify,15.3.1,minify theme.css,https://www.npmjs.com/package/minify
+brotli-cli,2.1.1,brotli-cli compress -q 4 report.txt,https://www.npmjs.com/package/brotli-cli
+autoprefixer,10.7.1,autoprefixer --info,https://www.npmjs.com/package/autoprefixer
+depcheck,1.4.7,depcheck . --json,https://www.npmjs.com/package/depcheck
+dependency-cruiser,18.9.1,depcruise --no-config --output-type dot --output-to graph.dot src,https://www.npmjs.com/package/dependency-cruiser
+jscpd,5.5.0,jscpd src --min-lines 4 --min-tokens 20 --reporters json --output results,https://www.npmjs.com/package/jscpd
+sloc,0.3.2,sloc --format json fruit.js,https://www.npmjs.com/package/sloc
+ts-prune,0.10.3,ts-prune -p tsconfig.json,https://www.npmjs.com/package/ts-prune
+markdown-table-cli,1.0.1,md-table,https://www.npmjs.com/package/markdown-table-cli
+jsonlint-mod,1.7.6,jsonlint tree.json,https://www.npmjs.com/package/jsonlint-mod
+json-merge-cli,1.0.0,json-merge-cli --src base.json --dest joined.json --params.tree peach,https://www.npmjs.com/package/json-merge-cli
+openapi-typescript-codegen,0.32.0,openapi --input catalog.json --output generated,https://www.npmjs.com/package/openapi-typescript-codegen
+yaml-cli,1.1.8,yaml get order.yaml shop.price,https://www.npmjs.com/package/yaml-cli
+html-pdf,3.0.1,html-pdf guide.html guide.pdf,https://www.npmjs.com/package/html-pdf
+qrcode-svg,1.1.0,qrcode-svg -w 165 -h 165 -o code.svg 'Pear grove',https://www.npmjs.com/package/qrcode-svg
+es-check,9.9.2,es-check es5 modern.js,https://www.npmjs.com/package/es-check
+nyc,18.0.0,nyc report --temp-dir data --reporter=text,https://www.npmjs.com/package/nyc
+ava,8.6.1,ava --serial --tap fruit.test.cjs,https://www.npmjs.com/package/ava
+sql-lint,1.0.2,sql-lint prune.sql,https://www.npmjs.com/package/sql-lint
+resume-cli,3.11.0,resume validate --resume resume.json,https://www.npmjs.com/package/resume-cli
+jsdoc-to-markdown,9.1.3,jsdoc2md multiply.js,https://www.npmjs.com/package/jsdoc-to-markdown

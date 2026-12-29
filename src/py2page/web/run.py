@@ -14,6 +14,7 @@ from pathlib import Path
 
 LIMIT = 32 * 1024 * 1024
 WORK = Path("/work")
+SCRATCH = Path("/__job")
 RESULT = Path("/__results")
 
 
@@ -40,7 +41,7 @@ class Buffer(io.FileIO):
 
 
 @contextmanager
-def streams(text, *, binary=False):
+def streams(text, *, binary=False, merge_stderr=False):
     # A fresh Worker owns these files. Keep them outside the downloadable workspace.
     root = Path("/__streams")
     root.mkdir()
@@ -61,13 +62,25 @@ def streams(text, *, binary=False):
         # Closing a detached TextIOWrapper would mask a successful conversion.
         reader = stack.enter_context(open(0, "rb", closefd=False))
         stdin = io.TextIOWrapper(reader, encoding="utf-8")
+        if merge_stderr:
+            os.dup2(1, 2)
         yield stdin, Buffer(1, root / "stdout"), Buffer(2, root / "stderr")
 
 
-def snapshot():
+def shared_path(path):
+    # Workspace names stay relative for WASI tools. Only a Python child
+    # receives the job's private temporary directory, in a separate namespace.
+    return str(path.relative_to(WORK)) if path.is_relative_to(WORK) else str(path)
+
+
+def shared_snapshot(directories=None):
+    return snapshot(directories) | snapshot(directories, SCRATCH)
+
+
+def snapshot(directories=None, root=WORK):
     files = {}
     total = 0
-    for base, dirs, names in os.walk(WORK):
+    for base, dirs, names in os.walk(root):
         dirs[:] = [
             d
             for d in dirs
@@ -83,6 +96,10 @@ def snapshot():
         ]
         if len(Path(base).parts) > 34:
             raise ValueError("Directory nesting limit exceeded")
+        if directories is not None and Path(base) != root:
+            directories.add(shared_path(Path(base)))
+            if len(directories) > 1024:
+                raise ValueError("Too many directories for a child command")
         for name in sorted(names):
             file = Path(base) / name
             if file.is_symlink() or not file.is_file():
@@ -97,6 +114,8 @@ def snapshot():
 
 def invoke(entry):
     target = entry["target"]
+    if entry["kind"] == "git":
+        return globals()["query_git"](sys.argv[1:])
     if entry["kind"] == "media":
         import media_adapter
 
@@ -111,7 +130,8 @@ def invoke(entry):
         runpy.run_module(target, run_name="__main__", alter_sys=True)
     else:
         sys.path.insert(0, str(Path(target).parent))
-        runpy.run_path(target, run_name="__main__")
+        initial = {"open": globals()["legacy_open"]} if entry.get("legacyScript") else None
+        runpy.run_path(target, init_globals=initial, run_name="__main__")
 
 
 def finish_command(status):
@@ -121,29 +141,93 @@ def finish_command(status):
     raise SystemExit(status)
 
 
+def install_wheel_data(packages, prefix):
+    """Expose PEP 427 import roots and shared data without running installer hooks.
+
+    The validated archives are already under /pkgs. Leave script entry paths
+    there. Only map share/ into the private interpreter prefix, never arbitrary
+    wheel destinations, headers or executables.
+    """
+    extra = []
+    if not packages.is_dir():
+        return extra
+    for data in sorted(packages.glob("*.data")):
+        for kind in ("purelib", "platlib"):
+            if (data / kind).is_dir():
+                extra.append(str(data / kind))
+        source = data / "data/share"
+        if not source.is_dir():
+            continue
+        for folder, _, names in os.walk(source):
+            directory = prefix / "share" / Path(folder).relative_to(source)
+            directory.mkdir(exist_ok=True, parents=True)
+            for name in names:
+                target = directory / name
+                path = Path(folder) / name
+                if not target.exists():
+                    target.symlink_to(path)
+                elif not target.is_file() or target.read_bytes() != path.read_bytes():
+                    raise ValueError(f"Conflicting shared wheel data: {target}")
+    return extra
+
+
 def execute(payload):
     cfg = json.loads(payload)
     os.chdir(WORK)
     sys.dont_write_bytecode = True
     sys.path[:] = ["/src", "/pkgs", *(s for s in sys.path if s not in ("", "/work"))]
+    if sys.platform == "emscripten":
+        sys.path[2:2] = install_wheel_data(Path("/pkgs"), Path(sys.prefix))
     sys.argv = cfg["argv"]
     os._exit = finish_command
     if "posix" in sys.modules:
         sys.modules["posix"]._exit = finish_command
     os.environ.update(NO_COLOR="1", TERM="dumb")
     os.environ.update(cfg["entry"].get("publicEnv", {}))
+    if cfg.get("child") or cfg.get("helpers"):
+        SCRATCH.mkdir(exist_ok=True)
+    if cfg.get("child") and cfg.get("environment") is not None:
+        for name in cfg["directories"]:
+            path = (WORK / name).resolve()
+            if not path.is_relative_to((SCRATCH if name.startswith("/__job/") else WORK)):
+                raise ValueError("Invalid workspace directory")
+            path.mkdir(parents=True, exist_ok=True)
+        directory = Path(cfg["directory"]).resolve()
+        if not (directory.is_relative_to(WORK) or directory.is_relative_to(SCRATCH)):
+            raise ValueError("Invalid child directory")
+        directory.mkdir(parents=True, exist_ok=True)
+        os.chdir(directory)
+        os.environ.clear()
+        os.environ.update(cfg["environment"])
+    # Emscripten has no system user installation. Give site.getuserbase()
+    # an actual private directory in the disposable worker, never a host path.
+    if sys.platform == "emscripten":
+        base = os.path.expanduser("~/.local")
+        os.makedirs(os.path.join(base, "bin"), exist_ok=True)
+        os.environ.setdefault("PYTHONUSERBASE", base)
+    if "install_layout" in globals() and Path("/usr/lib/liblayout.so").is_file():
+        globals()["install_layout"]()
+    if "_ort" in globals():
+        globals()["install_onnx"](globals()["_ort"], globals()["_ort_version"])
     if cfg["entry"].get("taskOnly"):
         globals()["install_limited_apis"]()
-    if cfg["entry"].get("serialThreads"):
-        globals()["install_serial_threads"]()
+        if cfg["entry"].get("notebookTypes"):
+            globals()["install_notebook_types"]()
+            if cfg["entry"].get("notebookKernel"):
+                globals()["install_notebook_kernel"]()
+    threads = cfg["entry"].get("serialThreads")
+    pool = cfg["entry"].get("serialPool")
+    if threads or pool:
+        globals()["install_serial_threads"](threads, pool)
     if cfg.get("helpers"):
         globals()["install_helpers"](cfg["helpers"], globals()["_browser_child"], cfg["entry"])
-    with streams(cfg["stdin"], binary=cfg.get("child")) as (stdin, out, err):
+    merge = not cfg.get("child") and cfg["entry"].get("mergeStderr")
+    with streams(cfg["stdin"], binary=cfg.get("child"), merge_stderr=merge) as (stdin, out, err):
         return run(cfg, stdin, out, err)
 
 
 def run(cfg, stdin, out, err):
-    before = snapshot()
+    before = shared_snapshot() if cfg.get("child") else snapshot()
     rc, trace = 0, ""
     stdout = io.TextIOWrapper(out, encoding="utf8", write_through=True)
     stderr = io.TextIOWrapper(err, encoding="utf8", write_through=True)
@@ -169,16 +253,22 @@ def run(cfg, stdin, out, err):
     output = out.getvalue()
     errors = err.getvalue().decode("utf8", "replace")
     if cfg.get("child"):
-        after = snapshot()
+        directories = set()
+        after = shared_snapshot(directories)
+        previous = set(cfg["directories"])
         return json.dumps(
             dict(
                 rc=1 if trace else rc,
                 trace=trace,
-                files=[str(p.relative_to(WORK)) for p in after if before.get(p) != after[p]],
-                removed=[str(p.relative_to(WORK)) for p in before.keys() - after.keys()],
+                createdDirs=sorted(directories - previous),
+                removedDirs=sorted(previous - directories, reverse=True),
+                files=[shared_path(p) for p in after if before.get(p) != after[p]],
+                removed=[shared_path(p) for p in before.keys() - after.keys()],
             )
         )
     if trace:
+        if cfg["entry"].get("mergeStderr"):
+            errors = output[:16000].decode("utf8", "replace")
         return json.dumps({"error": trace, "logs": errors[:16000]})
 
     files = []
@@ -195,14 +285,18 @@ def run(cfg, stdin, out, err):
         (RESULT / str(len(files))).write_bytes(data)
         files.append(name)
 
-    for path, digest in snapshot().items():
-        if before.get(path) != digest:
-            emit(str(path.relative_to(WORK)), path.read_bytes())
-    if not files:
-        if output:
+    changed = {
+        str(p.relative_to(WORK)): p for p, digest in snapshot().items() if before.get(p) != digest
+    }
+    # Some tools create hidden cache files even for read-only queries.
+    # Preserve them, but keep the requested console result first in that case.
+    if all(name.startswith(".") for name in changed):
+        if output and cfg["stdout"] not in changed:
             emit(cfg["stdout"], output)
-        elif errors:
+        elif errors and not output and "diagnostics.txt" not in changed:
             emit("diagnostics.txt", err.getvalue())
+    for name, path in changed.items():
+        emit(name, path.read_bytes())
     # Chromium sanitizes leading dots on individual downloads. Also offer
     # the original name in a ZIP, including single nested paths.
     archive = len(files) > 1 or any("/" in name or name.startswith(".") for name in files)

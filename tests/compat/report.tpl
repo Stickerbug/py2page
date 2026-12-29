@@ -152,24 +152,54 @@
       color: var(--direct);
     }
     #summary {
-      margin: 18px 0 8px;
-      align-items: baseline;
-      gap: 7px;
-      flex-wrap: wrap;
+      margin: 17px 0 14px;
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0;
     }
+    #summary button {
+      background: transparent;
+      text-align: left;
+      padding: 0 0 0 clamp(10px, 3vw, 32px);
+      border: none;
+      border-left: 1px solid var(--line);
+      border-radius: 0;
+      min-width: 0;
+    }
+    #summary button:first-child { border: none; padding-left: 0; }
     #summary b {
-      font-size: 1.55rem;
+      font-size: clamp(1.05rem, 3.5vw, 1.58rem);
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+      display: block;
     }
     #summary span {
-      font-size: 0.94rem;
-    }
-    #summary .context {
       color: var(--dim);
-      font-size: 0.91rem;
-      margin-left: auto;
-      overflow-wrap: anywhere;
+      font-size: .88rem;
+      display: block;
+      margin-top: 3px;
+    }
+    #summary button:is(:hover,[aria-pressed=true]) b { color: var(--direct) }
+    #summary button[aria-pressed=true] span { color: var(--direct); text-decoration: underline; text-underline-offset: 3px; }
+    #comparison:not(:empty) { display: block; margin: 0 0 10px; font-weight: 560; }
+    #clear {
+      background: none;
+      min-height: 28px;
+      font-size: .85rem;
+      padding: 0;
+      border: none;
+      color: var(--direct);
+    }
+    #clear:hover { text-decoration: underline; }
+    #meta { margin-left: auto; }
+    .line { justify-content: start; flex-wrap: wrap; row-gap: 2px; min-height: 28px; margin-top: 15px; }
+    .body .notice {
+      margin: 12px 0;
+      border-left: 3px solid var(--version);
+      padding-left: 12px;
+      font-size: .9rem;
     }
     #method {
       font-size: 0.93rem;
@@ -233,7 +263,8 @@
       min-width: 0;
     }
     .tools select {
-      max-width: 100%;
+      max-width: 160px;
+      min-width: 0;
     }
     small,
     .sub,
@@ -244,7 +275,7 @@
       font-size: 0.85rem;
     }
     .line {
-      margin: 21px 0 10px;
+      margin: 13px 0 8px;
       font-variant-numeric: tabular-nums;
     }
     #results {
@@ -412,13 +443,10 @@
       #groups button {
         font-size: 0.83rem;
       }
-      #summary .context {
-        width: 100%;
-        margin: 0;
-      }
-      #summary b {
-        font-size: 1.3rem;
-      }
+      #summary {margin: 14px 0;}
+      #summary span {font-size: .77rem;line-height: 1.35;}
+      #summary b {font-size: clamp(.94rem,4.6vw,1.3rem);}
+      #summary button {align-self: stretch;}
       .tools {
         margin-top: 20px;
       }
@@ -426,8 +454,9 @@
         flex-basis: 100%;
       }
       .tools select {
-        flex: 1 1 100px;
+        flex: 1 1 80px;
         width: 30%;
+        max-width: 100%;
         padding-inline: 5px;
         font-size: 0.85rem;
       }
@@ -465,6 +494,7 @@
     <p id="intro"></p>
     <nav id="groups"><button id="all"></button><button id="audit"></button><button id="early"></button></nav>
     <section id="summary"></section>
+    <small id="comparison"></small>
     <div id="chart" aria-hidden="true"></div>
     <section id="key"></section>
     <p id="method"></p>
@@ -474,7 +504,7 @@
       ><select id="filter"></select
       ><select id="sample"></select>
     </div>
-    <div class="line"><span id="found" role="status"></span><span id="meta"></span></div>
+    <div class="line"><span id="found" role="status"></span><button hidden id="clear"></button><span id="meta"></span></div>
     <div id="results"></div>
     <button id="more"></button>
   </main>
@@ -506,10 +536,14 @@
       usage: ["Check the command or input mode", "检查命令或输入方式"],
       direct: ["As given", "原命令直接通过"],
       adapted: ["Auto-retry", "自动重试"],
+      automatic: ["With --adapt", "含自动调整"],
+      ready: ["All verified", "全部通过项"],
+      manual: ["Manual changes", "需手动调整"],
+      dynamic: ["Needs --js-codegen", "需动态执行 JS"],
       configured: ["Settings", "调整配置"],
       command: ["New example", "更换示例"],
       version: ["New version", "更换版本"],
-      engine: ["Wasm engine", "改用 Wasm 引擎"],
+      engine: ["Alternate engine", "改用浏览器引擎"],
       failed: ["Failed", "未通过"],
       pass: ["Verified", "已验证"],
       build: ["Build failed", "构建失败"],
@@ -529,11 +563,40 @@
       timeout: ["Time limit reached", "执行超时"],
     };
     const label = (k) => (labels[k] ? t(...labels[k]) : k);
+    const autoOnly = (r) => r.settings?.adapt === true && Object.keys(r.settings).length === 1;
+    const automaticPass = (r) => r.status === "direct" || (autoOnly(r) && r.followup?.stage === "pass");
+    const verified = (r) => r.status !== "failed";
+    const matchesFilter = (r, mode) => {
+      switch (mode) {
+        case "automatic": return automaticPass(r);
+        case "ready": return verified(r);
+        case "manual": return verified(r) && !automaticPass(r);
+        case "dynamic": return verified(r) && r.settings?.js_codegen;
+        default: return !mode || r.status === mode;
+      }
+    };
+    function filterBy(mode) {
+      const field = $("filter");
+      field.value = field.value === mode ? "" : mode;
+      limit = 40;
+      render();
+    }
+    function total(mode, amount, denominator, text) {
+      const button = el("button");
+      button.setAttribute("aria-pressed", String($("filter").value === mode));
+      button.dataset.mode = mode;
+      button.append(el("b", amount + " / " + denominator), el("span", text));
+      button.onclick = () => {
+        filterBy(mode);
+        $("summary").querySelector('[data-mode="' + mode + '"]')?.focus({preventScroll:true});
+      };
+      return button;
+    }
     const statuses = ["direct", "adapted", "configured", "command", "version", "engine", "failed"];
     const npm = (r) => r.suite.startsWith("npm");
     const family = (r) => (npm(r) ? "npm" : "Python");
     const names = (r) =>
-      [r.package, r.command, r.settings?.example, r.suite, r.version, r.settings?.version, ...r.files]
+      [r.package, r.command, r.settings?.example, r.suite, r.version, r.settings?.version, r.build, r.followup?.replacement, r.followup?.output, r.first?.output, ...r.files]
         .join(" ")
         .toLowerCase();
     const tasks = [...data.tasks].sort((a, b) => a.package.localeCompare(b.package, "en"));
@@ -561,17 +624,19 @@
         ["Python", "Python"],
         ["npm", "npm"],
       ]);
-      choices("filter", [["", t("All results", "所有结果")], ...statuses.map((s) => [s, label(s)])]);
+      const modes = ["ready",...(data.automatic ? ["automatic","manual"] : []),"dynamic",...statuses];
+      choices("filter", [["", t("All results", "所有结果")], ...modes.map((s) => [s, label(s)])]);
+      $("clear").textContent = t("Clear filters","清空筛选");
       choices("sample", [
-        ["", t("No-example test", "无示例测试")],
-        ["pass", t("Passed", "通过")],
-        ["fail", t("Failed", "未通过")],
+        ["", t("Sample only", "仅用样本")],
+        ["pass", t("Passed with sample", "仅样本通过")],
+        ["fail", t("Failed with sample", "仅样本失败")],
         ["skip", t("Not tested", "未测试")],
       ]);
       $("groups").setAttribute("aria-label", t("Test group", "测试组"));
       $("all").textContent = t("All tasks", "全部任务");
-      $("audit").textContent = t("Independent", "独立测试");
-      $("early").textContent = t("Earlier set", "早期样本");
+      $("audit").textContent = t("Unseen", "独立测试");
+      $("early").textContent = t("Retested", "历史对照");
       $("meta").textContent = "Chromium " + data.chromium + " · file:// · " + data.date;
       $("foot").textContent =
         t(
@@ -655,10 +720,10 @@
       const quick = el("h2", t("Try the installed example", "安装构建器后可直接试用"));
       const parts = [quick, command(run + " --open")];
       if (r.settings?.js_codegen)
-        parts.push(el("p", t(
+        parts.unshift(el("p", t(
           "This example evaluates JavaScript. Only use trusted code and inputs.",
           "此示例会动态执行 JavaScript。仅使用可信代码和输入。",
-        )));
+        ),"notice"));
       return [...parts, box, snippet];
     }
     function details(r) {
@@ -667,6 +732,7 @@
         title = el("div"),
         badge = el("span", label(r.status), "status");
       title.append(el("strong", r.package), el("span", family(r) + " · " + r.version, "sub"));
+      if (r.settings?.js_codegen) title.lastChild.textContent += " · --js-codegen";
       badge.style.setProperty("--tone", "var(--" + r.status + ")");
       line.append(title, el("code", r.command), badge);
       node.dataset.key = r.suite + "/" + r.package;
@@ -676,6 +742,11 @@
         const body = el("div", undefined, "body");
         const inputs = [...r.files, ...(r.stdin ? ["standard-input.txt → stdin"] : [])];
         body.append(el("p", [r.suite, ...inputs].join(" · ")), el("pre", r.command));
+        if (r.followup?.replacement)
+          body.append(el("p", t(
+            "The example uses a matching browser engine. Only the listed operation was checked.",
+            "此示例使用同版本浏览器引擎，仅验证了列出的操作。",
+          ) + " · " + r.followup.replacement,"notice"));
         if (r.build) body.append(...starter(r));
         if (r.firstSeen) {
           body.append(el("h2", t("Original trial", "最初的独立测试")));
@@ -687,13 +758,12 @@
           "python tests/compat/run.py --suite " +
           r.suite +
           " --timeout 180 --fast-start --keep build/pages --report build/one.jsonl ";
-        const autoOnly = r.settings?.adapt && Object.keys(r.settings).length === 1;
-        const automatic = autoOnly ? r.followup : r.automaticFailure;
+        const automatic = autoOnly(r) ? r.followup : r.automaticFailure;
         if (automatic) {
           body.append(el("h2", t("Automatic retry", "自动重试") + " · --adapt"));
           evidence(body, automatic);
         }
-        if (r.followup && !autoOnly) {
+        if (r.followup && !autoOnly(r)) {
           body.append(
             el("h2", t("Follow-up settings", "复测配置")),
             el("pre", JSON.stringify(r.settings, null, 2)),
@@ -721,7 +791,7 @@
         );
         if (automatic)
           body.append(el("pre", cmd.replace("one.jsonl", "automatic.jsonl") + "--adapt " + r.package));
-        if (r.followup && !autoOnly)
+        if (r.followup && !autoOnly(r))
           body.append(
             el(
               "pre",
@@ -752,39 +822,28 @@
           (!eco || family(r) === eco) &&
           (!mode || mode === (r.defaultStage ? (r.defaultStage === "pass" ? "pass" : "fail") : "skip")),
       );
-      const matched = subset.filter((r) => !s || r.status === s);
-      const passed = subset.filter((r) => r.status !== "failed").length;
+      const matched = subset.filter((r) => matchesFilter(r, s));
       for (const id of ["all", "early", "audit"]) $(id).setAttribute("aria-pressed", String(group === id));
+      const n = subset.length;
       const direct = subset.filter((r) => r.status === "direct").length;
       const earlier = subset.filter((r) => r.firstSeen?.stage === "pass").length;
-      const context =
-        group === "early"
-          ? t("Original run", "首次测试") + " · " + earlier + " / " + subset.length
-          : group === "all"
-            ? t("Including follow-ups", "计入复测后") + " · " + passed + " / " + subset.length
-            : data.automatic
-              ? t("With --adapt", "计入自动重试") + " · " + passed + " / " + subset.length
-              : t("No adjustments", "未做适配");
-      $("summary").replaceChildren(
-        el("b", direct + " / " + subset.length),
-        el("span", t("passed as given", "项按原命令直接通过")),
-        el("span", context, "context"),
-      );
+      const scores = [total("direct", direct, n, t("As given", "直接通过"))];
+      if (data.automatic) scores.push(total("automatic",subset.filter(automaticPass).length,n,t("With --adapt", "含自动调整")));
+      if (group !== "audit") scores.push(total("ready",subset.filter(verified).length,n,t("All verified", "含手动配置")));
+      $("summary").replaceChildren(...scores);
+      $("comparison").textContent = group === "early"
+        ? t("Original first pass", "最初直接通过") + " · " + earlier + " / " + n
+        : "";
+      $("clear").hidden = !(q || eco || s || mode);
       $("method").textContent =
         group === "audit"
-          ? t(
-              "Commands and checks were fixed before testing. The first score includes test errors as failures. Automatic retries keep the same inputs and checks.",
-              "命令和验收条件在测试前已固定。首轮成绩把用例错误也计为失败。自动重试沿用原命令、输入和验收条件，成绩单列。",
-            )
+          ? t("Commands and checks were fixed before this run. Test mistakes count as failures. Automatic retries keep the same inputs and checks.",
+              "命令和验收条件在测试前固定。用例错误也计入失败，自动重试沿用原命令、输入和验收条件。")
           : group === "early"
-            ? t(
-                "Compare the first run of this earlier sample with the current build. Expand a task for both outcomes.",
-                "对照这批早期样本的首次成绩和当前版本。展开每个任务可以看到两次结果。",
-              )
-            : t(
-                "Includes development examples and independent tests. Follow-ups can change the command, settings, version or engine. Select a result to filter the list.",
-                "包含开发样本和独立测试。复测可能修改命令、配置、版本或运行引擎。点选结果类别可以筛选下方列表。",
-              );
+            ? t("These tasks have since informed development. Expand a row to compare its first result with this release.",
+                "这批任务已用于改进工具。展开一行即可对照最初的测试结果和本次复测。")
+            : t("Counts are cumulative. Automatic retries can use a matching browser engine. Manual changes may include another command or version.",
+                "上方数字逐列累计。自动调整可使用同版本浏览器引擎，手动配置可能更换命令或版本。");
       $("key").replaceChildren();
       $("chart").replaceChildren();
       for (const k of statuses) {
@@ -794,9 +853,7 @@
           item = el("button", label(k));
         item.setAttribute("aria-pressed", String(s === k));
         item.onclick = () => {
-          $("filter").value = s === k ? "" : k;
-          limit = 40;
-          render();
+          filterBy(k);
           Array.from($("key").children)
             .find((b) => b.textContent === item.textContent)
             ?.focus({ preventScroll: true });
@@ -836,6 +893,7 @@
         for (const k of ["family", "filter", "sample", "query"]) $(k).value = "";
         render();
       };
+    $("clear").onclick = () => { $(group).click(); $("query").focus(); };
     $("more").onclick = () => {
       limit += 40;
       render();

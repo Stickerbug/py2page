@@ -116,6 +116,7 @@ Run `py2page check -c app.toml --json` for the full set of field keys. Most keys
 | `script`, `package`, `installed`, `npm`, `wasm` or `tool` | Choose one input. A script can also be a project directory or wheel |
 | `bin`, `more_options` | Select one entry or expose additional inferred options |
 | `python`, `auto_deps` | Select a browser Python minor version or turn off undeclared dependency inference |
+| `wheels` | Local Python wheel paths. Repeat `--wheel FILE.whl` for each dependency on the command line |
 | `local_imports` | For a single `.py` script, set to `false` to skip automatically following local modules |
 | `task_only`, `serial_threads`, `helpers` | Explicit Python compatibility choices. Verify each command after enabling a fallback |
 | `helper_tools`, `helper_wasm` | Allow listed packaged tools or compatible local WASI files as Python child commands |
@@ -126,6 +127,7 @@ Run `py2page check -c app.toml --json` for the full set of field keys. Most keys
 | `title`, `description`, `action` | Headline, short context and primary action |
 | `language` | `en` or `zh` for the interface. Supply translated titles and labels separately |
 | `stdin`, `stdout` | Enable a text input and choose a console download name |
+| `merge_stderr` | Include diagnostic writes in the console download. For text-only Python and JavaScript tasks |
 | `timeout` | Run limit from 1 to 600 seconds, including any remaining startup |
 | `autorun` | Run once on open, default `false`. Enable only for reviewed commands with complete public inputs |
 | `fields.KEY.kind` | `text`, `textarea`, `file`, `number`, `color`, `select`, `bool`, `output` or `literal` |
@@ -145,6 +147,8 @@ python -m playwright install chromium
 py2page build -c examples/subtitles.toml --verify --expect-file coast.vtt --expect "00:00:02.000" -o captions.html
 py2page verify captions.html --input examples/coast.srt --expect-file coast.vtt
 ~~~
+
+Use `--exit-code 1` for an expected finding or `--exit-code 0,1` to allow either outcome. A nonzero exit still requires a download. For programs that split their reports between streams, try `--merge-stderr --stdout report.txt` when building.
 
 A browser test without content expectations checks execution and a download. Add an assertion that would catch a wrong answer. Use `--task all` for multiple tasks or `--task 2` to check the second task with a different expectation. The [project guide](projects.md#check-the-download) covers automated retries and diagnostics.
 

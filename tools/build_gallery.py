@@ -14,6 +14,16 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
     "convert": ("demo --convert --zip", "days"),
     "convert-zh": ("demo --convert --language zh --zip", "days"),
+    "mermaid": ("build --tool mmdc --expect-file diagram.svg --zip", "Review"),
+    "mermaid-zh": ("build --tool mmdc --language zh --expect-file diagram.svg --zip", "审核"),
+    "tailwind-zh": (
+        "build --tool tailwindcss --language zh --expect-file styles.css --zip",
+        "text-decoration-line: underline",
+    ),
+    "xml-zh": (
+        "build -c examples/javascript/xml/page.toml --expect-file inventory.json --zip",
+        "青柠",
+    ),
     "markdown": (
         "build -c examples/javascript/markdown.zh.toml --expect-file notes.html --zip",
         "<h1>A morning by the sea</h1>",
@@ -45,13 +55,23 @@ PAGES = {
     "palette": ("demo --zip", "<svg"),
     "palette-zh": ("demo --language zh", "<svg"),
 }
-JAVASCRIPT = {"convert", "convert-zh", "markdown", "transpile", "amounts"}
+NON_PYTHON = {
+    "convert",
+    "convert-zh",
+    "markdown",
+    "transpile",
+    "amounts",
+    "mermaid",
+    "mermaid-zh",
+    "tailwind-zh",
+    "xml-zh",
+}
 
 
 def build(name, folder):
     recipe, expected = PAGES[name]
     args = shlex.split(recipe)
-    if name not in JAVASCRIPT:
+    if name not in NON_PYTHON:
         args.append("--fast-start")
     if "--adapt" not in args:
         args.append("--verify")

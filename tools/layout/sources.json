@@ -1,0 +1,46 @@
+{
+  "emscripten-5.0.3.tar.gz": {
+    "url": "https://codeload.github.com/emscripten-core/emscripten/tar.gz/refs/tags/5.0.3",
+    "sha256": "b32ce4192bae12f15b06b1eec67b7ea6ac8ae809fc81230a43354c3c24251360"
+  },
+  "expat_2.7.1.orig.tar.gz": {
+    "url": "https://deb.debian.org/debian/pool/main/e/expat/expat_2.7.1.orig.tar.gz",
+    "sha256": "85372797ff0673a8fc4a6be16466bb5a0ca28c0dcf3c6f7ac1686b4a3ba2aabb"
+  },
+  "fontconfig_2.15.0.orig.tar.xz": {
+    "url": "https://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig_2.15.0.orig.tar.xz",
+    "sha256": "63a0658d0e06e0fa886106452b58ef04f21f58202ea02a94c39de0d3335d7c0e"
+  },
+  "freetype_2.13.3+dfsg.orig.tar.xz": {
+    "url": "https://deb.debian.org/debian/pool/main/f/freetype/freetype_2.13.3+dfsg.orig.tar.xz",
+    "sha256": "686ec73cbf6783b245dd068a09ce807b729ac0f8a46dd70f7867923c32fdf4de"
+  },
+  "fribidi_1.0.16.orig.tar.xz": {
+    "url": "https://deb.debian.org/debian/pool/main/f/fribidi/fribidi_1.0.16.orig.tar.xz",
+    "sha256": "1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c"
+  },
+  "glib2.0_2.84.4.orig.tar.xz": {
+    "url": "https://deb.debian.org/debian/pool/main/g/glib2.0/glib2.0_2.84.4.orig.tar.xz",
+    "sha256": "8a9ea10943c36fc117e253f80c91e477b673525ae45762942858aef57631bb90"
+  },
+  "harfbuzz_10.2.0.orig.tar.xz": {
+    "url": "https://deb.debian.org/debian/pool/main/h/harfbuzz/harfbuzz_10.2.0.orig.tar.xz",
+    "sha256": "620e3468faec2ea8685d32c46a58469b850ef63040b3565cde05959825b48227"
+  },
+  "pango1.0_1.56.3.orig.tar.xz": {
+    "url": "https://deb.debian.org/debian/pool/main/p/pango1.0/pango1.0_1.56.3.orig.tar.xz",
+    "sha256": "2606252bc25cd8d24e1b7f7e92c3a272b37acd6734347b73b47a482834ba2491"
+  },
+  "pcre2_10.45.orig.tar.gz": {
+    "url": "https://deb.debian.org/debian/pool/main/p/pcre2/pcre2_10.45.orig.tar.gz",
+    "sha256": "0e138387df7835d7403b8351e2226c1377da804e0737db0e071b48f07c9d12ee"
+  },
+  "xbuildenv-314.0.8.tar.bz2": {
+    "url": "https://github.com/pyodide/pyodide/releases/download/314.0.8/xbuildenv-314.0.8.tar.bz2",
+    "sha256": "4dc1904011077281827f607c59aa0547e08ad26f307a4c7ab7382d6c95ed3cd9"
+  },
+  "zlib_1.3.dfsg+really1.3.2.orig.tar.gz": {
+    "url": "https://deb.debian.org/debian/pool/main/z/zlib/zlib_1.3.dfsg+really1.3.2.orig.tar.gz",
+    "sha256": "7b6903eb019983987b7112eccf90f1703f1c6c0e0cede36564bf611d19ca579d"
+  }
+}

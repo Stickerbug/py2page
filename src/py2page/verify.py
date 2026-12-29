@@ -16,7 +16,11 @@ from .output import MARKER
 
 
 class CommandError(ValueError):
-    """The guest failed to run, independently of input or output checks."""
+    """A guest failure. Keep bounded private context separate from the CLI message."""
+
+    def __init__(self, message, diagnostics=None):
+        super().__init__(message)
+        self.diagnostics = (diagnostics or message)[-4096:]
 
 
 def register(commands):
@@ -62,6 +66,14 @@ def task_number(text):
     return number
 
 
+def exit_codes(text):
+    """Accept a bounded list for linters with more than one expected status."""
+    items = text.split(",")
+    if len(items) > 16 or not all(re.fullmatch(r"-?\d{1,10}", v) for v in items):
+        raise ValueError("Use one exit code or a comma-separated list of up to 16")
+    return int(text) if len(items) == 1 else tuple(dict.fromkeys(map(int, items)))
+
+
 def add_checks(check):
     check.add_argument(
         "--task",
@@ -82,7 +94,11 @@ def add_checks(check):
         "--stdin-file", type=Path, help="Read UTF-8 text into the standard input editor"
     )
     check.add_argument(
-        "--exit-code", type=int, default=0, help="Expected program exit code (default 0)"
+        "--exit-code",
+        type=exit_codes,
+        default=0,
+        metavar="N[,N...]",
+        help="Expected program exit code or a comma-separated list (default 0)",
     )
     check.add_argument("--expect-file", metavar="PATH", help="Require this exact output path")
     check.add_argument(
@@ -252,7 +268,7 @@ def observe(browser, path, result, *, task=1, inputs=(), stdin=None, tool=None):
             raise ValueError("Page attempted an external request")
         if not state:
             raise CommandError(
-                log[-1200:] or page.locator("#message").text_content() or "No result"
+                log[-1200:] or page.locator("#message").text_content() or "No result", log
             )
         result["rc"] = state["rc"]
         result["outputs"] = state["paths"]
@@ -352,7 +368,7 @@ def verify_tasks(args, browser, page, text, tool):
         try:
             item, count, tools = verify_one(args, browser, page, task, text, tool)
         except CommandError as exc:
-            raise CommandError(f"Task {task}: {exc}") from exc
+            raise CommandError(f"Task {task}: {exc}", exc.diagnostics) from exc
         except ValueError as exc:
             raise ValueError(f"Task {task}: {exc}") from exc
         if task == 1:
@@ -375,8 +391,10 @@ def verify_one(args, browser, page, number, stdin, tool):
     )
     check = getattr(args, "demo_checks", {}).get(report.get("tool"), {})
     expected = args.exit_code if args.exit_code is not None else check.get("exitCode", 0)
-    if report["rc"] != expected:
-        raise CommandError(f"Expected exit {expected}, got {report['rc']}: {logs[-600:]}")
+    accepted = expected if isinstance(expected, tuple) else (expected,)
+    if report["rc"] not in accepted:
+        label = " or ".join(map(str, accepted))
+        raise CommandError(f"Expected exit {label}, got {report['rc']}: {logs[-600:]}", logs)
     if check and not args.expect_file:
         args = copy(args)
         args.expect_file = check["output"]

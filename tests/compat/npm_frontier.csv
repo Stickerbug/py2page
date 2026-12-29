@@ -1,0 +1,26 @@
+package,version,command,repository
+tsx,4.23.16,tsx weigh.ts,https://www.npmjs.com/package/tsx
+sucrase,3.35.1,"sucrase lib -d out --transforms typescript,imports",https://www.npmjs.com/package/sucrase
+@vercel/ncc,0.45.1,ncc build launch.js -o dist,https://www.npmjs.com/package/@vercel/ncc
+pyright,1.1.414,pyright --outputjson price.py,https://www.npmjs.com/package/pyright
+typescript-to-lua,1.37.6,tstl math.ts --outDir lua --luaTarget 5.3,https://www.npmjs.com/package/typescript-to-lua
+yaml-lint,1.7.0,yamllint bad.yaml,https://www.npmjs.com/package/yaml-lint
+xml2json-cli,1.1.1,xml2json stock.xml inventory.json,https://www.npmjs.com/package/xml2json-cli
+xlsx,0.18.5,xlsx harvest.xlsx,https://www.npmjs.com/package/xlsx
+bibtex-tidy,1.16.1,bibtex-tidy refs.bib --output tidy.bib,https://www.npmjs.com/package/bibtex-tidy
+graphql-schema-linter,3.0.1,graphql-schema-linter --rules fields-have-descriptions --format json orchard.graphql,https://www.npmjs.com/package/graphql-schema-linter
+swagger2openapi,7.0.8,swagger2openapi orchard.json -o api.json,https://www.npmjs.com/package/swagger2openapi
+svelte-check,4.8.2,svelte-check --no-tsconfig --output machine,https://www.npmjs.com/package/svelte-check
+nunjucks,3.2.5,nunjucks-precompile --name Grove fruit.njk,https://www.npmjs.com/package/nunjucks
+esformatter,0.11.3,esformatter sum.js,https://www.npmjs.com/package/esformatter
+posthtml-cli,0.10.0,posthtml card.html -o out.html,https://www.npmjs.com/package/posthtml-cli
+cleaver,0.8.7,cleaver talk.md --output talk.html,https://www.npmjs.com/package/cleaver
+@marp-team/marp-cli,4.5.1,marp orchard.md -o slides.html,https://www.npmjs.com/package/@marp-team/marp-cli
+topojson-simplify,3.0.3,toposimplify --planar-area 0.1 ridge.json,https://www.npmjs.com/package/topojson-simplify
+@tmcw/togeojson-cli,3.0.1,togeojson hike.gpx,https://www.npmjs.com/package/@tmcw/togeojson-cli
+xslt3,2.7.0,xslt3 -s:stock.xml -xsl:fruit.xsl -o:names.txt,https://www.npmjs.com/package/xslt3
+qrcode-terminal,0.12.0,qrcode-terminal,https://www.npmjs.com/package/qrcode-terminal
+@unocss/cli,66.15.0,unocss card.html --preset wind3 -o card.css,https://www.npmjs.com/package/@unocss/cli
+jsonpath-plus,11.3.1,jsonpath garden.json '$.plots[*].tree',https://www.npmjs.com/package/jsonpath-plus
+fast-xml-parser,5.12.2,fxparser stock.xml -o catalog.json,https://www.npmjs.com/package/fast-xml-parser
+json-refs,3.0.15,json-refs resolve grove.json,https://www.npmjs.com/package/json-refs

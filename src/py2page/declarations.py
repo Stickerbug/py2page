@@ -60,7 +60,7 @@ def positional_access(nodes, read, *, direct):
         value, target = node.value, node.targets[0]
         if (
             isinstance(value, ast.Call)
-            and name(value.func) == "parse_args"
+            and name(value.func) in ("parse_args", "getopt", "gnu_getopt")
             and isinstance(target, ast.Tuple)
             and len(target.elts) == 2
             and isinstance(target.elts[1], ast.Name)
@@ -192,10 +192,17 @@ def parser_scopes(nodes, read, commands):
     scopes = {}
     bindings = {}
     factories = parser_factories(nodes)
+    # A shared argparse parent is a template, not a set of root positionals.
+    # Track the specific assignment so a later reuse of its name stays local.
+    owners = {}
+    parent_users = {}
+    inherited = {}
     for node in nodes:
         if isinstance(node, ast.Call) and name(node.func) in ("add_argument", "add_option"):
             owner = name(getattr(node.func, "value", None))
             bindings[node] = scopes.get(owner, {})
+            if owner in owners:
+                inherited[node] = owners[owner]
         if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.Expr)) or not isinstance(
             node.value, ast.Call
         ):
@@ -207,6 +214,15 @@ def parser_scopes(nodes, read, commands):
         )
         call = node.value
         kind = name(call.func)
+        if kind == "ArgumentParser" and target:
+            owners[target] = node
+            scopes[target] = {}
+            continue
+        if kind == "set_defaults" and isinstance(getattr(call.func, "value", None), ast.Call):
+            # sub.add_parser("show", parents=[common]).set_defaults(handler=show)
+            call = call.func.value
+            kind = name(call.func)
+            target = ""
         if isinstance(call.func, ast.Name) and kind in factories:
             kind = "add_parser"
         if (not target and kind != "add_parser") or kind not in (
@@ -223,12 +239,34 @@ def parser_scopes(nodes, read, commands):
         if kind == "add_mutually_exclusive_group":
             scope.update(exclusive=f"{target}-{node.lineno}", mustChoose=bool(kw.get("required")))
         elif kind == "add_parser" and isinstance(text, str):
-            commands[text] = kw.get("help") or kw.get("description") or ""
+            aliases = kw.get("aliases")
+            if not isinstance(aliases, list) or len(aliases) > 32:
+                aliases = []
+            keys = [text, *(a for a in aliases if isinstance(a, str) and a)]
+            for key in keys:
+                commands[key] = kw.get("help") or kw.get("description") or ""
             scope["command"] = text
+            if aliases:
+                scope["alternatives"] = tuple(keys[1:])
+            parents = next((k.value for k in call.keywords if k.arg == "parents"), None)
+            if isinstance(parents, (ast.List, ast.Tuple)):
+                for parent in parents.elts:
+                    if isinstance(parent, ast.Name) and parent.id in owners:
+                        ref = owners[parent.id]
+                        parent_users.setdefault(ref, {}).update(dict.fromkeys(keys))
         elif isinstance(text or kw.get("title"), str):
             scope["group"] = text or kw["title"]
         if target:
             scopes[target] = scope
+            parent = name(getattr(call.func, "value", None))
+            if parent in owners and kind != "add_parser":
+                owners[target] = owners[parent]
+            else:
+                owners.pop(target, None)
+    alternatives = {ref: tuple(keys) for ref, keys in parent_users.items()}
+    for call, ref in inherited.items():
+        if keys := alternatives.get(ref):
+            bindings[call] = {**bindings[call], "command": keys[0], "alternatives": keys[1:]}
     dispatch_tables(nodes, read, commands, bindings)
     return bindings
 
@@ -354,7 +392,11 @@ def click_param(call, read, scope):
             or kw.get("flag_value") is not None
         ):
             kw["action"] = "store_true"
-    elif kw.get("required") is False:
+    elif kw.get("required") is False or (
+        "default" in kw and "required" not in kw and kw.get("nargs") in (None, 1)
+    ):
+        # Click can default a File to sys.stdin or sys.stdout. A non-literal
+        # default is not a reason to insert an output path into the command.
         kw["nargs"] = "?"
     typ = next((k.value for k in call.keywords if k.arg == "type"), None)
     if isinstance(typ, ast.Call) and name(typ.func) == "Choice" and typ.args:

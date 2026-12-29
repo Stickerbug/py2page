@@ -71,11 +71,25 @@ py2page build -c examples/folder-report/page.toml
 | 选项 | 适用情况 |
 | --- | --- |
 | `--with "包名==版本"` | 补充或约束依赖。支持纯 Python wheel、部分浏览器原生扩展及元数据可静态读取的简单源码包 |
+| `--wheel 本地文件.whl` | 重复指定本地依赖或在 TOML 中用 `wheels` 列出。校验元数据、锁定版本并匹配 Python ABI。支持纯 Python 和兼容的 Emscripten 扩展，不支持桌面原生二进制 |
 | `--no-auto-deps` | 关闭从 Pyodide 索引推断未声明依赖 |
 | `--task-only` | 已知任务不需要某些间接依赖时，允许跳过或推迟部分受限系统调用。需要检查警告 |
 | `--serial-threads` | 依次执行互相独立的工作。依赖并发、锁和队列的程序可能无法工作 |
 | `--helpers`、`--helper-tool jq`、`--helper-wasm PATH` | 把明确打包的子命令放进嵌套 Worker。依赖浏览器支持 WebAssembly JS Promise Integration，不能调用宿主机的任意程序 |
+| `--helper-tool git` | 使用 Dulwich 在虚拟工作区内处理部分 `rev-parse`、`ls-files`、`symbolic-ref` 和 `hash-object` 只读查询。交互式仓库操作见 [Git 工作区](repository.zh-CN.md) |
 | `--public-env KEY=VALUE` | 写入允许公开的字面设置。接收者可以读到这些值，切勿放入凭据 |
+
+`--wheel FILE.whl` 可添加本地纯 Python 或匹配目标 ABI 的依赖。`--serial-pool` 将进程池的独立任务改为串行执行。`--helper-tool ruff` 提供部分格式化和检查操作。
+
+WeasyPrint、CairoSVG、Sass 和部分原生扩展支持离线运行。只有需要它们的应用才会带上对应资源。生成 PDF 时，中文页面或前 48 KiB 有中日文的 UTF-8 样例会自动带上备用字体。没有这类样例时可加 `--cjk-font`，用 `--no-cjk-font` 可关闭。请实际查看字形和分页，尤其是韩文和表情符号。7z 建议使用默认的 LZMA2，目前无法解码依赖原生线程的 PPMd。发布前请查阅[组件版本、源代码和再分发说明](ports.md)。
+
+### 笔记本与本地推理
+
+- 导出笔记本可用 `py2page build --package nbconvert==7.18.0 -e "jupyter-nbconvert --to markdown demo.ipynb" -s demo.ipynb --adapt`。此命令使用打包进页面的 Jupyter 模板，只做格式转换。
+- **运行可信的 Python 单元格**可用 `py2page build --package nbclient==0.11.0 -e "jupyter-execute --inplace demo.ipynb" -s demo.ipynb --notebook-kernel --verify`。每次运行创建一个新的 IPython 会话，同次运行中的单元格共享变量。暂不支持外部内核、网络套接字和交互组件。自动重试不会开启这个选项。
+- `--onnx-runtime` 为需要本地数值推理的命令打包微软的 ONNX Runtime Web，使用 CPU 后端。`--adapt` 可以在实际验证后采用它。模型文件要随程序提供，构建器不会自行下载模型或调用推理服务。交付前请验证输入类型、形状和预测结果。
+
+两个可选功能都需要浏览器支持 WebAssembly JS Promise Integration（JSPI）。ONNX 还需要 SIMD。请在目标浏览器中测试。生成页面的“关于”中列出了运行库、版本和校验值。
 
 ## JavaScript、TypeScript 和 npm
 
@@ -103,6 +117,15 @@ py2page build -c examples/javascript/transpile/page.toml
 
 浏览器端通过全新的 Worker 提供有限的 Node 文件、路径、流及进程状态接口，不需要安装 Node.js。支持常见的通配符匹配、消息端口和少量虚拟系统信息查询。例如 `getconf LONG_BIT` 返回虚拟环境的位宽 32，浏览器不会调用本机命令。动态加载、本机插件、系统进程、浏览器网络策略和交互式终端仍有限制。`--js-codegen` 允许动态执行 JavaScript，包括加载作为输入的 CommonJS 文件及使用转译器注册的扩展名。**只在程序和输入文件都可信时使用**。离线页面仍默认禁用网络连接。
 
+例如，[XML 转 JSON](../examples/javascript/xml/page.toml) 显式指定 WebAssembly 解析器，支持这个命令需要的解析事件，拒绝 DTD 声明、外部实体和截断的文档。可[下载单页](try/xml-zh.zip?raw=1)或自己构建。
+
+~~~sh
+py2page build -c examples/javascript/xml/page.toml --compact \
+  --verify --expect-file inventory.json --expect 青柠
+~~~
+
+显式启用 `--js-codegen` 后，可信程序可通过 `child_process.fork`、`spawn("node", [script])` 或 `worker_threads.Worker` 启动打包好的入口。管道输入要在第一个微任务之前同步写入。子 Worker 支持结构化消息、`workerData` 和任务内广播。启动时复制文件，结束后合并改动，并发修改同一文件可能产生冲突。只支持一层子任务，同时最多运行两个，每次任务最多启动 16 个。不能传入脚本字符串、启动 Shell 或运行本机命令。VM 代码与 Worker 共用 JavaScript 环境。HTTP 适配只在内部传递事件。
+
 ## 检查实际下载
 
 ~~~sh
@@ -116,12 +139,15 @@ py2page build -c examples/helpers/yq.zh.toml --adapt --expect Chestnut -o query.
 
 `check` 负责静态检查。`--verify` 在替换目标文件之前，通过断网 Chromium 由 `file://` 打开可信页面，运行表单并下载结果。默认检查退出码和下载流程。加上 `--expect-file`、可重复的 `--expect` 和 `--expect-sha256`，要求同一份文件满足全部条件。预期检查工具返回非零退出码时可用 `--exit-code 1`。
 
+代码检查工具允许两种退出状态时可用 `--exit-code 0,1`，仍需检查实际诊断内容。Python 和 JavaScript 工具将报告拆到标准输出和错误输出时，可在构建时用 `--merge-stderr` 按写入顺序合并。二进制或结构化结果建议保持两路分开。
+
 `--input` 按表单顺序替换输入，`--stdin-file` 更换文本。`--task 2` 选择第二项，`--task all` 检查全部。普通验证默认检查第一项。
 
-`--adapt` 适用于带命令或样本的离线 Python 和 JavaScript 应用。默认验证全部示例，最多额外尝试三次。用 `--json` 查看 `adaptation.changes`，再换一份输入确认。
+`--adapt` 适用于带命令或样本的离线 Python 和 JavaScript 应用。默认验证全部示例，最多额外尝试四次。用 `--json` 查看 `adaptation.changes`，再换一份输入确认。
 
 - Python 可以尝试使用已声明的可选依赖、旧版依赖、已打包的子命令、串行执行或仅运行特定任务。遇到已知的标准库接口缺失时，可以回退到兼容的 Python 版本。用户指定的 `--python` 优先。
-- npm 工具按名称加载模块失败时，只会用 `--with` 补充经过完整性检查、已声明的直接依赖，并使用解析出的精确版本。不会自动打开 `--js-codegen`，也不会把日志中的命令或地址直接交给系统执行。
+- npm 支持补充已声明的直接依赖。如果发布的入口明确导入某个组件、缺失时退出，而且开发依赖中写明了版本范围，也可以尝试补充这一个组件。构建器会选定精确版本并校验完整性，不会自动开启 `--js-codegen` 或执行日志里的命令。
+- 原生模块不可用时，可以尝试对应发行版的 WebAssembly 实现，包括部分 esbuild、Rollup、SWC 模块。Ruff、Biome、Mermaid 和 Tailwind 的部分命令还可使用匹配版本的浏览器引擎。请检查调整记录以及[支持的操作](web-tools.md#中文)。
 - 对于只有一个任务、已给出命令且仅有一个文件参数缺少输入的情况，可以根据样本或预期文件名尝试识别输出路径。只有实际下载到相应文件且原有断言全部通过时才保留这项调整。也可用 `--output-arg arg2`、`--output-arg=-F` 或 TOML 字段的 `kind = "output"` 明确指定。
 
 例如，把 `.card { margin-left: 4px; }` 写入 `card.css`，用下面的命令生成左右布局转换工具。构建器会实际下载文件，并检查左边距是否被改成了右边距。

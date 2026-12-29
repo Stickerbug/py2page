@@ -7,6 +7,14 @@ from collections import defaultdict
 from .packages import console_scripts
 from .wasm_interface import check_interface
 
+DULWICH = "1.2.22"
+DULWICH_SHA256 = "3e5b37a2af11e92a8ae17d32ea232175b26bcfd99569dadc17342ef100d2a99a"
+
+
+def check_git_provider(wheel):
+    if wheel.version != DULWICH or wheel.sha256 != DULWICH_SHA256:
+        raise ValueError("Expected the pinned pure Python Dulwich release for Git queries")
+
 
 def helper_programs(config, registry):
     """Validate all guest commands. Never use an executable on the builder's PATH."""
@@ -24,8 +32,14 @@ def helper_programs(config, registry):
             raise ValueError("Choose up to eight helper commands with simple names")
 
     for name in config.get("helper_tools", []):
-        if name != "jq":
-            raise ValueError("Only jq is supported as a built-in helper. For WASI use helper_wasm.")
+        if name == "git":
+            reserve(name)
+            metadata[name] = dict(kind="git", version=DULWICH, sha256=DULWICH_SHA256)
+            continue
+        if name not in ("jq", "ruff"):
+            raise ValueError(
+                "Only jq, ruff and git are built-in helpers. For WASI use helper_wasm."
+            )
         reserve(name)
         engine = ENGINES[name]
         metadata[name] = dict(kind="builtin", version=engine.version, sha256=engine.digest)
@@ -56,6 +70,8 @@ def pack_tools(app, mode, notices):
     pack = compact_asset if mode == "compact" else gzip_asset
     tools = {}
     for name, info in app.spec.get("helpers", {}).get("tools", {}).items():
+        if info["kind"] == "git":
+            continue  # The provider is in the Python wheel pool.
         if info["kind"] == "wasi":
             tools[name] = dict(kind="wasi", data=pack(app.programs[name]))
         else:
@@ -66,6 +82,8 @@ def pack_tools(app, mode, notices):
                 folder = "licenses" if n == "emscripten" else "notices"
                 notices[n] = (ROOT / folder / (n + ".txt")).read_text("utf8")
             tools[name] = dict(kind="builtin", data=pack(assets["module"]))
+            if name == "ruff":
+                tools[name].update(wasm=pack(assets["wasm"]), version=engine.version)
     result = dict(commands=tools)
     if app.programs:
         result["shim"] = pack(wasi_shim())

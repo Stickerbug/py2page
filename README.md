@@ -6,7 +6,7 @@
 py2page build my_tool.py
 ~~~
 
-**[Try YAML ↔ JSON · 281 KiB ZIP](docs/try/convert.zip?raw=1)** · [Try the Python demo](docs/try/palette.zip?raw=1) · [Tested commands](docs/compatibility.md) · [简体中文](README.zh-CN.md)
+**[Try YAML ↔ JSON · 283 KiB ZIP](docs/try/convert.zip?raw=1)** · [Draw a diagram](docs/try/mermaid.zip?raw=1) · [Try the Python demo](docs/try/palette.zip?raw=1) · [Tested commands](docs/compatibility.md) · [简体中文](README.zh-CN.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo.png">
@@ -53,12 +53,12 @@ Repeat `-e` to add tasks to the same page. Use `--more-options` to offer extra s
 | [A PyPI tool](examples/spreadsheet.toml) | `py2page build -c examples/spreadsheet.toml` |
 | [JavaScript, TypeScript or npm](docs/projects.md#javascript-typescript-and-npm) | `py2page demo --convert --compact` |
 | [WASI](docs/inference.md), [Go or Rust](docs/source.md), [C or C++](docs/c.md) | `py2page build examples/wasi/inventory.go -e "inventory input/"` |
-| [Built-in tools](docs/gallery.md) | `py2page build --tool jq --compact` |
+| [Mermaid, Tailwind CSS or Biome](docs/web-tools.md) | `py2page build --tool mmdc --compact` |
 | [Several tools in one file](docs/toolbox.md) | `py2page bundle --demo pysubs2 --demo marked --tool jq -o toolkit.html` |
 
 JavaScript builds need `python -m pip install ".[js]"` and Node.js 20+ on the builder. Compiled languages require a compatible toolchain. [Git](docs/repository.md), [GitHub](docs/github.md) and [media](docs/browser-media.md) have dedicated browser workflows with their own limits.
 
-[Try one HTML with five languages (1.48 MiB ZIP)](docs/try/mixed-en.zip?raw=1) · [See the single configuration](examples/mixed.toml). Draw a landscape with C, plot a CSV with Rust, inventory a folder with Go, total shipments with TypeScript or convert YAML with JavaScript.
+[Try one HTML with five languages (1.49 MiB ZIP)](docs/try/mixed-en.zip?raw=1) · [See the single configuration](examples/mixed.toml). Draw a landscape with C, plot a CSV with Rust, inventory a folder with Go, total shipments with TypeScript or convert YAML with JavaScript.
 
 ## Test the result
 

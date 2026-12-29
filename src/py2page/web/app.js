@@ -2,11 +2,13 @@ let standby, expiry, compiled, scheduled;
 const conserve = navigator.deviceMemory <= 2 || navigator.connection?.saveData;
 function dispose(worker) {
   worker.terminate();
+  worker.frameCleanup?.();
   if (worker.sourceURL) URL.revokeObjectURL(worker.sourceURL);
 }
 function prepareWorker(deferred = false) {
   const url =
-    bundle.worker && URL.createObjectURL(new Blob([bundle.worker], { type: "text/javascript" }));
+    bundle.worker &&
+    URL.createObjectURL(new Blob([bundle.worker], { type: "text/javascript" }));
   const worker = new Worker(url || "worker.js");
   worker.sourceURL = url;
   worker.prepared = false;
@@ -17,22 +19,31 @@ function sendRuntime(worker, preload = true) {
   // Dedicated worker messages can carry a Module even from file:// in Chromium.
   // A one-shot listener prevents later application messages from writing the cache.
   const remember = ({ data }) => {
-    if (!data?.prepared || (standby !== worker && job?.worker !== worker)) return;
+    if (!data?.prepared || (standby !== worker && job?.worker !== worker))
+      return;
     if (data.expanded) bundle.assets = data.expanded;
     if (data.compiled) compiled = data.compiled;
     worker.prepared = true;
   };
   worker.addEventListener("message", remember, { once: true });
-  worker.addEventListener("messageerror", () => worker.removeEventListener("message", remember), {
-    once: true,
-  });
+  worker.addEventListener(
+    "messageerror",
+    () => worker.removeEventListener("message", remember),
+    {
+      once: true,
+    },
+  );
   try {
     // Once a worker returns a compiled engine, avoid cloning the compressed
     // binary into every subsequent worker. Keep the original for fallback.
-    const assets = compiled && spec.engine ? { ...bundle.assets, wasm: undefined } : bundle.assets;
+    const assets =
+      compiled && spec.engine
+        ? { ...bundle.assets, wasm: undefined }
+        : bundle.assets;
     worker.postMessage({
       assets,
       packages: spec.packages,
+      libraries: spec.libraries,
       runner: bundle.runner,
       preload,
       cache: !conserve,
@@ -47,6 +58,7 @@ function sendRuntime(worker, preload = true) {
     worker.postMessage({
       assets: bundle.assets,
       packages: spec.packages,
+      libraries: spec.libraries,
       runner: bundle.runner,
       preload,
       cache: !conserve,
@@ -141,8 +153,14 @@ function reset(restore = false) {
   if (typeof resetFolder === "function") resetFolder(restore);
   drawFields(restore);
   if (spec.fileTool) setupFileFields();
-  if (!spec.media && !$("fields").childElementCount && !$("extra").childElementCount) {
-    $("fields").append(el("p", "muted", t("No input required.", "无需输入，可直接运行。")));
+  if (
+    !spec.media &&
+    !$("fields").childElementCount &&
+    !$("extra").childElementCount
+  ) {
+    $("fields").append(
+      el("p", "muted", t("No input required.", "无需输入，可直接运行。")),
+    );
   }
   dirty();
 }
@@ -152,7 +170,8 @@ function fail(error, logs = "") {
   let code;
   if (spec.media) {
     code = text.match(/^Error: media:(.*)$/)?.[1];
-    if (code || text.startsWith("Error:") || text.includes("Traceback")) text = mediaMessage(code);
+    if (code || text.startsWith("Error:") || text.includes("Traceback"))
+      text = mediaMessage(code);
     logs = "";
   }
   clearResult();
@@ -197,16 +216,28 @@ async function run(auto = false) {
     clearTimeout(expiry);
     clearTimeout(scheduled);
     timer = setTimeout(
-      () => fail(t("Time limit reached. Try a smaller file.", "运行超时，请尝试较小的文件。")),
+      () =>
+        fail(
+          t(
+            "Time limit reached. Try a smaller file.",
+            "运行超时，请尝试较小的文件。",
+          ),
+        ),
       spec.timeout * 1000,
     );
     if (needsRuntime) {
       await fetchRuntime(task.controller.signal);
       if (job !== task) return;
-      progress.textContent = t("Starting the app locally…", "正在本地启动应用…");
+      progress.textContent = t(
+        "Starting the app locally…",
+        "正在本地启动应用…",
+      );
     }
     if (spec.media?.extension && request.media.link) {
-      progress.textContent = t("Checking site permission…", "正在确认站点授权…");
+      progress.textContent = t(
+        "Checking site permission…",
+        "正在确认站点授权…",
+      );
       const granted = await authorizeSite();
       if (job !== task) return;
       if (!granted) {
@@ -220,6 +251,18 @@ async function run(auto = false) {
     standby = null;
     worker.onmessage = ({ data }) => {
       if (task !== job || data.prepared) return;
+      if (
+        data.renderDocument &&
+        spec.engine?.abi === "dom" &&
+        typeof renderDocument === "function"
+      ) {
+        try {
+          renderDocument(worker, data.renderDocument, data.port);
+        } catch (error) {
+          fail(error.message);
+        }
+        return;
+      }
       if (data.phase) {
         if (data.phase === "runtime" && spec.media) {
           try {
@@ -229,7 +272,9 @@ async function run(auto = false) {
             return;
           }
         }
-        progress.textContent = spec.media ? mediaProgress(data) : t("Running…", "运行中…");
+        progress.textContent = spec.media
+          ? mediaProgress(data)
+          : t("Running…", "运行中…");
         $("run").lastChild.textContent = spec.media
           ? progress.textContent.split(" · ")[0]
           : progress.textContent;
@@ -259,7 +304,8 @@ async function run(auto = false) {
       sources: bundle.sources,
       helpers: spec.helpers,
       toolAssets: bundle.toolAssets,
-      helperSource: spec.helpers && new Blob([bundle.worker], { type: "text/javascript" }),
+      helperSource:
+        spec.helpers && new Blob([bundle.worker], { type: "text/javascript" }),
     });
   } catch (e) {
     if (task === job) fail(e.message);
@@ -280,11 +326,11 @@ function expand() {
 document.documentElement.lang = spec.language;
 document.title = $("title").textContent = spec.title;
 $("subtitle").textContent = spec.description;
-if (spec.engine?.jsCodegen) {
+if (spec.engine?.jsCodegen || spec.notebookKernel) {
   const note = document.createElement("p");
   note.className = "muted";
   note.id = "code-warning";
-  note.textContent = t(
+  note.textContent = spec.notebookKernel ? t("This tool runs Python code in notebooks. Only open notebooks you trust.", "此工具会运行笔记本中的 Python 代码。请只打开可信的笔记本。") : t(
     "This tool can run JavaScript from your input. Only use files and templates you trust.",
     "此工具可以执行输入中的 JavaScript。请只使用可信的文件和模板。",
   );
@@ -319,7 +365,10 @@ $("save").onclick = () => {
   const file = current.file.name;
   $("live").textContent = t("Downloading ", "正在下载 ") + file;
   $("save").firstElementChild.replaceChildren(icon("check", 16));
-  setTimeout(() => $("save").firstElementChild.replaceChildren(icon("download", 16)), 1500);
+  setTimeout(
+    () => $("save").firstElementChild.replaceChildren(icon("download", 16)),
+    1500,
+  );
 };
 $("expand").onclick = expand;
 document.onkeydown = (e) => {
@@ -353,7 +402,9 @@ $("copy").onclick = async () => {
     $("live").textContent = t("Copied", "已复制");
     setTimeout(() => tooltip($("copy"), "copy", labels.copy), 1400);
   } catch {
-    notify(t("Select the text and copy it manually.", "请选中文本后手动复制。"));
+    notify(
+      t("Select the text and copy it manually.", "请选中文本后手动复制。"),
+    );
   }
 };
 $("form").addEventListener(
@@ -381,7 +432,9 @@ $("cancel").onclick = () => {
 theme();
 async function start() {
   // Only inflate samples from the chosen app. Leave small, uncompressed apps synchronous.
-  const packed = Object.entries(bundle.samples || {}).filter(([, item]) => item?.codec === "gzip");
+  const packed = Object.entries(bundle.samples || {}).filter(
+    ([, item]) => item?.codec === "gzip",
+  );
   let failed = false;
   if (packed.length) {
     $("form").inert = true;
@@ -392,7 +445,9 @@ async function start() {
         const stream = new Blob([decode(item.data)])
           .stream()
           .pipeThrough(new DecompressionStream("gzip"));
-        bundle.samples[name] = new Uint8Array(await new Response(stream).arrayBuffer());
+        bundle.samples[name] = new Uint8Array(
+          await new Response(stream).arrayBuffer(),
+        );
       } catch {
         delete bundle.samples[name];
         failed = true;
@@ -404,7 +459,12 @@ async function start() {
   setupTasks();
   reset();
   if (failed)
-    notify(t("Could not open a sample. Choose your own file.", "示例解压失败，请选择本机文件。"));
+    notify(
+      t(
+        "Could not open a sample. Choose your own file.",
+        "示例解压失败，请选择本机文件。",
+      ),
+    );
   else if (spec.autorun) run(true);
   else scheduleWarm(spec.media ? 550 : 100);
 }

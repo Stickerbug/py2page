@@ -16,9 +16,7 @@ def summarize(archive, data, logs):
     with ZipFile(archive) as z:
         if z.testzip() or json.loads(z.read("index.json")) != index(report):
             raise ValueError("Mismatched starter library")
-    pending = {
-        (r["suite"], r["package"]): r for r in report["tasks"] if r["status"] != "failed"
-    }
+    pending = {(r["suite"], r["package"]): r for r in report["tasks"] if r["status"] != "failed"}
     tasks = {}
     for log in logs:
         for line in log.read_text(encoding="utf8").splitlines():

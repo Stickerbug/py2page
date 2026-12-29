@@ -138,9 +138,19 @@ def evidence(row, pin, case):
     )
     if settings.get("adapt"):
         changes = row["adaptation"]["changes"]
-        if not 1 <= len(changes) <= 3 or row["adaptation"]["attempts"] != len(changes) + 1:
+        if not 1 <= len(changes) <= 4 or row["adaptation"]["attempts"] != len(changes) + 1:
             raise ValueError(f"Invalid retry count for {pin['package']}")
         out["applied"] = [entry["flag"] for entry in changes]
+        for flag in out["applied"]:
+            if flag.startswith("--tool "):
+                if row.get("replacement") != flag[7:] or row.get("engine") != expected:
+                    raise ValueError("Engine does not match the requested release")
+                out["replacement"] = flag[7:]
+            if flag.startswith("--npm "):
+                pkg, _, release = flag[6:].rpartition("@")
+                if release != expected or row.get("npm", {}).get(pkg) != expected:
+                    raise ValueError("Replacement does not match the requested release")
+                out["replacement"] = pkg
     if row.get("omitted"):
         out["omitted"] = row["omitted"]
     if row.get("python_only"):
@@ -158,7 +168,7 @@ def status(first, followup, overrides):
         return "direct"
     if not followup or followup["stage"] != "pass":
         return "failed"
-    if overrides.keys() & {"tool", "npm"}:
+    if followup.get("replacement") or overrides.keys() & {"tool", "npm"}:
         return "engine"
     if "version" in overrides:
         return "version"
@@ -173,7 +183,14 @@ def historical():
     """Keep original prospective outcomes immutable, even after fixture corrections."""
     sources = [
         json.loads((HERE / filename).read_text(encoding="utf-8"))
-        for filename in ("first-results.json", "audit-first.json", "unseen-first.json")
+        for filename in (
+            "first-results.json",
+            "audit-first.json",
+            "unseen-first.json",
+            "forward-first.json",
+            "frontier-first.json",
+            "outlook-first.json",
+        )
     ]
     if len({s["chromium"] for s in sources}) != 1:
         raise ValueError("Expected one browser for the archived examples")
@@ -209,13 +226,29 @@ def command_line(record):
         command.append("--stdin")
     else:
         command.append("--no-stdin")
+    if "stdout" in opts:
+        command += ["--stdout", opts["stdout"]]
+    for key, field in opts.get("fields", {}).items():
+        if field != {"kind": "output"}:
+            raise ValueError(f"Unsupported field override for {key}")
+        command += [f"--output-arg={key}"]
     for dep in opts.get("dependencies", []):
         command += ["--with", dep]
     for key, value in opts.get("public_env", {}).items():
         command += ["--public-env", f"{key}={value}"]
     if "python" in opts:
         command += ["--python", opts["python"]]
-    for key in ("helpers", "task_only", "js_codegen", "adapt"):
+    for key in (
+        "helpers",
+        "task_only",
+        "serial_threads",
+        "serial_pool",
+        "js_codegen",
+        "merge_stderr",
+        "notebook_kernel",
+        "onnx_runtime",
+        "adapt",
+    ):
         if opts.get(key):
             command.append("--" + key.replace("_", "-"))
     result = record["first"] if record["status"] == "direct" else record["followup"]
@@ -247,7 +280,7 @@ def collect(folder, *, automatic=False):
                 retry = retries[name]
                 changes = {k: v for k, v in retry["settings"].items() if k not in COMMON}
                 record.update(settings=changes, followup=evidence(retry, pin, case))
-            if suite in ("forward", "npm_forward"):
+            if suite in ("reserve", "npm_reserve"):
                 if changes:
                     raise ValueError("Independent cases cannot have manual follow-ups")
                 record["independent"] = True
@@ -265,7 +298,14 @@ def collect(folder, *, automatic=False):
             if name in defaults:
                 record["defaultStage"] = evidence(defaults[name], pin, case)["stage"]
             record["status"] = status(first, record.get("followup"), changes)
-            if suite.removeprefix("npm_") in ("fresh", "audit", "unseen"):
+            if suite.removeprefix("npm_") in (
+                "fresh",
+                "audit",
+                "unseen",
+                "forward",
+                "frontier",
+                "outlook",
+            ):
                 record["firstSeen"] = archived.pop((suite, name, pin["version"], pin["command"]))
             if build := command_line(record):
                 record["build"] = build

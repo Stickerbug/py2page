@@ -6,13 +6,22 @@ Run the commands from a checkout. To try a prebuilt app, extract its ZIP and ope
 
 ## Browse working examples
 
-Search [450 measured tasks](compatibility.md) and download editable examples from the offline report. The installed builder has the same library. Run `py2page demo --list`, `py2page demo pysubs2 --open` or `py2page demo marked --open`. JavaScript builds require the `js` extra and Node.js 20+ on the builder.
+Search [550 measured tasks](compatibility.md) and download editable examples from the offline report. The installed builder has the same library. Run `py2page demo --list`, `py2page demo pysubs2 --open` or `py2page demo marked --open`. JavaScript builds require the `js` extra and Node.js 20+ on the builder.
 
 [Download YAML ↔ JSON](try/convert.zip?raw=1) · [Open the three-line configuration](../examples/javascript/convert/page.toml)
 
 ![A two-way converter built from the yamljs package](cli/convert.png)
 
 [Try three offline tools in a single HTML](try/text-tools-en.zip?raw=1) with six tasks for YAML, JSON and Markdown. To share several tools together, run `py2page bundle --demo pysubs2 --demo marked --tool jq -o toolkit.html`. The [toolbox walkthrough](toolbox.md) compares ten standalone apps against one combined file.
+
+## Draw a diagram, compile CSS or check code
+
+[Try Mermaid](try/mermaid.zip?raw=1) or [build the three-tool workspace](web-tools.md). For a conversion with a native dependency, [XML to JSON](try/xml-zh.zip?raw=1) uses an [explicit WebAssembly parser](../examples/javascript/xml/page.toml).
+
+~~~sh
+py2page build --tool mmdc --compact --open
+py2page build -c examples/javascript/xml/page.toml --compact --open
+~~~
 
 ## Commit a change in your browser
 

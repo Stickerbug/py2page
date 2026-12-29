@@ -85,6 +85,15 @@ def directory_option(part, opt, directory, sample_dirs):
     return name in INPUT | {"cwd", "dir", "directory", "input_dir", "source", "source_dir"}
 
 
+def _names_conversion(command, source, destination):
+    first, last = (PurePosixPath(p).suffix.lower()[1:] for p in (source, destination))
+    return (
+        first != last
+        and {first, last} <= FORMATS
+        and command.lower() in {first + sep + last for sep in ("-", "2", "-to-", "_to_")}
+    )
+
+
 def fields_for(bound, lookup, cfg, samples, overrides, zh):
     """Resolve file slots before visual sorting, retaining individual argv tokens."""
     directory = cfg.get("directory")
@@ -130,12 +139,42 @@ def fields_for(bound, lookup, cfg, samples, overrides, zh):
         else:
             pos += 1
             value = part["value"]
-            subcommand = (
-                pos == 1 and len(values) > 1 and value in SUBCOMMANDS and value not in samples
+            subcommand = pos == 1 and (
+                value in cfg.get("_subcommands", ())
+                or len(values) > 1
+                and value in SUBCOMMANDS
+                and value not in samples
             )
             field = positional(
                 value, pos, samples, zh, command=subcommand, folder=folder is not None
             )
+            if (
+                field.get("kind") == "file"
+                and len(values) >= 3
+                and pos == 3
+                and values[0] in ("get", "set", "query")
+                and parts
+                and parts[0].get("command") == values[0]
+                and values[1] in samples
+                and values[1].lower().endswith((".json", ".json5", ".yaml", ".yml", ".toml"))
+                and value not in samples
+                and re.fullmatch(r"[A-Za-z_]\w*(?:\.\w+)+", value)
+            ):
+                field.update(
+                    kind="text", concept="query", dec={"key": "键路径" if zh else "Key path"}
+                )
+            # With exactly two filenames, accept an unsupplied same-stem
+            # destination only if the command itself describes that conversion.
+            if (
+                field.get("kind") == "file"
+                and pos == len(values) == 2
+                and PurePosixPath(value).name not in samples
+                and values[0] in samples
+                and PurePosixPath(values[0]).stem == PurePosixPath(value).stem
+                and not any(p.get("kind") == "output" for p in parts)
+                and _names_conversion(cfg.get("_command", ""), values[0], value)
+            ):
+                field["kind"] = "output"
             # argv[n] and positional n only coincide for plain positional examples.
             if (
                 field.get("kind") == "file"
@@ -231,6 +270,7 @@ def plan_tasks(cfg, examples, command, options, warnings):
         for key, field in overrides.items()
         if isinstance(field, dict) and field.get("kind") in ("output", "file")
     }
+    cfg = dict(cfg, _command=command)
     groups = bindings(
         command, items, options, samples, "help_file" in cfg or "tool" in cfg, warnings, paths
     )
@@ -444,13 +484,40 @@ def command_app(
     # A command can implicitly read siblings in its working directory, e.g.
     # imports from a main module. Keep explicit sample paths off argv.
     sibling_samples = {p.name for p in samples} - {f.get("sample") for f in sources}
+    # A filter may consume a configuration file via argv and text via the
+    # pipe. Only classify an unambiguous, explicitly requested text sample.
+    if (
+        cfg.get("stdin")
+        and not folders
+        and len(tasks) == 1
+        and sources
+        and all(f.get("sample") for f in sources)
+        and len(sibling_samples) == 1
+        and sum(p.name in sibling_samples for p in samples) == 1
+    ):
+        pipe = next(p for p in samples if p.name in sibling_samples)
+        if pipe.is_file() and not pipe.is_symlink() and not PRIVATE.search(pipe.name):
+            sample = read(pipe, 1).decode("utf8")
+            samples = [p for p in samples if p != pipe]
+            sibling_samples.clear()
     if (
         not folders
         and len(tasks) == 1
         and sibling_samples
         and (
             (sources and all(f.get("sample") for f in sources))
-            or (not sources and (cfg.get("stdin") is False or samples[0].is_dir()))
+            or (
+                not sources
+                and (
+                    cfg.get("stdin") is False
+                    or samples[0].is_dir()
+                    or (
+                        engine.get("abi") == "javascript"
+                        and len(samples) > 1
+                        and not cfg.get("stdin")
+                    )
+                )
+            )
         )
     ):
         sidecars = dict(folder_input(".", zh), implicit=True)
@@ -483,6 +550,11 @@ def command_app(
                     tree = [n for n in tree if n.startswith(base + "/")]
                 prefix = tree[0].split("/")[0] + "/" if tree else ""
                 strip = prefix if all(n.startswith(prefix) for n in tree) else ""
+                # A named config plus a single extra sample directory form a
+                # project. Keep that directory beside the config, including
+                # when the user replaces it via the browser's folder picker.
+                if strip and not base and field.get("implicit") and separate:
+                    field["mount"] = strip[:-1]
                 field.update(tree=tree, strip=strip)
         if not folders:
             unused = embedded.keys() - {f.get("sample") for f in sources}
@@ -493,7 +565,7 @@ def command_app(
     elif samples:
         if len(samples) > 1:
             raise ValueError("Name the files in your example or use a folder argument")
-        if PRIVATE.search(samples[0].name):
+        if samples[0].is_symlink() or PRIVATE.search(samples[0].name):
             raise ValueError("Use a public sample for standard input")
         sample = read(samples[0], 1).decode("utf8")
     for task in tasks:

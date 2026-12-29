@@ -9,16 +9,23 @@ def install_helpers(registry, launch, parent):
     import os
     import subprocess
     import sys
+    import tempfile
     from pathlib import Path
 
     commands = registry["commands"]
     tools = registry.get("tools", {})
-    inherited = {k: parent[k] for k in ("publicEnv", "taskOnly", "serialThreads") if k in parent}
+    inherited = {
+        k: parent[k]
+        for k in ("publicEnv", "taskOnly", "serialThreads", "serialPool")
+        if k in parent
+    }
     folder = Path("/__bin")
     folder.mkdir()
     for name in (*commands, *tools):
         (folder / name).touch(mode=0o755)
     os.environ["PATH"] = str(folder)
+    if os.environ.get("TMPDIR", "/tmp") == "/tmp":
+        os.environ["TMPDIR"] = tempfile.tempdir = str(globals()["SCRATCH"])
 
     def resolve(argv):
         if not argv or any("\0" in value for value in argv):
@@ -29,8 +36,22 @@ def install_helpers(registry, launch, parent):
                 rest = rest[1:]
             elif rest and rest[0].startswith("-m"):
                 rest[0] = rest[0][2:]
+            elif rest and not rest[0].startswith("-"):
+                # Only an absolute path in the original source or package tree
+                # can launch. The fresh child reads its immutable copy, never
+                # an executable uploaded in /work or written by a previous job.
+                script = Path(rest[0])
+                if (
+                    script.is_absolute()
+                    and script.suffix == ".py"
+                    and script.resolve() == script
+                    and script.is_file()
+                    and (script.is_relative_to("/src") or script.is_relative_to("/pkgs"))
+                ):
+                    return rest, dict(kind="script", target=str(script))
+                raise ValueError("Use a script embedded in the page, outside the workspace")
             else:
-                raise ValueError("Use python -m with a packaged module")
+                raise ValueError("Use python -m or an embedded Python script")
             if rest and rest[0] in registry["modules"]:
                 return rest, dict(kind="module", target=rest[0])
         else:
@@ -38,7 +59,11 @@ def install_helpers(registry, launch, parent):
             if key in commands:
                 return argv, dict(kind="console", target=commands[key])
             if key in tools:
-                return [key, *rest], dict(kind="helper", target=key)
+                kind = "git" if tools[key]["kind"] == "git" else "helper"
+                entry = dict(kind=kind, target=key)
+                if key == "ruff" and tools[key]["kind"] == "builtin":
+                    entry["options"] = globals()["ruff_options"](rest)
+                return [key, *rest], entry
         raise FileNotFoundError(errno.ENOENT, "Command not packaged for this browser", name)
 
     def output(target, data, fallback, text, encoding, errors):
@@ -80,15 +105,32 @@ def install_helpers(registry, launch, parent):
             # launch settings. No command outside this registry can run.
             self.args = args
             self.argv, self.entry = resolve([os.fsdecode(s) for s in args])
-            if (
-                options
-                or (env is not None and dict(env) != dict(os.environ))
-                or (cwd is not None and Path(cwd).resolve() != Path("/work"))
-                or Path.cwd() != Path("/work")
+            # Only this worker's runtime state is copied. Nothing comes from
+            # the host environment, and nothing is persisted in the HTML.
+            directory = Path(os.fsdecode(cwd) if cwd is not None else ".").resolve()
+            if options or not (
+                directory.is_relative_to("/work") or directory.is_relative_to(globals()["SCRATCH"])
             ):
-                raise ValueError(
-                    "Child commands require the default workspace and environment"
-                )
+                raise ValueError("Use supported options and a child directory inside /work")
+            if not directory.is_dir():
+                raise FileNotFoundError(errno.ENOENT, "Child directory not found", str(directory))
+            self.working_dir = str(directory)
+            self.environment = None
+            if self.entry["kind"] == "helper":
+                if directory != Path("/work") or (
+                    env is not None and dict(env) != dict(os.environ)
+                ):
+                    raise ValueError("WASM helpers require the default workspace and environment")
+            else:
+                values = os.environ if env is None else env
+                if len(values) > 256:
+                    raise ValueError("Too many child environment variables")
+                environment = {os.fsdecode(k): os.fsdecode(v) for k, v in values.items()}
+                if any(not k or "=" in k or "\0" in k or "\0" in v for k, v in environment.items()):
+                    raise ValueError("Invalid child environment")
+                if len(json.dumps(environment)) > 65536:
+                    raise ValueError("Child environment exceeds 64 KiB")
+                self.environment = environment
             self.returncode = None
             self._started = False
             self.text = text or universal_newlines or encoding or errors
@@ -162,9 +204,14 @@ def install_helpers(registry, launch, parent):
                 data = data.encode(self.encoding, self.errors)
             if len(data) > 1024**2:
                 raise ValueError("Helper stdin exceeds 1 MiB")
-            paths = [str(p.relative_to("/work")) for p in globals()["snapshot"]()]
+            directories = set()
+            scan = "snapshot" if self.entry["kind"] == "helper" else "shared_snapshot"
+            paths = [globals()["shared_path"](p) for p in globals()[scan](directories)]
             request = dict(
                 paths=paths,
+                directories=sorted(directories),
+                directory=self.working_dir,
+                environment=self.environment,
                 entry={**inherited, **self.entry},
                 argv=self.argv,
                 stdin=base64.b64encode(data).decode("ascii"),

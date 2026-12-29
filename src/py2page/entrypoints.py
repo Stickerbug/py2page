@@ -36,13 +36,52 @@ def converter(commands, samples):
     suffix = PurePath(next(iter(samples))).suffix.lower().lstrip(".")
     if not suffix:
         return
-    aliases = {"yml": "yaml", "jpeg": "jpg", "tex": "latex", "markdown": "md", "htm": "html"}
+    aliases = {
+        "yml": "yaml",
+        "jpeg": "jpg",
+        "tex": "latex",
+        "markdown": "md",
+        "htm": "html",
+        "geojson": "geo",
+    }
     matches = []
     for command in commands:
         if pair := conversion_pair(command):
             source = pair[0]
             if aliases.get(source, source) == aliases.get(suffix, suffix):
                 matches.append(command)
+    if len(matches) == 1:
+        return matches[0]
+
+
+def sample_command(commands, samples, package):
+    """Prefer a single converter or the only read-oriented member of a CLI family."""
+    if len(samples) != 1:
+        return
+    if match := converter(commands, samples):
+        return match
+    filename = PurePath(next(iter(samples)))
+    if not filename.suffix or len(filename.parts) != 1:
+        return
+    suffix = filename.suffix[1:].lower()
+    base = package.lower().removesuffix("-cli").removesuffix("-utils")
+    matches = []
+    for cmd in commands:
+        key = cmd.lower().removesuffix(".py")
+        operation = re.fullmatch(r"([a-z][a-z0-9]{1,47})[-_]?(?:inspect|describe|parse)", key)
+        if operation:
+            prefix = operation[1]
+            family = sum(other.lower().startswith(prefix) for other in commands)
+            if prefix == suffix or (base.startswith(prefix) and (base == prefix or family >= 2)):
+                matches.append(cmd)
+        elif key.endswith(("-format", "_format")):
+            prefix = key[:-7]
+            if (
+                len(prefix) >= 3
+                and base.startswith(prefix)
+                and filename.stem.lower().startswith(prefix)
+            ):
+                matches.append(cmd)
     if len(matches) == 1:
         return matches[0]
 

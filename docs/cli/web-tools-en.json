@@ -1,0 +1,198 @@
+{
+  "file": "web-tools-en.html",
+  "command": [
+    "py2page",
+    "bundle",
+    "--tool",
+    "mmdc",
+    "--tool",
+    "tailwindcss",
+    "--tool",
+    "biome",
+    "--language",
+    "en",
+    "--compact",
+    "--zip",
+    "--verify",
+    "--task",
+    "all",
+    "-o",
+    "web-tools-en.html"
+  ],
+  "bytes": 14159901,
+  "archiveBytes": 11425293,
+  "sha256": "65154a654463ef648a112341b151a94f3fa1b8b7ec60132f9635b92fb78b333a",
+  "verification": {
+    "status": "executed",
+    "chromium": "158.0.8127.0",
+    "offline": true,
+    "requests": 0,
+    "tools": [
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "diagram.svg",
+                "bytes": 13622,
+                "sha256": "d3d72c04af12701392055597da731964657b3f9a2efc20738dc68f086ba10523",
+                "matched": true
+              }
+            ],
+            "tool": "mmdc"
+          }
+        ],
+        "task": "all",
+        "tool": "mmdc"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "styles.css",
+                "bytes": 703,
+                "sha256": "5d97a0ca065214d38feb95ef33ae63f9b6c3fcef19adc6c0623afce38cfe6dd0",
+                "matched": true
+              }
+            ],
+            "tool": "tailwindcss"
+          }
+        ],
+        "task": "all",
+        "tool": "tailwindcss"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "sample.ts",
+                "bytes": 89,
+                "sha256": "01da169ca9ad81ff0bfa2bf930fb98ddfee0d35054d2f6cc9ae740aa30e1859e",
+                "matched": true
+              }
+            ],
+            "tool": "biome"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "diagnostics.json",
+                "bytes": 3,
+                "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+                "matched": true
+              }
+            ],
+            "tool": "biome"
+          }
+        ],
+        "task": "all",
+        "tool": "biome"
+      }
+    ]
+  },
+  "standalone": [
+    {
+      "file": "mmdc.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "mmdc",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "mmdc.html"
+      ],
+      "bytes": 1745911,
+      "archiveBytes": 1361339,
+      "sha256": "068ba5897dad3f154ba2d3b72310ad09fcb15ba15e16f70940167257cc3d9b39"
+    },
+    {
+      "file": "tailwindcss.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "tailwindcss",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "tailwindcss.html"
+      ],
+      "bytes": 271305,
+      "archiveBytes": 165483,
+      "sha256": "13e63f236261cfcc101a545aa06a225d0650d9cd822ba649aba1bb7c0773c638"
+    },
+    {
+      "file": "biome.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "biome",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "biome.html"
+      ],
+      "bytes": 12453589,
+      "archiveBytes": 10056014,
+      "sha256": "966cbed5875881d4c8665763ecf203ea667e4a668271e79c5237c9651229e381"
+    }
+  ],
+  "separateBytes": 14470805,
+  "matchedTasks": 4
+}

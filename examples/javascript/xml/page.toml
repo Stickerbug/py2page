@@ -1,0 +1,8 @@
+npm = "xml2json-cli@1.1.1"
+dependencies = ["node-expat@npm:expat-wasm@5.0.2"]
+example = "xml2json stock.xml inventory.json"
+sample = "stock.xml"
+title = "XML 转 JSON"
+language = "zh"
+action = "转换"
+description = "编辑 XML 或选择文件，转换后可下载 JSON。不支持 DTD 声明。"

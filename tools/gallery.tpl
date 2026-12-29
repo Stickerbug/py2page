@@ -152,7 +152,7 @@
     }
     #sets {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(231px, 1fr));
       gap: 18px;
       margin-top: 28px;
     }
@@ -330,6 +330,11 @@
     footer a {
       color: var(--accent);
     }
+    @media (min-width: 801px) and (max-width: 1065px) {
+      #sets:has(> :nth-child(4)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
     @media (max-width: 800px) {
       #sets {
         grid-template-columns: 1fr;
@@ -477,6 +482,13 @@
         [
           "Switch between YAML and JSON, render Markdown or query data with jq.",
           "双向转换 YAML 和 JSON，渲染 Markdown，用 jq 查询数据。",
+        ],
+      ],
+      "web-tools": [
+        ["Web tools", "网页开发"],
+        [
+          "Render Mermaid diagrams, compile Tailwind CSS or check code with Biome.",
+          "绘制 Mermaid 图表、编译 Tailwind CSS 或用 Biome 检查代码。",
         ],
       ],
       toolbox: [

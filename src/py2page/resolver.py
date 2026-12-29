@@ -7,7 +7,7 @@ from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
-from .packages import LIMIT, acquire, candidates, unavailable, validate_archive
+from .packages import LIMIT, LegacyScripts, acquire, candidates, unavailable, validate_archive
 
 
 @dataclass
@@ -20,8 +20,25 @@ class Edge:
 class Conflict(ValueError):
     def __init__(self, message, name, edges):
         super().__init__(message)
+        self.legacy = False
         self.causes = {name, *(e.parent for e in edges)}
         self.indirect = bool(edges) and all(e.parent and not e.locked for e in edges)
+
+
+def browser_environment(python):
+    return dict(
+        python_version=".".join(python.split(".")[:2]),
+        python_full_version=python,
+        implementation_version=python,
+        implementation_name="cpython",
+        os_name="posix",
+        sys_platform="emscripten",
+        platform_system="Emscripten",
+        platform_machine="wasm32",
+        platform_release="",
+        platform_version="",
+        platform_python_implementation="CPython",
+    )
 
 
 class Resolver:
@@ -31,19 +48,7 @@ class Resolver:
         self.hints = hints or {}
         self.inferred = set()
         self.omitted = omitted
-        self.env = dict(
-            python_version=".".join(self.python.split(".")[:2]),
-            python_full_version=self.python,
-            implementation_version=self.python,
-            implementation_name="cpython",
-            os_name="posix",
-            sys_platform="emscripten",
-            platform_system="Emscripten",
-            platform_machine="wasm32",
-            platform_release="",
-            platform_version="",
-            platform_python_implementation="CPython",
-        )
+        self.env = browser_environment(self.python)
         self.meta = {}
         self.dependencies = {}
         self.parsed = {}
@@ -121,8 +126,11 @@ class Resolver:
             edge = queue.popleft()
             name = canonicalize_name(edge.req.name)
             needs[name].append(edge)
-            if len(needs) > 64:
-                raise ValueError("More than 64 dependencies")
+            # Verified single tasks may traverse optional frontends of the same suite.
+            # The archive and combined byte ceilings still apply to every branch.
+            limit = 96 if self.omitted is not None else 64
+            if len(needs) > limit:
+                raise ValueError(f"More than {limit} dependencies")
             wheel = selected.get(name)
             if not wheel:
                 continue
@@ -135,15 +143,20 @@ class Resolver:
             if not wheel:
                 continue
             edges = needs[name]
-            if any(
-                (e.locked and not wheel.builtin) or not e.req.specifier.contains(wheel.version)
+            unsatisfied = [
+                e
                 for e in edges
-            ):
+                if (e.locked and not wheel.builtin) or not e.req.specifier.contains(wheel.version)
+            ]
+            if unsatisfied:
                 wants = ", ".join(sorted({str(e.req) for e in edges}))
                 raise Conflict(
                     f"{wants} conflicts with {name}=={wheel.version}. Pin compatible versions with --with.",
                     name,
-                    edges,
+                    # Earlier, satisfied constraints are considered when the
+                    # selected wheel itself runs out of candidates. Do not
+                    # waste retries varying an unrelated sibling first.
+                    unsatisfied,
                 )
         return needs
 
@@ -161,10 +174,25 @@ class Resolver:
         failure = None
         subset = self.omitted is not None and not direct and not locked
         for item in candidates(
-            req, self.index, self.python, main=direct, locked=locked, optional_sources=subset
+            req,
+            self.index,
+            self.python,
+            main=direct,
+            locked=locked,
+            optional_sources=subset,
+            legacy_scripts=direct and not locked,
         ):
+            if isinstance(item, LegacyScripts) and self.omitted is None:
+                error = Conflict(
+                    unavailable(req, self.python) + " Only a Python 2 script wheel was published. "
+                    "Try --task-only to check if it can be converted in the browser.",
+                    name,
+                    edges,
+                )
+                error.legacy = True
+                raise error
             if failure:
-                if self.retries >= 12:
+                if self.retries >= 20:
                     break
                 self.retries += 1
             wheel = acquire(name, item)

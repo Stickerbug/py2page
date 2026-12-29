@@ -45,6 +45,65 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(second["fields"][1]["concept"], "query")
         self.assertIn("option arity", " ".join(result.spec["warnings"]))
 
+    def test_short_configuration_options_follow_sample_evidence(self):
+        config = self.root / "config.json"
+        source = self.root / "card.css"
+        for p in (config, source):
+            p.write_text("{}")
+        task = self.plan("convert -c config.json card.css", sample=[config, source])
+        a, b = task.spec["fields"]
+        self.assertEqual(
+            (a["flag"], a["kind"], a["sample"], b["sample"]),
+            ("-c", "file", config.name, source.name),
+        )
+        task = self.plan("convert -f config.json list", sample=[config])
+        self.assertEqual(task.spec["fields"][0]["sample"], config.name)
+        # e.g. js-yaml -c config.json uses -c as a switch.
+        task = self.plan("convert -c config.json", sample=[config])
+        self.assertEqual([x["kind"] for x in task.spec["fields"]], ["bool", "file"])
+        task = self.plan("convert -f config.json", "convert -f", sample=[config])
+        self.assertEqual(task.spec["tasks"][0]["fields"][0]["kind"], "bool")
+
+    def test_folder_options_and_numeric_bounds_stay_together(self):
+        folder = self.root / "data"
+        folder.mkdir()
+        (folder / "cover.json").write_text("{}")
+        task = self.plan("convert --temp-dir data --min-lines 6", sample=[folder])
+        f, d, n = task.spec["fields"]
+        self.assertEqual((f["mount"], d["flag"], d["kind"]), ("data", "--temp-dir", "literal"))
+        self.assertEqual((n["kind"], n["min"]), ("number", 0))
+
+    def test_named_conversion_destination_needs_strong_evidence(self):
+        from py2page.wasi import plan_tasks
+
+        source = self.root / "card.html"
+        source.write_text("test")
+
+        def field(cmd, dest, samples):
+            item = {"command": f"{cmd} card.html {dest}"}
+            return plan_tasks(dict(sample=samples), [item], cmd, [], [])[0]["fields"][1]["kind"]
+
+        self.assertEqual(field("html-pdf", "card.pdf", [source]), "output")
+        self.assertEqual(field("compare", "card.pdf", [source]), "file")
+        self.assertEqual(field("html-pdf", "other.pdf", [source]), "file")
+        self.assertEqual(field("html-pdf", "card.pdf", [source, self.root / "card.pdf"]), "file")
+
+    def test_colon_file_options_preserve_spelling(self):
+        samples = []
+        for name in ["fruit.xml", "fruit.xsl"]:
+            path = self.root / name
+            path.write_text("<grove/>")
+            samples.append(path)
+        app = self.plan("convert -s:fruit.xml -xsl:fruit.xsl -o:result.txt", sample=samples)
+        fields = app.spec["fields"]
+        self.assertEqual(
+            [(f["flag"], f["kind"], f["join"]) for f in fields],
+            [("-s", "file", ":"), ("-xsl", "file", ":"), ("-o", "output", ":")],
+        )
+        self.assertEqual(fields[1]["sample"], "fruit.xsl")
+        code = self.plan("convert -c:v libx264")
+        self.assertIn("-c:v", [f.get("flag") for f in code.spec["fields"]])
+
     def test_implicit_working_directory_for_sibling_samples(self):
         files = []
         for name in ("main.js", "lib.js"):
@@ -58,6 +117,20 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(main["sample"], "main.js")
         app = self.plan("convert", sample=files, stdin=False)
         self.assertEqual(app.spec["fields"][0]["tree"], ["lib.js", "main.js"])
+
+    def test_config_and_sibling_tree_preserve_the_directory(self):
+        config = self.root / "project.json"
+        config.write_text('{"include":["src/*.ts"]}')
+        contents = self.root / "src"
+        contents.mkdir()
+        (contents / "page.ts").write_text("export const answer = 42")
+        app = self.plan("convert project.json", sample=[config, contents])
+        field, named = app.spec["fields"]
+        self.assertEqual(named["sample"], "project.json")
+        self.assertEqual(field["tree"], ["src/page.ts"])
+        self.assertEqual((field["mount"], field["strip"]), ("src", "src/"))
+        single = self.plan("convert .", sample=[contents])
+        self.assertEqual(single.spec["fields"][0]["mount"], "")
 
     def test_named_directory_option_preserves_spelling_and_output_role(self):
         pages = self.root / "pages"
@@ -130,6 +203,31 @@ class InferenceTests(unittest.TestCase):
         self.assertTrue(first["fields"][1]["advanced"])
         with self.assertRaisesRegex(ValueError, "Unknown fields"):
             self.plan("convert data.txt", fields={"arg2": {}})
+
+    def test_lexical_token_limits_require_counts(self):
+        page = self.plan("convert text.txt --min-tokens 7 --max-tokens=300")
+        fields = [f for f in page.spec["fields"] if "tokens" in f["key"]]
+        self.assertEqual([f["kind"] for f in fields], ["number", "number"])
+        self.assertEqual([f["min"] for f in fields], [0, 0])
+        project = self.plan("convert . --min-tokens 40")
+        field = next(f for f in project.spec["fields"] if f["key"] == "--min-tokens")
+        self.assertEqual((field["kind"], field["min"]), ("number", 0))
+        self.help.write_text("Options:\n  -k, --min-tokens int  Minimum tokens\n")
+        declared = self.plan("convert . -k 12", help_file=self.help)
+        limits = [f for f in declared.spec["fields"] if f["kind"] == "number"]
+        self.assertEqual(len(limits), 1)
+        with self.assertRaisesRegex(ValueError, "sensitive"):
+            self.plan("convert . -k secret", help_file=self.help)
+        for arg in (
+            "--token 123",
+            "--max-tokens bad",
+            "--min-tokens",
+            "--auth-token=1",
+            "--min-tokens=abc",
+            "--max-tokens=0123456789123456",
+        ):
+            with self.subTest(arg=arg), self.assertRaisesRegex(ValueError, "sensitive"):
+                self.plan("convert text.txt " + arg)
 
     def test_unsafe_or_ambiguous_examples(self):
         for cmd in (

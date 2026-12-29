@@ -26,6 +26,9 @@ OFFLINE_TOOLS = (
     "jq",
     "esbuild",
     "ruff",
+    "biome",
+    "tailwindcss",
+    "mmdc",
     "rg",
     "magick",
     "ffmpeg",
@@ -299,7 +302,7 @@ def parser():
             "--auto-deps",
             action=argparse.BooleanOptionalAction,
             default=None,
-            help="Match undeclared Python imports to the pinned Pyodide index (default on)",
+            help="Use declared Python import hints and known providers for automatic retries (default on)",
         )
         sub.add_argument(
             "--helpers",
@@ -311,8 +314,8 @@ def parser():
             "--helper-tool",
             dest="helper_tools",
             action="append",
-            choices=["jq"],
-            help="Embed a supported WebAssembly command for Python subprocess calls",
+            choices=["jq", "git", "ruff"],
+            help="Embed jq, Ruff or read-only Git queries for Python subprocess calls",
         )
         sub.add_argument(
             "--helper-wasm",
@@ -320,6 +323,12 @@ def parser():
             type=Path,
             metavar="FILE.wasm",
             help="Make a local WASI Preview 1 command available by file stem inside Python",
+        )
+        sub.add_argument(
+            "--serial-pool",
+            action="store_true",
+            default=None,
+            help="Run independent multiprocessing.Pool jobs in one Python interpreter. Requires an example.",
         )
         sub.add_argument(
             "--serial-threads",
@@ -363,6 +372,14 @@ def parser():
             help="Add a sibling Python or JS/TS file, project resource, C/C++ source pattern or header directory",
         )
         sub.add_argument(
+            "--wheel",
+            dest="wheels",
+            action="append",
+            type=Path,
+            metavar="FILE.whl",
+            help="Add a local pure Python or matching Pyodide dependency wheel. Repeat for more.",
+        )
+        sub.add_argument(
             "--with",
             dest="dependencies",
             action="append",
@@ -375,6 +392,28 @@ def parser():
             help="Show a standard input editor or hide it for a WASI generator",
         )
         sub.add_argument("--stdout", help="Filename for downloaded console output")
+        sub.add_argument(
+            "--onnx-runtime",
+            action=argparse.BooleanOptionalAction,
+            help="Bundle ONNX Runtime Web for numeric CPU inference in Python. Enables --task-only.",
+        )
+        sub.add_argument(
+            "--notebook-kernel",
+            action="store_true",
+            default=None,
+            help="Execute trusted Python notebook cells using IPython in this worker. Enables --task-only.",
+        )
+        sub.add_argument(
+            "--cjk-font",
+            action=argparse.BooleanOptionalAction,
+            help="Include a Chinese/Japanese fallback font for PDF text (automatic for Chinese pages and samples)",
+        )
+        sub.add_argument(
+            "--merge-stderr",
+            action="store_true",
+            default=None,
+            help="Combine Python or JavaScript console messages in write order, like 2>&1. Use with text output only.",
+        )
         sub.add_argument(
             "--output-arg",
             action="append",
@@ -626,7 +665,12 @@ def plan(args):
         report = dict(app.spec, extension={"origin": extension})
     return (
         [app],
-        [*cfg.get("sample", []), *cfg.get("helper_wasm", []), *cfg.get("include", [])],
+        [
+            *cfg.get("sample", []),
+            *cfg.get("helper_wasm", []),
+            *cfg.get("include", []),
+            *cfg.get("wheels", []),
+        ],
         report,
     )
 
@@ -697,17 +741,34 @@ def candidate(args):
             spec["verification"] = check_candidate(args, page)
         except CommandError as error:
             if getattr(args, "adapt", False):
-                from .adapt import declared_extra, declared_module
+                from .adapt import browser_dependency, declared_extra, declared_module
 
                 engine = spec.get("engine", {})
                 if engine.get("abi") == "javascript":
-                    error.module_pin = declared_module(str(error), engine["packages"])
+                    error.browser_root = (engine.get("package"), engine.get("version"))
+                    error.launcher_dependency = engine.get("launcherDependency")
+                    error.native_peer = engine.get("nativePeer")
+                    error.module_pin = declared_module(error.diagnostics, engine["packages"])
+                    if not error.module_pin:
+                        error.module_pin = browser_dependency(error.diagnostics, engine["packages"])
+                        error.wasm_adapter = bool(error.module_pin)
                     raise
                 error.python = spec.get("python")
+                error.omitted = spec.get("omitted", [])
                 root = apps[0].wheels.get(spec["name"])
-                if root and not root.filename.endswith(".zip"):
+                if root and not (root.builtin and root.filename.endswith(".zip")):
+                    from .optional import declared_provider
+
                     error.extra = declared_extra(
-                        str(error), root.name, root.metadata().get_all("Provides-Extra", [])
+                        error.diagnostics, root.name, root.metadata().get_all("Provides-Extra", [])
+                    )
+                    error.provider = declared_provider(
+                        error.diagnostics,
+                        root,
+                        apps[0].wheels,
+                        error.python,
+                        error.extra,
+                        samples=apps[0].samples,
                     )
             raise
         samples = [*samples, *args.input, *([args.stdin_file] if args.stdin_file else [])]
@@ -827,6 +888,8 @@ def main(argv=None):
                         print(f"  {f['key']}  {f['kind']}")
                 for w in spec["packages"]:
                     print(f"  {w['name']}=={w['version']}")
+                for lib in spec.get("libraries", ()):
+                    print(f"  {lib['file']} · {lib['name']} {lib['version']}")
                 if not spec.get("verification"):
                     if compiler and compiler["compiled"]:
                         print("Build checked. Add --verify to test a download.")

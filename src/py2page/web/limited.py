@@ -27,6 +27,12 @@ def install_limited_apis():
             setattr(module, op, unsupported(f"{name}.{op}"))
         sys.modules[name] = module
 
+    if importlib.util.find_spec("curses") is None:
+        # A batch subcommand can still be useful without a terminal. Fail at
+        # the first interactive call, including setupterm and initscr.
+        unavailable_module("curses", ("initscr", "setupterm", "wrapper", "endwin"))
+        sys.modules["curses"].error = type("error", (Exception,), {"__module__": "curses"})
+
     # Some command suites import all their backends before dispatch. A local
     # formatting/validation task may never select the POSIX or parallel path.
     # Never report a made-up user, process ID, TTY or shared memory region.
@@ -56,6 +62,13 @@ def install_limited_apis():
     original = io.open
     builtins.open = io.open = open_file
 
+    # POSIX does not specify numeric errno values. A few Unix tools catch
+    # OSError, then compare exc.errno with a literal 2. WASI uses ENOENT=44.
+    # Translate only this comparison in imported guest modules. Never alter
+    # errno, suppress missing-file errors or edit files on disk.
+    if errno.ENOENT != 2:
+        install_errno_compat(errno.ENOENT)
+
     # A non-interactive console has no redraw loop. Disable only Rich's
     # optional refresh thread; progress updates and final output still run.
     try:
@@ -70,3 +83,55 @@ def install_limited_apis():
         return start(self, *args, **kwargs)
 
     Live.start = start_manually
+
+
+def portable_enoent(tree, code):
+    """Translate only comparisons on the name bound by a file-error handler."""
+    import ast
+
+    changed = False
+    for handler in ast.walk(tree):
+        if not isinstance(handler, ast.ExceptHandler) or not handler.name:
+            continue
+        if getattr(handler.type, "id", "") not in {"IOError", "OSError", "FileNotFoundError"}:
+            continue
+        for stmt in handler.body:
+            if not isinstance(stmt, ast.If):
+                continue
+            expr = stmt.test
+            if not (
+                isinstance(expr, ast.Compare)
+                and len(expr.ops) == 1
+                and isinstance(expr.ops[0], (ast.Eq, ast.NotEq))
+                and isinstance(expr.left, ast.Attribute)
+                and expr.left.attr == "errno"
+                and getattr(expr.left.value, "id", "") == handler.name
+                and isinstance(expr.comparators[0], ast.Constant)
+                and expr.comparators[0].value == 2
+            ):
+                continue
+            expr.comparators[0].value = code
+            changed = True
+    return changed
+
+
+def install_errno_compat(code):
+    import ast
+    from importlib.machinery import SourceFileLoader
+
+    original = SourceFileLoader.source_to_code
+
+    def compile_guest(self, data, path, *, _optimize=-1):
+        if (
+            isinstance(path, str)
+            and path.startswith(("/pkgs/", "/src/"))
+            and isinstance(data, bytes)
+            and len(data) <= 1 << 20
+            and b".errno" in data
+        ):
+            tree = ast.parse(data, path)
+            if portable_enoent(tree, code):
+                data = tree
+        return original(self, data, path, _optimize=_optimize)
+
+    SourceFileLoader.source_to_code = compile_guest

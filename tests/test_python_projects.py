@@ -316,11 +316,36 @@ def run():
         tree = app.spec["fields"][0]
         self.assertTrue(tree["implicit"])
         self.assertEqual(tree["tree"], ["config.yml", "docs/start.md"])
+        app = self.app(example="main.py config.yml", sample=[a.parent, b])
+        root, config = app.spec["fields"]
+        self.assertEqual((root["mount"], root["strip"]), ("docs", "docs/"))
+        self.assertEqual(config["sample"], "config.yml")
         app = self.app(example="main.py docs -o site", sample=[a.parent])
         self.assertEqual(app.spec["fields"][0]["mount"], "docs")
         self.assertEqual([f["kind"] for f in app.spec["fields"]], ["folder", "literal", "output"])
         app = self.app(example="main.py @files", sample=[b])
         self.assertTrue(app.spec["fields"][0]["expand"])
+
+    def test_only_explicit_typed_design_tokens_are_public(self):
+        good = (
+            '{"blue":{"type":"color","value":"#16c"},"gap":{"$type":"dimension","$value":"1.5rem"}}'
+        )
+        palette = self.file("design/tokens.json", good)
+        self.assertIn("tokens.json", public_samples([palette]))
+        with self.assertRaisesRegex(ValueError, "private"):
+            public_samples([palette.parent])
+        for data in [
+            b'{"token":"x"}',
+            b'{"type":"number","value":true}',
+            b'{"type":"number","value":1e400}',
+            b'{"type":"color","value":"#39D","value":"#789"}',
+            b'{"secrets":{"type":"color","value":"#123"}}',
+            b'{"type":"color","value":"session"}',
+            b"\xff",
+        ]:
+            palette.write_bytes(data)
+            with self.subTest(data=data), self.assertRaisesRegex(ValueError, "private"):
+                public_samples([palette])
 
     def test_private_tree_and_links(self):
         private = self.file("input/.env", "key")

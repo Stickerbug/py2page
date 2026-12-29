@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from py2page.analyze import analyze, make_fields
+from py2page.analyze import analyze, infer_kind, make_fields
 from py2page.build import prepare, render_apps
 from py2page.cli import parser, plan
 from py2page.tasks import organize
@@ -22,6 +22,14 @@ def binding(source, *args):
 
 
 class Tasks(unittest.TestCase):
+    def test_query_members_and_real_files(self):
+        for selector in ("_.grove[1].fruit", "$.items", "a[0].value + a[1].value", "get().caption"):
+            self.assertEqual(infer_kind("arg", selector, {}, {}), "text")
+        self.assertEqual(infer_kind("func", "json.loads", {}, {}), "text")
+        self.assertEqual(infer_kind("func", "json.loads", {}, {"json.loads": ""}), "file")
+        self.assertEqual(infer_kind("file", "set[2].json", {"file_role": "file"}, {}), "file")
+        self.assertEqual(infer_kind("arg", "records.json", {}, {}), "file")
+
     def test_flags_module_and_implicit_file_switch(self):
         text = b"""
 from absl import flags as f
@@ -51,6 +59,30 @@ unrelated.DEFINE_string('other','','Do not use')
         self.assertEqual(fields[1]["choices"], ["false", "true"])
         self.assertTrue(fields[1]["join"])
         self.assertFalse(analyze(b"flags.DEFINE_integer('foo',0,'x')", local=False).args)
+
+    def test_click_file_defaults_and_getopt_positional_sources(self):
+        info = analyze(
+            b"""
+import click,sys
+@click.command()
+@click.argument("source",type=click.File("r"))
+@click.argument("target",type=click.File("w"),default=sys.stdout)
+def main(source,target): pass
+""",
+            local=True,
+        )
+        self.assertFalse(info.args[-1]["required"])
+        fields = make_fields(info, ["demo.txt"], {"demo.txt": "x"}, {}, local=True)
+        self.assertEqual([f["kind"] for f in fields], ["file"])
+        sample = b"""
+import getopt,sys
+options,rest=getopt.gnu_getopt(sys.argv[1:],"q")
+src=rest[0]
+"""
+        info = analyze(sample, local=True)
+        self.assertIn("src", [a["key"] for a in info.args])
+        fields = make_fields(info, ["-q", "demo.txt"], {"demo.txt": "x"}, {}, local=True)
+        self.assertEqual([f["kind"] for f in fields], ["bool", "file"])
 
     def test_positional_dispatch_table(self):
         source = """
@@ -157,6 +189,31 @@ group.add_argument("--dark",action="store_true")
         self.assertTrue(both["--dark"]["mustChoose"])
         with self.assertRaisesRegex(ValueError, "exclusive"):
             binding(source, "--light", "--dark")
+
+    def test_parent_parsers_aliases_and_chained_handlers(self):
+        source = """
+parser = argparse.ArgumentParser()
+common = argparse.ArgumentParser(add_help=False)
+common.add_argument('file')
+group = common.add_argument_group('View')
+group.add_argument('--view', choices=['wide', 'small'])
+subs = parser.add_subparsers()
+subs.add_parser('check', aliases=['scan'], parents=[common], help='Check a file').set_defaults(fn=check)
+list_cmd = subs.add_parser('list', parents=[common], aliases=['ls'])
+list_cmd.add_argument('--limit',type=int)
+other = subs.add_parser('other')
+other.add_argument('pattern')
+"""
+        for operation in ("check", "scan", "list", "ls"):
+            fields = binding(source, operation, "input.csv", "--view", "wide")
+            self.assertEqual(fields["$command"]["value"], operation)
+            self.assertEqual(fields["file"]["kind"], "file")
+            self.assertEqual(fields["--view"]["kind"], "select")
+        self.assertEqual(
+            binding(source, "ls", "a.csv", "--limit", "8")["--limit"]["kind"], "number"
+        )
+        self.assertEqual(binding(source, "other", "duck")["pattern"]["kind"], "text")
+        self.assertEqual(analyze(source.encode(), local=True).commands["scan"], "Check a file")
 
     def test_task_specific_samples_and_overrides(self):
         with tempfile.TemporaryDirectory() as tmp:

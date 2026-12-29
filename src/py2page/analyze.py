@@ -294,6 +294,10 @@ def looks_like_file_option(flag):
     )
 
 
+def belongs_to(declaration, command):
+    return declaration.get("command") == command or command in declaration.get("alternatives", ())
+
+
 def parts_from_example(argv, declarations, samples, commands=()):
     """Bind only the arguments present. Preserve order, subcommands and literal tokens."""
     root = [a for a in declarations if not a.get("command")]
@@ -317,7 +321,7 @@ def parts_from_example(argv, declarations, samples, commands=()):
             and (pos >= len(positions) or (not pos and any(v in samples for v in argv[i:])))
         ):
             command = token
-            scoped = [a for a in declarations if a.get("command") == command]
+            scoped = [a for a in declarations if belongs_to(a, command)]
             flags.update({f: a for a in scoped for f in a["aliases"]})
             # Ignore unused positionals registered on other parsers, e.g.
             # shared argument helpers not called by the selected subcommand.
@@ -439,6 +443,11 @@ def infer_kind(key, value, dec, samples):
     if dest.lower() in {
         "key",
         "expr",
+        "func",
+        "function",
+        "callable",
+        "method",
+        "attribute",
         "expression",
         "query",
         "pattern",
@@ -458,6 +467,12 @@ def infer_kind(key, value, dec, samples):
         "string",
     } and not dec.get("file_role"):
         return "text"
+    # Selectors and predicates can end in a dotted member. Prefer a sample
+    # or explicit path declaration above, including names with brackets.
+    if re.match(r"^(?:_\.\w|\$\.|\.[\[{])", value) or re.search(
+        r"\]\.\w|\s(?:[+*/%=|&<>!-]|and|or)\s|\)\.\w", value
+    ):
+        return "text"
     if not dec.get("flag") and not key.startswith("-") and FILE.fullmatch(value):
         return "file"
     return "text"
@@ -476,7 +491,7 @@ def offer_options(info, parts, overrides):
         if (
             not flag
             or d["required"]
-            or (d.get("command") and d["command"] != command)
+            or (d.get("command") and not belongs_to(d, command))
             or d.get("mustChoose")
             or d.get("nargs") not in (None, 0, 1, "?")
             or any(a in used or SENSITIVE.search(a) or SECRET.search(a) for a in d["aliases"])
@@ -595,7 +610,7 @@ def make_fields(
         if info.commands and info.default_command not in info.commands:
             info.warnings.append("Choose subcommands with --example: " + ", ".join(info.commands))
         for d in info.args:
-            if d.get("command") and d["command"] != info.default_command:
+            if d.get("command") and not belongs_to(d, info.default_command):
                 continue
             if not local and d["flag"] and not d["required"]:
                 continue

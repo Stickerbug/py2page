@@ -54,12 +54,16 @@ def signature(tasks):
     return [(task["exit_code"], {f["path"]: f["sha256"] for f in task["files"]}) for task in tasks]
 
 
-def measure(folder, language, *, text_only=False):
+def measure(folder, language, *, text_only=False, web=False):
     suffix = ".zh" if language == "zh" else ""
     pages = [item for item in PAGES if item.startswith("javascript/")] if text_only else PAGES
     builtins = ("jq",) if text_only else BUILTINS
     configs = ["examples/" + key + ("" if key == PAGES[0] else suffix) + ".toml" for key in pages]
     name = ("text-tools-" if text_only else "toolbox-") + language
+    if web:
+        name = "web-tools-" + language
+        configs = []
+        builtins = ("mmdc", "tailwindcss", "biome")
     builtin_flags = [item for tool in builtins for item in ("--tool", tool)]
     shared = ["--language", language]
     standalone = []
@@ -75,7 +79,7 @@ def measure(folder, language, *, text_only=False):
         standalone.append(
             build(folder / name / (tool + ".html"), ["build", "--tool", tool, *shared])
         )
-    startup = [] if text_only else ["--fast-start"]
+    startup = [] if text_only or web else ["--fast-start"]
     page = build(
         folder / (name + ".html"),
         ["bundle", *configs, *builtin_flags, *shared, *startup],
@@ -98,9 +102,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--language", choices=("en", "zh"), action="append")
     parser.add_argument("--out", type=Path, default=ROOT / "build/toolboxes")
-    parser.add_argument(
+    preset = parser.add_mutually_exclusive_group()
+    preset.add_argument("--web", action="store_true", help="Build Mermaid, Tailwind CSS and Biome")
+    preset.add_argument(
         "--text-only", action="store_true", help="Build YAML/JSON, Markdown and jq without Python"
     )
     args = parser.parse_args()
     for lang in args.language or ("en", "zh"):
-        measure(args.out.resolve(), lang, text_only=args.text_only)
+        measure(args.out.resolve(), lang, text_only=args.text_only, web=args.web)

@@ -2,6 +2,7 @@
 // No CLI code is imported until the virtual working directory has been filled.
 import { begin, drain } from "./node-clock.mjs";
 import fs from "./core/fs.js";
+import { createFork, setupChild } from "./core/node-fork.mjs";
 import { installGlob } from "./core/node-glob.mjs";
 import path from "./core/path.js";
 import crossPath from "./core/browser-path.cjs";
@@ -11,22 +12,40 @@ import stream, { Readable, Writable } from "./core/stream.js";
 import util, { format } from "./core/util.js";
 import url from "./core/url.js";
 import os from "./core/os.js";
-import resources from "command:resources";
 import select, { registered } from "command:bins";
 
 const limit = 16 << 20;
 const root = "/work";
+const installation = __PUBLIC_PROGRAM__
+  ? "/node_modules/" + __PUBLIC_PROGRAM__
+  : "/app";
+function canonical(file) {
+  return __PUBLIC_PROGRAM__ && file.startsWith(installation + "/")
+    ? "/app" + file.slice(installation.length)
+    : file;
+}
 // Nominal Node API level for version gates. This worker implements a
 // finite subset of the API, independent of the builder's installed Node.
 const nodeVersion = "22.18.0";
 
 function bufferEncodings() {
-  const enc = (name) => typeof name === "string" && name.toLowerCase() === "base64url";
+  const enc = (name) =>
+    typeof name === "string" && name.toLowerCase() === "base64url";
+  // Node accepts a Uint8Array as a Buffer.copy destination. Keep the view's
+  // exact offset and length, including for Emscripten heap subarrays.
+  const copy = Buffer.prototype.copy;
+  Buffer.prototype.copy = function (target, ...args) {
+    if (target instanceof Uint8Array && !Buffer.isBuffer(target))
+      target = Buffer.from(target.buffer, target.byteOffset, target.byteLength);
+    return copy.call(this, target, ...args);
+  };
   const { isEncoding, from, byteLength } = Buffer;
   if (isEncoding("base64url")) return;
   Buffer.isEncoding = (name) => enc(name) || isEncoding(name);
-  Buffer.from = (data, type, len) => from(data, enc(type) ? "base64" : type, len);
-  Buffer.byteLength = (data, type) => byteLength(data, enc(type) ? "base64" : type);
+  Buffer.from = (data, type, len) =>
+    from(data, enc(type) ? "base64" : type, len);
+  Buffer.byteLength = (data, type) =>
+    byteLength(data, enc(type) ? "base64" : type);
   const string = Buffer.prototype.toString;
   Buffer.prototype.toString = function (type, ...args) {
     if (!enc(type)) return string.call(this, type, ...args);
@@ -50,26 +69,65 @@ for (const [name, file, load] of registered) {
   const value = { file, load };
   pluginIndex.set(name, value);
   pluginIndex.set(file, value);
+  // Some libraries resolve package.json then append the exported subpath.
+  // Only expose absolute aliases of entries already in the static registry.
+  if (
+    file.startsWith("/app/node_modules/") &&
+    /^[\w@.-]+(?:\/[\w.-]+)*$/.test(name)
+  )
+    pluginIndex.set("/app/node_modules/" + name, value);
 }
 
 function createLocalRequire(base) {
   const dir = path.dirname(
-    String(base).startsWith("file:") ? new URL(base).pathname : String(base),
+    String(base).startsWith("file:")
+      ? url.fileURLToPath(String(base))
+      : String(base),
   );
   const resolve = (name) => {
     if (load.builtin(name) !== undefined) return name;
     if (pluginIndex.has(name)) return pluginIndex.get(name).file;
+    if (
+      __COMMAND_MANIFEST__?.name &&
+      name === __COMMAND_MANIFEST__.name + "/package.json"
+    )
+      return "/app/package.json";
     if (name.startsWith(".") || name.startsWith("/")) {
-      const file = path.resolve(dir, name);
+      const file = canonical(path.resolve(dir, name));
+      if (__HAS_CHILDREN__ && __CHILDREN__.includes(file)) return file;
+      if (file.startsWith("/app/")) {
+        for (const suffix of ["", ".js", ".cjs", "/index.js"]) {
+          const linked = pluginIndex.get(file + suffix);
+          if (linked) return linked.file;
+        }
+        if (fs.existsSync(file + ".json")) return file + ".json";
+      }
+      if (
+        file.startsWith("/app/") &&
+        file.endsWith(".wasm") &&
+        fs.existsSync(file)
+      )
+        return file;
       if (file.startsWith(root + "/")) {
-        for (const suffix of ["", ".json", ".js", ".cjs", "/index.js", "/index.json"]) {
+        for (const suffix of [
+          "",
+          ".json",
+          ".js",
+          ".cjs",
+          "/index.js",
+          "/index.json",
+        ]) {
           const input = file + suffix;
           if (!fs.existsSync(input) || !fs.statSync(input).isFile()) continue;
           if (input.endsWith(".json")) return input;
           if (!__WORKSPACE_CJS__)
-            throw Error("Executable inputs require --js-codegen and trusted files");
+            throw Error(
+              "Executable inputs require --js-codegen and trusted files",
+            );
           if (Object.hasOwn(extensions, path.extname(input))) return input;
-          throw Error("Use a CommonJS .js or .cjs input or a registered extension");
+          throw Error(
+            "Use a CommonJS .js or .cjs input or a registered extension",
+          );
         }
       }
     }
@@ -107,35 +165,22 @@ function createLocalRequire(base) {
     if (pluginIndex.has(name)) return pluginIndex.get(name).load();
     if (__WORKSPACE_CJS__ && libraries.has(name)) return libraries.get(name);
     const filename = resolve(name);
-    if (__WORKSPACE_CJS__ && !filename.endsWith(".json") && !Object.hasOwn(moduleCache, filename)) {
-      if (Object.keys(moduleCache).length >= 256) throw Error("Too many dynamic modules");
-      if (!filename.startsWith(root + "/") || fs.statSync(filename).size > 2 << 20)
+    if (pluginIndex.has(filename)) return pluginIndex.get(filename).load();
+    if (
+      __WORKSPACE_CJS__ &&
+      !filename.endsWith(".json") &&
+      !Object.hasOwn(moduleCache, filename)
+    ) {
+      if (Object.keys(moduleCache).length >= 256)
+        throw Error("Too many dynamic modules");
+      if (
+        !filename.startsWith(root + "/") ||
+        fs.statSync(filename).size > 2 << 20
+      )
         throw Error("Use a CommonJS input in the workspace up to 2 MiB");
-      const mod = {
-        id: filename,
-        filename,
-        exports: {},
-        loaded: false,
-        path: path.dirname(filename),
-        paths: self.modulePaths(path.dirname(filename)),
-      };
+      const mod = new self.WorkspaceModule(filename);
       moduleCache[filename] = mod;
       try {
-        mod.require = createLocalRequire(filename);
-        mod._compile = (content, source) => {
-          if (source !== filename || typeof content !== "string" || content.length > 4 << 20)
-            throw Error("Invalid CommonJS compiler output");
-          const code = content.replace(/^\uFEFF/, "").replace(/^#![^\n]*/, "");
-          const execute = new Function(
-            "exports",
-            "require",
-            "module",
-            "__filename",
-            "__dirname",
-            code,
-          );
-          return execute.call(mod.exports, mod.exports, mod.require, mod, filename, mod.path);
-        };
         extensions[path.extname(filename)](mod, filename);
         mod.loaded = true;
       } catch (error) {
@@ -144,8 +189,15 @@ function createLocalRequire(base) {
       }
     }
     if (!Object.hasOwn(moduleCache, filename)) {
-      const value = JSON.parse(fs.readFileSync(filename, "utf8").replace(/^\uFEFF/, ""));
-      moduleCache[filename] = { id: filename, filename, exports: value, loaded: true };
+      const value = JSON.parse(
+        fs.readFileSync(filename, "utf8").replace(/^\uFEFF/, ""),
+      );
+      moduleCache[filename] = {
+        id: filename,
+        filename,
+        exports: value,
+        loaded: true,
+      };
     }
     return moduleCache[filename].exports;
   };
@@ -162,7 +214,9 @@ function createLocalRequire(base) {
   };
   load.resolve = resolve;
   load.modules = Object.freeze(
-    Object.fromEntries(Object.keys(core).map((id) => [id, "/* browser module */"])),
+    Object.fromEntries(
+      Object.keys(core).map((id) => [id, "/* browser module */"]),
+    ),
   );
   return load;
 }
@@ -182,7 +236,11 @@ function fileOperations() {
     handle.read = async (buffer, offset, length, position) => {
       if (!ArrayBuffer.isView(buffer) || Buffer.isBuffer(buffer))
         return read(buffer, offset, length, position);
-      const target = Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+      const target = Buffer.from(
+        buffer.buffer,
+        buffer.byteOffset,
+        buffer.byteLength,
+      );
       const result = await read(
         target,
         offset ?? 0,
@@ -205,7 +263,9 @@ function fileOperations() {
     }
     if (!stat.isDirectory()) return fs.unlinkSync(name);
     if (!recursive)
-      throw Object.assign(Error("Expected a file: " + name), { code: "ERR_FS_EISDIR" });
+      throw Object.assign(Error("Expected a file: " + name), {
+        code: "ERR_FS_EISDIR",
+      });
     for (const entry of fs.readdirSync(name)) {
       remove(path.join(name, entry), { force, recursive }, depth + 1);
     }
@@ -255,11 +315,16 @@ function workspace(inputs) {
         if (stat.isDirectory()) {
           walk(name + "/", depth + 1);
         } else if (stat.isFile()) {
-          if (stat.size > 32 << 20) throw Error("Workspace file exceeds 32 MiB");
+          if (stat.size > 32 << 20)
+            throw Error("Workspace file exceeds 32 MiB");
           const data = fs.readFileSync(target);
           const previous = before.get(name);
           before.delete(name);
-          if (previous && previous.length === data.length && data.equals(Buffer.from(previous)))
+          if (
+            previous &&
+            previous.length === data.length &&
+            data.equals(Buffer.from(previous))
+          )
             continue;
           if ((size += data.length) > limit || files.length >= 1024)
             throw Error("Results exceed 16 MiB or 1,024 files");
@@ -272,7 +337,7 @@ function workspace(inputs) {
   };
 }
 
-function sink(fd) {
+function sink(fd, combined) {
   const chunks = [];
   let length = 0;
   const stream = new Writable({
@@ -280,8 +345,15 @@ function sink(fd) {
     // waiting for drain must get a turn even for a short final write.
     highWaterMark: 1,
     write(chunk, encoding, done) {
-      if ((length += chunk.length) > limit) throw Error("Console output exceeds 16 MiB");
-      chunks.push(Buffer.from(chunk));
+      if ((length += chunk.length) > limit)
+        throw Error("Console output exceeds 16 MiB");
+      const copy = Buffer.from(chunk);
+      chunks.push(copy);
+      if (combined) {
+        if ((combined.size += copy.length) > limit)
+          throw Error("Console output exceeds 16 MiB");
+        combined.chunks.push(copy);
+      }
       done();
     },
   });
@@ -291,7 +363,69 @@ function sink(fd) {
   return stream;
 }
 
-function streams(text) {
+// Node supports both a singleton console and stream-specific instances
+// used by test runners, reporters and build systems.
+function consoleText(args) {
+  if (args.length === 1 && args[0] instanceof Error)
+    return args[0].stack || String(args[0]);
+  // jspm's older util.format inspects every value when the first is not
+  // a string. Node prints subsequent strings without adding quote marks.
+  if (args.length > 1 && typeof args[0] !== "string")
+    return args.map((v) => (typeof v === "string" ? v : format(v))).join(" ");
+  return format(...args);
+}
+
+class Console {
+  constructor(stdout, stderr) {
+    if (stdout?.stdout) ({ stdout, stderr } = stdout);
+    this._stdout = stdout;
+    this._stderr = stderr ?? stdout;
+    if (!this._stdout?.write || !this._stderr?.write)
+      throw TypeError("Expected writable streams");
+    for (const key of [
+      "debug",
+      "dir",
+      "error",
+      "info",
+      "log",
+      "warn",
+      "trace",
+      "assert",
+    ]) {
+      if (typeof this[key] === "function") this[key] = this[key].bind(this);
+    }
+  }
+  log(...args) {
+    this._stdout.write(consoleText(args) + "\n");
+  }
+  info(...args) {
+    this._stdout.write(consoleText(args) + "\n");
+  }
+  debug(...args) {
+    this._stdout.write(consoleText(args) + "\n");
+  }
+  dir(value, options) {
+    this._stdout.write(util.inspect(value, options) + "\n");
+  }
+  warn(...args) {
+    this._stderr.write(consoleText(args) + "\n");
+  }
+  error(...args) {
+    this._stderr.write(consoleText(args) + "\n");
+  }
+  trace(...args) {
+    this._stderr.write(new Error(format(...args)).stack + "\n");
+  }
+  assert(test, ...args) {
+    if (!test)
+      this.error(
+        "Assertion failed%s",
+        args.length ? ": " + format(...args) : "",
+      );
+  }
+}
+
+function streams(text, merge) {
   const bytes = Buffer.from(text);
   const stdin = new Readable({
     read() {
@@ -301,11 +435,14 @@ function streams(text) {
   });
   stdin.isTTY = false;
   stdin.fd = 0;
-  const stdout = sink(1);
-  const stderr = sink(2);
+  const combined = merge ? { chunks: [], size: 0 } : undefined;
+  const stdout = sink(1, combined);
+  const stderr = sink(2, combined);
+  if (combined) stdout.bytes = () => Buffer.concat(combined.chunks);
   fs.writeFileSync("/dev/stdin", bytes);
   const readFile = fs.readFileSync;
-  fs.readFileSync = (file, options) => readFile(file === 0 ? "/dev/stdin" : file, options);
+  fs.readFileSync = (file, options) =>
+    readFile(file === 0 ? "/dev/stdin" : file, options);
   const writeFile = fs.writeFileSync;
   fs.writeFileSync = (file, data, options) => {
     if (file !== 1 && file !== 2) return writeFile(file, data, options);
@@ -340,7 +477,8 @@ function streams(text) {
   fs.write = (fd, data, ...args) => {
     if (fd !== 1 && fd !== 2) return write(fd, data, ...args);
     const done = args.pop();
-    if (typeof done !== "function") throw TypeError("Expected a write callback");
+    if (typeof done !== "function")
+      throw TypeError("Expected a write callback");
     let count;
     try {
       count = fs.writeSync(fd, data, ...args);
@@ -353,19 +491,62 @@ function streams(text) {
   const line =
     (out) =>
     (...args) =>
-      out.write(format(...args) + "\n");
+      out.write(consoleText(args) + "\n");
   const log = line(stdout),
     warn = line(stderr);
-  Object.assign(console, { log, info: log, debug: log, warn, error: warn, dir: log });
+  Object.assign(console, {
+    _stdout: stdout,
+    _stderr: stderr,
+    Console,
+    log,
+    info: log,
+    debug: log,
+    warn,
+    error: warn,
+    dir: log,
+  });
   return { stdin, stdout, stderr };
 }
 
-export async function run(argv, input, inputs, publicEnv = {}, payload) {
+export async function runChild(job) {
+  if (!__HAS_CHILDREN__ || !__CHILDREN__.includes(job.argv[0]))
+    throw Error("Unknown child command");
+  try {
+    const result = await run(
+      job.argv,
+      job.input || "",
+      job.files,
+      job.env,
+      job.payload,
+      null,
+      job,
+    );
+    job.port.postMessage({ result });
+  } catch (error) {
+    job.port.postMessage({
+      error: String(error.stack || error).slice(0, 4000),
+    });
+  }
+}
+
+export async function run(
+  argv,
+  input,
+  inputs,
+  publicEnv = {},
+  payload,
+  moduleBlob,
+  child,
+  mergeStderr = false,
+) {
   const [program, loadCommand] = select(argv[0]);
   const started = performance.now();
   const proc = new EventEmitter();
   self.process = proc;
   self.global = self;
+  // Module workers expose importScripts but throw when called. Some Node
+  // libraries use its presence to switch from local files to browser HTTP.
+  self.importScripts = undefined;
   self.Buffer = Buffer;
   bufferEncodings();
   fileOperations();
@@ -373,6 +554,39 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   // Nominal POSIX signal numbers for libraries registering cleanup listeners.
   // The worker cannot send or receive operating-system signals.
   os.constants ??= {};
+  // Match the POSIX errno codes used by the virtual filesystem.
+  os.constants.errno ??= Object.freeze({
+    EPERM: 1,
+    ENOENT: 2,
+    ESRCH: 3,
+    EINTR: 4,
+    EIO: 5,
+    ENXIO: 6,
+    E2BIG: 7,
+    ENOEXEC: 8,
+    EBADF: 9,
+    EAGAIN: 11,
+    ENOMEM: 12,
+    EACCES: 13,
+    EFAULT: 14,
+    EBUSY: 16,
+    EEXIST: 17,
+    EXDEV: 18,
+    ENODEV: 19,
+    ENOTDIR: 20,
+    EISDIR: 21,
+    EINVAL: 22,
+    ENFILE: 23,
+    EMFILE: 24,
+    ENOSPC: 28,
+    ESPIPE: 29,
+    EROFS: 30,
+    EPIPE: 32,
+    ENAMETOOLONG: 36,
+    ENOSYS: 38,
+    ENOTEMPTY: 39,
+    ELOOP: 40,
+  });
   os.constants.signals ??= Object.fromEntries(
     (
       "HUP INT QUIT ILL TRAP ABRT BUS FPE KILL USR1 SEGV USR2 PIPE ALRM TERM STKFLT " +
@@ -390,11 +604,15 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   // Console consumers use this to determine display width and strip
   // formatting on non-TTY outputs. Handle CSI formatting and OSC links.
   util.stripVTControlCharacters ??= (text) =>
-    text.replace(/(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "");
+    text.replace(
+      /(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g,
+      "",
+    );
   // Default streams are non-TTY. Preserve ANSI styling when a CLI
   // explicitly asks to format even for a redirected stream.
   util.formatWithOptions ??= (options, ...args) => {
-    if (args.length === 1 && typeof args[0] !== "string") return util.inspect(args[0], options);
+    if (args.length === 1 && typeof args[0] !== "string")
+      return util.inspect(args[0], options);
     return format(...args);
   };
   util.styleText ??= (styles, text, options) => {
@@ -409,9 +627,15 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   util.parseArgs ??= (await import("./core/parseargs/index.js")).parseArgs;
   self.createLocalRequire = createLocalRequire;
   self.commandModuleMeta = (meta) => {
+    if (__PUBLIC_PROGRAM__ && !meta.filename.includes("/node_modules/")) {
+      meta.filename = installation + meta.filename.slice(4);
+      meta.dirname = path.dirname(meta.filename);
+      meta.url = url.pathToFileURL(meta.filename).href;
+    }
     meta.resolve = (request, parent = meta.url) => {
       const name = String(request);
-      if (/^(?:\.\.?\/|\/|file:|node:)/.test(name)) return new URL(name, parent).href;
+      if (/^(?:\.\.?\/|\/|file:|node:)/.test(name))
+        return new URL(name, parent).href;
       const from = createLocalRequire(parent);
       if (from.builtin(name) !== undefined) return "node:" + name;
       try {
@@ -426,25 +650,53 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   self.modulePaths = (directory) => {
     const paths = [];
     for (let d = path.resolve(directory); d !== "/"; d = path.dirname(d))
-      if (path.basename(d) !== "node_modules") paths.push(path.join(d, "node_modules"));
+      if (path.basename(d) !== "node_modules")
+        paths.push(path.join(d, "node_modules"));
     return [...paths, "/node_modules"];
   };
-  self.registerSources = (files) => {
-    for (const [name, text] of files) {
-      if (!path.resolve(name).startsWith("/app/")) throw Error("Invalid bundled source path");
-      fs.mkdirSync(path.dirname(name), { recursive: true });
-      fs.writeFileSync(name, text);
-    }
-  };
   if (__COMMAND_MANIFEST__) {
-    fs.mkdirSync("/app", { recursive: true });
-    fs.writeFileSync("/app/package.json", JSON.stringify(__COMMAND_MANIFEST__));
+    fs.mkdirSync(installation, { recursive: true });
+    fs.writeFileSync(
+      installation + "/package.json",
+      JSON.stringify(__COMMAND_MANIFEST__),
+    );
+    if (__PUBLIC_PROGRAM__) fs.symlinkSync(installation, "/app");
   }
-  for (const [name, start, length] of resources) {
-    if (!path.resolve(name).startsWith("/app/") || !payload || start + length > payload.length)
-      throw Error("Invalid runtime resource");
-    fs.mkdirSync(path.dirname(name), { recursive: true });
-    fs.writeFileSync(name, Buffer.from(payload.buffer, payload.byteOffset + start, length));
+  if (payload) {
+    // The index and file bytes share one compressed asset. No source text
+    // in this payload is interpreted as part of the JavaScript bundle.
+    const size = new DataView(
+      payload.buffer,
+      payload.byteOffset,
+      payload.byteLength,
+    ).getUint32(0, true);
+    if (size + 4 > payload.length) throw Error("Invalid runtime index");
+    const resources = JSON.parse(
+      new TextDecoder().decode(payload.subarray(4, 4 + size)),
+    );
+    const data = payload.subarray(4 + size);
+    const created = new Set();
+    for (const [name, start, length] of resources) {
+      if (
+        !path.resolve(name).startsWith("/app/") ||
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(length) ||
+        start < 0 ||
+        length < 0 ||
+        start + length > data.length
+      )
+        throw Error("Invalid runtime resource");
+      const installed = installation + name.slice(4);
+      const parent = path.dirname(installed);
+      if (!created.has(parent)) {
+        fs.mkdirSync(parent, { recursive: true });
+        created.add(parent);
+      }
+      fs.writeFileSync(
+        installed,
+        Buffer.from(data.buffer, data.byteOffset + start, length),
+      );
+    }
   }
   let directory = root;
   const stop = new Error("process.exit");
@@ -457,7 +709,8 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
     fail = reject;
   });
   const hrtime = (origin = [0, 0]) => {
-    const elapsed = (performance.now() - started) * 1e6 - origin[0] * 1e9 - origin[1];
+    const elapsed =
+      (performance.now() - started) * 1e6 - origin[0] * 1e9 - origin[1];
     return [Math.floor(elapsed / 1e9), Math.floor(elapsed % 1e9)];
   };
   hrtime.bigint = () => BigInt(Math.floor((performance.now() - started) * 1e6));
@@ -474,18 +727,28 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   Object.assign(proc, {
     platform: "linux",
     arch: "wasm32",
-    pid: 1,
-    ppid: 0,
+    pid: child?.pid ?? 1,
+    ppid: child ? 1 : 0,
     version: "v" + nodeVersion,
     versions: { node: nodeVersion },
-    features: Object.freeze({ require_module: false, inspector: false, tls: false }),
+    features: Object.freeze({
+      require_module: false,
+      inspector: false,
+      tls: false,
+    }),
     release: { name: "node" },
     title: argv[0],
     argv: ["/usr/bin/node", program, ...argv.slice(1)],
     argv0: "node",
     execPath: "/usr/bin/node",
-    execArgv: [],
-    env: { NO_COLOR: "1", HOME: "/home", TMPDIR: "/tmp", TERM: "dumb", ...publicEnv },
+    execArgv: child?.execArgv ?? [],
+    env: {
+      NO_COLOR: "1",
+      HOME: "/home",
+      TMPDIR: "/tmp",
+      TERM: "dumb",
+      ...publicEnv,
+    },
     cwd: () => directory,
     chdir(name) {
       const target = path.resolve(directory, name);
@@ -526,9 +789,55 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
     throw stop;
   }
   self.registerCore = (name, load) => lazyBuiltins.set(name, load);
+  self.registerLinked = (name, file, load) => {
+    const entry = { file, load };
+    pluginIndex.set(name, entry);
+    pluginIndex.set(file, entry);
+  };
   self.require = createLocalRequire(program);
-  self.__entryModule = { filename: program, path: path.dirname(program), require: self.require };
+  self.__entryModule = {
+    filename: program,
+    path: path.dirname(program),
+    require: self.require,
+  };
   if (__WORKSPACE_CJS__) {
+    // In Node, source-map and compiler hooks wrap Module.prototype._compile.
+    // Keep the hook inside this fresh worker and the trusted-input branch.
+    self.WorkspaceModule = class Module {
+      constructor(filename) {
+        this.id = this.filename = filename;
+        this.exports = {};
+        this.loaded = false;
+        this.path = path.dirname(filename);
+        this.paths = self.modulePaths(this.path);
+        this.require = createLocalRequire(filename);
+      }
+      _compile(content, source) {
+        if (
+          source !== this.filename ||
+          typeof content !== "string" ||
+          content.length > 4 << 20
+        )
+          throw Error("Invalid CommonJS compiler output");
+        const code = content.replace(/^\uFEFF/, "").replace(/^#![^\n]*/, "");
+        const execute = new Function(
+          "exports",
+          "require",
+          "module",
+          "__filename",
+          "__dirname",
+          code,
+        );
+        return execute.call(
+          this.exports,
+          this.exports,
+          this.require,
+          this,
+          this.filename,
+          this.path,
+        );
+      }
+    };
     self.registerLibrary = (name, value) => libraries.set(name, value);
     // An opt-in transpiler can wrap the .js loader and supply its own source
     // transformation. Extension registration and module caches live for one run.
@@ -537,7 +846,11 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   }
   self.importWorkspace = async (spec) => {
     const s = String(spec);
-    const local = s.startsWith("file:///") ? decodeURIComponent(new URL(s).pathname) : s;
+    const local = canonical(
+      s.startsWith("file:///") ? decodeURIComponent(new URL(s).pathname) : s,
+    );
+    const builtin = self.require.builtin(local);
+    if (builtin !== undefined) return { ...builtin, default: builtin };
     if (pluginIndex.has(local)) {
       const value = pluginIndex.get(local).load();
       return value?.__esModule ? value : { ...value, default: value };
@@ -567,14 +880,46 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
   };
   for (const dir of ["/home", "/tmp"]) fs.mkdirSync(dir, { recursive: true });
   Object.assign(os, {
+    // One interpreter per invocation. No Node thread pool is available.
+    availableParallelism: () => 1,
     homedir: () => "/home",
+    userInfo: (options = {}) => {
+      const string = (value) =>
+        options?.encoding === "buffer" ? Buffer.from(value) : value;
+      return {
+        uid: proc.getuid(),
+        gid: proc.getgid(),
+        username: string("browser"),
+        homedir: string("/home"),
+        shell: null,
+      };
+    },
     tmpdir: () => "/tmp",
     arch: () => proc.arch,
     platform: () => proc.platform,
   });
   const finish = workspace(inputs);
-  const { stdin, stdout, stderr } = streams(input);
-  Object.assign(proc, { stdin, stdout, stderr, openStdin: () => stdin.resume() });
+  let ready;
+  if (__HAS_CHILDREN__) {
+    self.__fork = createFork(
+      moduleBlob,
+      payload,
+      __CHILDREN__,
+      canonical,
+      child?.thread ? child.port : null,
+    );
+    if (child) {
+      if (child.cwd !== root) proc.chdir(child.cwd);
+      if (!child.spawned) ready = setupChild(proc, child);
+    }
+  }
+  const { stdin, stdout, stderr } = streams(input, mergeStderr);
+  Object.assign(proc, {
+    stdin,
+    stdout,
+    stderr,
+    openStdin: () => stdin.resume(),
+  });
   self.addEventListener("error", (e) => {
     e.preventDefault();
     if (e.error !== stop) fail(e.error || Error(e.message));
@@ -597,9 +942,34 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
       await drain();
     } while (promises.size);
   }
+  const finalizers = [];
   const invoke = async () => {
     begin();
+    for (const [name, service, wasm] of __WEB_SERVICES__) {
+      const api = pluginIndex.get(name).load();
+      if (service === "expat") {
+        await api.initialize();
+        finalizers.push(api.finish);
+      } else if (service === "esbuild") {
+        const wasmModule = await WebAssembly.compile(fs.readFileSync(wasm));
+        await api.initialize({ wasmModule, worker: false });
+      } else if (service === "transform-files") {
+        // The browser build accepts strings instead of file paths. Preserve
+        // its filename semantics and let it do the complete transformation.
+        api.transformFile ??= async (filename, options) =>
+          api.transform(await fs.promises.readFile(filename, "utf8"), {
+            ...options,
+            filename,
+          });
+        api.transformFileSync ??= (filename, options) =>
+          api.transformSync(fs.readFileSync(filename, "utf8"), {
+            ...options,
+            filename,
+          });
+      }
+    }
     await loadCommand();
+    if (ready) await ready();
     await settle();
     proc.emit("beforeExit", proc.exitCode);
     await settle();
@@ -611,22 +981,42 @@ export async function run(argv, input, inputs, publicEnv = {}, payload) {
     } catch (error) {
       if (error !== stop) throw error;
     }
+    for (const finalize of finalizers) finalize();
     const result = finish();
     const diagnostics = stderr.bytes();
     const output = new Uint8Array(stdout.bytes());
-    if (!result.files.length && !output.length && diagnostics.length)
-      result.files.push({ name: "diagnostics.txt", bytes: new Uint8Array(diagnostics) });
+    if (!child && !result.files.length && !output.length && diagnostics.length)
+      result.files.push({
+        name: "diagnostics.txt",
+        bytes: new Uint8Array(diagnostics),
+      });
     return {
       ...result,
       rc: Number(proc.exitCode || 0),
       logs: diagnostics.toString("utf8", 0, 64000),
+      ...(child ? { errorOutput: new Uint8Array(diagnostics) } : {}),
       output,
     };
   }
   try {
     await Promise.race([invoke(), exited]);
   } catch (error) {
-    if (error !== stop) throw error;
+    if (error !== stop) {
+      const notes = [];
+      let cur = error;
+      for (let depth = 0; depth < 4 && cur; depth++, cur = cur.cause) {
+        notes.push(String(cur).slice(0, 800));
+        if (cur instanceof AggregateError && Array.isArray(cur.errors)) {
+          for (const cause of cur.errors.slice(0, 3))
+            notes.push(String(cause).slice(0, 500));
+        }
+      }
+      const logs = stderr.bytes();
+      if (logs.length)
+        notes.push(logs.toString("utf8", Math.max(0, logs.length - 1500)));
+      if (notes.length < 2) throw error;
+      throw new Error(notes.join("\n"));
+    }
   }
   return completed ?? snapshot();
 }

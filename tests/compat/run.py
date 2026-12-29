@@ -19,10 +19,12 @@ import challenge
 import extra
 import forward
 import fresh
+import frontier
 import heldout
 import node_cases
 import npm_challenge
 import npm_heldout
+import outlook
 import unseen
 from playwright.sync_api import sync_playwright
 
@@ -49,6 +51,10 @@ SUITES = {
     "npm_unseen": unseen.npm_unseen,
     "forward": forward.forward,
     "npm_forward": forward.npm_forward,
+    "frontier": frontier.frontier,
+    "npm_frontier": frontier.npm_frontier,
+    "outlook": outlook.outlook,
+    "npm_outlook": outlook.npm_outlook,
 }
 
 
@@ -117,7 +123,7 @@ def automatic(cfg, case, html, *, npm=False):
         "--timeout",
         str(cfg.get("timeout", 180)),
         "--exit-code",
-        str(case.codes[0]),
+        ",".join(map(str, case.codes)),
     ]
     if cfg.get("fast_start") and not npm:
         options.append("--fast-start")
@@ -170,7 +176,10 @@ def trial(
                     raise ValueError("Use --adapt only for an actual example run")
                 spec = automatic(cfg, case, html, npm=npm)
                 result["adaptation"] = spec["adaptation"]
-                if npm:
+                if spec.get("engine", {}).get("abi") != "javascript" and spec.get("engine"):
+                    result["engine"] = spec["engine"]["version"]
+                    result["replacement"] = spec["name"]
+                elif npm:
                     result["engine"] = "javascript"
                     result["npm"] = {p["name"]: p["version"] for p in spec["engine"]["packages"]}
                 else:

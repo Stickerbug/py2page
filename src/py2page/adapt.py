@@ -67,6 +67,16 @@ def declared_extra(message, package, available):
         extras = {canonicalize_name(item.strip()) for item in items.split(",")}
         if extras <= offered:
             requested.add(",".join(sorted(extras)))
+    # For example, a --feature option can be on by default while the
+    # dependency is distributed under package[feature]. Require both the
+    # exact name in the diagnostic and its verified Provides-Extra entry.
+    for option, missing in re.findall(
+        r"""Invalid value for ['"]--([\w.-]+)['"]:\s*([\w.-]+) (?:is )?not installed\b""",
+        message,
+    ):
+        name = canonicalize_name(option)
+        if name in offered and canonicalize_name(missing) == name:
+            requested.add(name)
     if requested == {"lite", "full"}:
         return "lite"
     if len(requested) == 1:
@@ -96,14 +106,83 @@ def declared_module(message, packages):
                 return f"{name}@npm:{pin}" if "alias" in item else pin
 
 
+# These projects publish browser implementations in lockstep with their
+# native packages. Only substitute an installed direct dependency, never the
+# selected program itself. Use its verified version, not text in a diagnostic.
+BROWSER_PACKAGES = {
+    "rollup": ("@rollup/wasm-node", ("native Rollup build",)),
+    "esbuild": ("esbuild-wasm", ("Unsupported platform: linux wasm32",)),
+    "@swc/core": ("@swc/wasm", ("Failed to load native binding",)),
+    "lightningcss": ("lightningcss-wasm", ("lightningcss.linux-wasm32-",)),
+}
+
+
+def browser_dependency(message, packages):
+    matches = set()
+    for module in packages:
+        name = module["name"]
+        if not module.get("direct") or module.get("alias") or name not in BROWSER_PACKAGES:
+            continue
+        target, failures = BROWSER_PACKAGES[name]
+        version = module["version"]
+        if re.fullmatch(r"\d+\.\d+\.\d+", version) and any(f in message for f in failures):
+            matches.add(f"{name}@npm:{target}@{version}")
+    if len(matches) == 1:
+        return matches.pop()
+
+
 def javascript_suggestion(error, settings):
     from .npm import overrides
 
+    if not isinstance(error, CommandError) or not settings.get("auto_deps", True):
+        return
     pin = getattr(error, "module_pin", None)
-    if not isinstance(error, CommandError) or not pin:
+    missing = getattr(error, "launcher_dependency", None)
+    if not pin and missing and settings.get("npm"):
+        from .npm import SPEC, matching, metadata
+
+        name, requirement = missing["name"], missing["range"]
+        if name in overrides(settings.get("dependencies", [])):
+            return
+        info = metadata(name, requirement)
+        version = info.get("version", "")
+        pin = f"{name}@{version}"
+        if (
+            info.get("name") != name
+            or not SPEC.fullmatch(pin)
+            or not any(matching([version], requirement))
+        ):
+            return
+        error.module_pin = pin
+        return (
+            "modules",
+            f"The published launcher exits without {pin}, declared as a development dependency",
+        )
+    peer = getattr(error, "native_peer", None)
+    if (
+        not pin
+        and peer
+        and settings.get("npm")
+        and peer["name"] not in overrides(settings.get("dependencies", []))
+        and re.search(
+            r"TypeError: (?:Cannot read propert(?:y|ies) of undefined|[^\n]{1,120} is not a (?:function|constructor))",
+            error.diagnostics,
+        )
+    ):
+        from .npm import previous_peer
+
+        if pin := previous_peer(peer):
+            error.module_pin = pin
+            return (
+                "modules",
+                f"Use {pin} within the declared peer range after an API error with the native release",
+            )
+    if not pin:
         return
     if overrides([pin]).keys() & overrides(settings.get("dependencies", [])).keys():
         return
+    if getattr(error, "wasm_adapter", False):
+        return "modules", f"Use a matching WebAssembly distribution for {pin.split('@npm:')[0]}"
     return "modules", f"The command loads the declared dependency {pin} by name"
 
 
@@ -117,14 +196,19 @@ def additional_dependency(error, settings):
         and "setuptools" not in names
     ):
         return "setuptools==80.9.0"
-    extra = getattr(error, "extra", None)
-    if not extra or not settings.get("package"):
+    if not settings.get("package"):
         return
     package = Requirement(settings["package"])
     name = canonicalize_name(package.name)
     if package.extras or name in names or package.url or package.marker:
         return
-    return f"{name}[{extra}]{package.specifier}"
+    provider = getattr(error, "provider", None)
+    if provider:
+        if canonicalize_name(Requirement(provider).name) not in names:
+            return provider
+        return
+    if extra := getattr(error, "extra", None):
+        return f"{name}[{extra}]{package.specifier}"
 
 
 def previous_python(error):
@@ -157,37 +241,159 @@ def previous_python(error):
         return version
 
 
+def requested_helper(message):
+    if "Bad git executable" in message and "GIT_PYTHON_GIT_EXECUTABLE" in message:
+        return "git"
+    names = {
+        helper
+        for helper in ("jq", "git", "ruff")
+        if f"Command not packaged for this browser: '{helper}'" in message
+    }
+    if len(names) == 1:
+        return names.pop()
+
+
 def suggestion(error, settings):
     """Only allow flags with known semantics. Respect explicit opt-outs in TOML and CLI."""
     if isinstance(error, Conflict):
+        if error.legacy and "task_only" not in settings:
+            return (
+                "task_only",
+                "Check if the Python 2 distribution contains only convertible scripts",
+            )
         if error.indirect and "task_only" not in settings:
             return "task_only", "An indirect dependency has no browser build"
         return
     if not isinstance(error, CommandError):
         return
-    message = str(error)
+    message = error.diagnostics
     if "python" not in settings and (version := previous_python(error)):
         return "python", f"The program uses a standard library API available in Python {version}"
+    if (
+        settings.get("auto_deps", True)
+        and "onnx_runtime" not in settings
+        and "onnxruntime" in getattr(error, "omitted", [])
+        and "No module named 'onnxruntime'" in message
+    ):
+        return "onnx_runtime", "Use ONNX Runtime Web for a missing ONNX CPU inference backend"
     if dependency := additional_dependency(error, settings):
         return "dependencies", f"The command needs {dependency} at runtime"
+    # PEP 517 frontends can hide the failure of the in-process project
+    # under a second, isolated fallback. Only retry the packaged Python
+    # hooks. Browser workers do not create a venv or download build tools.
+    if (
+        "helpers" not in settings
+        and "project_wheel_metadata" in message
+        and "build/env.py" in message
+        and "No module named 'venv'" in message
+    ):
+        return "helpers", "Try the packaged build backend in a child worker"
     if "task_only" not in settings and re.search(
-        r"No module named ['\"](?:grp|pwd|venv|_posixshmem)['\"]"
+        r"No module named ['\"](?:grp|pwd|venv|_posixshmem|curses)['\"]"
         r"|cannot import name ['\"]openpty['\"] from ['\"]os['\"]"
         r"|invalid mode: ['\"](?:rU|Ur|U)['\"]"
+        r"|FileNotFoundError: \[Errno 44\] No such file or directory"
         r"|rich/live\.py[\s\S]*can't start new thread",
         message,
     ):
         return "task_only", "The command imports an unavailable OS API or uses a legacy mode"
     if settings.get("helpers") is not False:
         if (
-            "jq" not in settings.get("helper_tools", ())
-            and "Command not packaged for this browser: 'jq'" in message
+            "Failed to find runtime dependency" in message
+            and "in PATH" in message
+            and "helpers" not in settings
         ):
-            return "helper_tools", "The command requested a jq executable"
+            return "helpers", "The command checks PATH for packaged helpers"
+        helper = requested_helper(message)
+        if helper and helper not in settings.get("helper_tools", ()):
+            return "helper_tools", f"The command requested a {helper} executable"
         if "helpers" not in settings and "emscripten does not support processes" in message:
             return "helpers", "The command called subprocess"
-    if "serial_threads" not in settings and "can't start new thread" in message:
-        return "serial_threads", "The command tried to start a thread"
+    if "serial_threads" not in settings:
+        if "can't start new thread" in message:
+            return "serial_threads", "The command tried to start a thread"
+        if (
+            "No module named '_multiprocessing'" in message
+            and "multiprocessing/pool.py" in message
+            and ("ThreadPool(" in message or "multiprocessing/dummy/" in message)
+        ):
+            return "serial_threads", "The thread pool needs an unavailable system semaphore"
+
+
+def portable_command(error, config):
+    """Try a matching release of the publisher's browser engine for a native CLI.
+
+    The input must be an explicitly named command. Only switch when there
+    are no untranslatable settings. Never take the target from program output.
+    """
+    from .engines import ENGINES
+    from .npm import ArchiveLimit, parse_spec
+    from .packages import SourceLimit
+
+    if not config.get("example") or not config.get("auto_deps", True):
+        return
+    if set(config) - {
+        "package",
+        "npm",
+        "example",
+        "fast_start",
+        "auto_deps",
+        "mode",
+        "language",
+        "sample",
+        "stdin",
+        "stdout",
+        "title",
+        "description",
+        "action",
+        "timeout",
+    }:
+        return
+    if config.get("package") and isinstance(error, (Conflict, SourceLimit)):
+        req = Requirement(config["package"])
+        tool = canonicalize_name(req.name)
+        if (
+            tool != "ruff"
+            or req.marker
+            or req.url
+            or req.extras
+            or not req.specifier.contains(ENGINES[tool].version)
+        ):
+            return
+        if isinstance(error, Conflict) and error.causes != {tool, ""}:
+            return
+        if isinstance(error, SourceLimit) and (error.package, error.version) != (
+            tool,
+            ENGINES[tool].version,
+        ):
+            return
+    elif config.get("npm") and isinstance(error, (CommandError, ArchiveLimit)):
+        name, pin = parse_spec(config["npm"])
+        pkg, version = getattr(error, "browser_root", None) or (None, None)
+        if (
+            name != pkg
+            or not version
+            or not re.fullmatch(r"\d+\.\d+\.\d+", version)
+            or pin not in ("latest", version)
+        ):
+            return
+        if (
+            name == "rollup"
+            and isinstance(error, CommandError)
+            and "native Rollup build" in error.diagnostics
+        ):
+            return "npm", "@rollup/wasm-node@" + version
+        tool = {
+            "esbuild": "esbuild",
+            "@biomejs/biome": "biome",
+            "@tailwindcss/cli": "tailwindcss",
+            "@mermaid-js/mermaid-cli": "mmdc",
+        }.get(name)
+        if not tool or version != ENGINES[tool].version:
+            return
+    else:
+        return
+    return "tool", tool
 
 
 def adapted(args, config, attempt):
@@ -217,11 +423,14 @@ def adapted(args, config, attempt):
         options.task = "all"
     changes = []
     destination = None
-    for index in range(4):
+    # A CLI extra can require both task-only resolution and subprocess
+    # support before the guest can report which packaged helper it needs.
+    max_changes = 4
+    for index in range(max_changes + 1):
         try:
             apps, protected, spec, page = attempt(options)
         except PossibleDestination as error:
-            if index == 3 or destination is not None:
+            if index == max_changes or destination is not None:
                 raise
             destination = error.path
             options.output_arg = [*(options.output_arg or []), error.key]
@@ -232,8 +441,34 @@ def adapted(args, config, attempt):
                 )
             )
         except ValueError as error:
-            change = (javascript_suggestion if javascript else suggestion)(error, config)
-            if not change or index == 3:
+            portable = portable_command(error, config) if not changes else None
+            if portable:
+                key, value = portable
+                # Reconstruct the verified effective settings, including TOML
+                # values. Discard only options for the old interpreter.
+                config = {
+                    k: v
+                    for k, v in config.items()
+                    if k not in ("package", "npm", "fast_start", "auto_deps")
+                }
+                config[key] = value
+                for arg in ("config", "package", "npm", "fast_start", "auto_deps"):
+                    setattr(options, arg, None)
+                for field, setting in config.items():
+                    setattr(options, field, setting)
+                changes.append(
+                    {
+                        "flag": f"--{key} {value}",
+                        "reason": "Use the publisher's browser engine for this command. Check the supported options and results.",
+                    }
+                )
+                continue
+            change = (
+                None
+                if "tool" in config
+                else (javascript_suggestion if javascript else suggestion)(error, config)
+            )
+            if not change or index == max_changes:
                 if changes:
                     flags = " ".join(item["flag"] for item in changes)
                     raise ValueError(f"Verification still failed after {flags}: {error}") from error
@@ -250,8 +485,9 @@ def adapted(args, config, attempt):
                 value = previous_python(error)
                 flag = "--python " + value
             elif key == "helper_tools":
-                flag = "--helper-tool jq"
-                value = [*config.get(key, []), "jq"]
+                helper = requested_helper(error.diagnostics)
+                flag = "--helper-tool " + helper
+                value = [*config.get(key, []), helper]
             else:
                 flag = "--" + key.replace("_", "-")
                 value = True

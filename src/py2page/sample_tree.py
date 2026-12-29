@@ -1,5 +1,7 @@
 """Explicit public inputs for Python apps, kept separate from program sources."""
 
+import json
+import math
 import re
 from pathlib import Path
 
@@ -18,6 +20,54 @@ MAX_FILES = 1024
 MAX_SIZE = 32 << 20
 
 
+def _design_palette(raw):
+    """Recognize a deliberately small, typed subset of public design tokens.
+
+    Never accept arbitrary strings, duplicate fields or metadata in this exception.
+    This applies only to explicitly named files, never a directory traversal.
+    """
+
+    def unique(entries):
+        pairs = dict(entries)
+        if len(pairs) != len(entries):
+            raise ValueError("Duplicate field")
+        return pairs
+
+    def typed(node, depth=0):
+        if depth > 8 or not isinstance(node, dict) or not node:
+            return False
+        for prefix in ("$", ""):
+            if set(node) == {prefix + "type", prefix + "value"}:
+                kind, value = node[prefix + "type"], node[prefix + "value"]
+                if kind == "color" and isinstance(value, str):
+                    return bool(
+                        re.fullmatch(
+                            r"#(?:[\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})", value, re.ASCII
+                        )
+                    )
+                if kind == "dimension" and isinstance(value, str):
+                    return bool(
+                        re.fullmatch(r"-?\d{1,5}(?:\.\d{1,6})?(?:px|rem|em|%)", value, re.ASCII)
+                    )
+                return (
+                    kind == "number"
+                    and type(value) in (int, float)
+                    and abs(value) < 1e6
+                    and math.isfinite(value)
+                )
+        return all(
+            re.fullmatch(r"[A-Za-z0-9_-]{1,48}", key)
+            and not PRIVATE.search(key)
+            and typed(item, depth + 1)
+            for key, item in node.items()
+        )
+
+    try:
+        return typed(json.loads(raw.decode("utf8"), object_pairs_hook=unique))
+    except (ValueError, RecursionError):
+        return False
+
+
 def public_samples(paths):
     """Read only named files or directories. Never look up an argv path on the host."""
     samples = {}
@@ -30,7 +80,8 @@ def public_samples(paths):
         if visits > 4096 or name.count("/") > 11:
             raise ValueError("Sample folder has too many entries or is too deeply nested")
         safe_path(name)
-        if path.is_symlink() or PRIVATE.search(path.name):
+        palette = name == "tokens.json" and path.is_file() and not path.is_symlink()
+        if path.is_symlink() or (PRIVATE.search(path.name) and not palette):
             raise ValueError(f"Refusing linked, hidden or private sample: {path}")
         if path.is_dir():
             before = len(samples)
@@ -49,7 +100,10 @@ def public_samples(paths):
             raise ValueError(f"{path} exceeds the 16 MiB limit")
         if total > MAX_SIZE or len(samples) >= MAX_FILES:
             raise ValueError("Samples exceed 1,024 files or 32 MiB")
-        samples[name] = encode(path.read_bytes())
+        data = path.read_bytes()
+        if palette and (size > 256000 or not _design_palette(data)):
+            raise ValueError(f"Refusing linked, hidden or private sample: {path}")
+        samples[name] = encode(data)
 
     for path in paths:
         add(path, path.name)
@@ -132,10 +186,15 @@ def folder_control(parts, samples, directory, *, multiple=False):
     for f in candidates:
         f.update(kind="literal")
     prefix = ""
-    if len(roots) == 1 and extra and not referenced:
+    if len(roots) == 1 and extra:
         root = next(iter(roots)) + "/"
         if all(n.startswith(root) for n in extra):
-            prefix = root
+            if not referenced or mount:
+                prefix = root
+            elif not candidates and directory is None:
+                # Match a future folder selection to its original position
+                # beside the explicitly named file, e.g. config + src/.
+                mount, prefix = root[:-1], root
     control = dict(
         key="$files",
         kind="folder",

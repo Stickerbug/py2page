@@ -6,7 +6,11 @@
 
 ## 从实测清单开始
 
-[搜索 450 项实测任务](compatibility.zh-CN.md)，展开任意通过的项目即可下载配置和公开样本。安装构建器后也可以用 `py2page demo --list`、`py2page demo pysubs2 --language zh --open` 或 `py2page demo marked --language zh --open`。生成 JavaScript 应用需要在构建端安装 `js` 扩展和 Node.js 20+。
+[搜索 550 项实测任务](compatibility.zh-CN.md)，展开任意通过的项目即可下载配置和公开样本。安装构建器后也可以用 `py2page demo --list`、`py2page demo pysubs2 --language zh --open` 或 `py2page demo marked --language zh --open`。生成 JavaScript 应用需要在构建端安装 `js` 扩展和 Node.js 20+。
+
+[试画流程图](try/mermaid-zh.zip?raw=1) · [编译 Tailwind CSS](try/tailwind-zh.zip?raw=1) · [XML 转 JSON](try/xml-zh.zip?raw=1)
+
+[图表、样式和代码工具箱](web-tools.md#中文)展示了如何使用官方浏览器引擎。[XML 示例配置](../examples/javascript/xml/page.toml)展示了如何用已验证的 WebAssembly 解析器处理原生依赖。
 
 [下载 YAML ↔ JSON 转换器](try/convert-zh.zip?raw=1) · [查看三行配置](../examples/javascript/convert/page.toml)
 

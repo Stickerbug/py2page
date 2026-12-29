@@ -26,7 +26,8 @@ from packaging.tags import compatible_tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import Version
 
-from .entrypoints import converter, declarations, selected_source
+from . import ports
+from .entrypoints import declarations, sample_command, selected_source
 from .runtimes import DEFAULT, RUNTIMES, for_target
 from .runtimes import PYODIDE as PYODIDE
 from .syntax import parse as parse_source
@@ -127,6 +128,43 @@ def validate_archive(z: zipfile.ZipFile):
         seen.add(name)
 
 
+def coinstalled(wheels):
+    """Keep split packages together when Pyodide supplies a pure parent.
+
+    Regular packages with __init__.py do not search a second sys.path
+    location for plugins. Reuse the exact locked wheel in the same virtual
+    directory as its siblings. Let Pyodide install all native extensions.
+    """
+    pure = [w for w in wheels.values() if w.builtin and w.filename.endswith("-none-any.whl")]
+    if not pure or all(w.builtin for w in wheels.values()):
+        return set()
+
+    def modules(w):
+        with w.archive() as archive:
+            return {
+                item.filename
+                for item in archive.infolist()
+                if "/" in item.filename
+                and item.filename.endswith(".py")
+                and item.filename.partition("/")[0].isidentifier()
+            }
+
+    siblings = {path for w in wheels.values() if not w.builtin for path in modules(w)}
+    roots = {p.partition("/")[0] for p in siblings}
+    same = set()
+    for w in pure:
+        paths = modules(w)
+        if not any(p.partition("/")[0] in roots for p in paths):
+            continue
+        if paths & siblings:
+            raise ValueError(f"Conflicting Python modules in {w.name}: {min(paths & siblings)}")
+        with w.archive() as archive:
+            validate_archive(archive)
+        same.add(w.name)
+        siblings.update(paths)
+    return same
+
+
 def forwarded_module(source, module, function, *, package):
     """Follow one explicit re-export of the console callable inside its own wheel."""
     try:
@@ -171,6 +209,10 @@ class Wheel:
     data: bytes
     source_digest: str = ""
     python_only: bool = False
+    requirements: tuple[str, ...] = ()
+    conversions: tuple[str, ...] = ()
+    port: bool = False
+    platform_digest: str = ""
 
     def archive(self):
         return zipfile.ZipFile(io.BytesIO(self.data))
@@ -242,10 +284,10 @@ class Wheel:
                     if self.name.endswith("-" + canonicalize_name(modules[0])):
                         command = modules[0]
             if not command and len(points) + len(scripts) > 1:
-                if matched := converter([*points, *scripts], samples):
+                if matched := sample_command([*points, *scripts], samples, self.name):
                     if warnings is not None:
                         warnings.append(
-                            f"Selected {matched} from the sample extension. Use --bin to change it."
+                            f"Selected {matched} for the supplied sample. Use --bin to change it."
                         )
                     return self.entry(matched)
             if not command:
@@ -347,6 +389,35 @@ class OptionalSources:
     python_only: bool
 
 
+@dataclass(frozen=True)
+class LegacyScripts:
+    """An opt-in fallback for pure script-only Python 2 distributions."""
+
+    release: tuple
+
+
+def legacy_script_paths(data):
+    # Do not treat arbitrary Python 2 packages as Python 3-compatible.
+    # Permit only small plain scripts, never extension modules, startup files,
+    # packages, custom installation data or implicit dependency upgrades.
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        validate_archive(z)
+        paths = []
+        for item in z.infolist():
+            name = item.filename
+            if item.is_dir() or re.fullmatch(r"[\w.-]+\.dist-info/[^/]+", name):
+                continue
+            if (
+                not re.fullmatch(r"[\w.-]+\.data/scripts/[\w.-]+\.py", name)
+                or item.file_size > 256000
+            ):
+                return ()
+            paths.append(name)
+        if len(paths) > 8:
+            return ()
+        return tuple(sorted(paths))
+
+
 def matching_releases(req):
     name = canonicalize_name(req.name)
     meta = json.loads(fetch(f"https://pypi.org/pypi/{name}/json"))
@@ -389,7 +460,17 @@ def release_runtime(req):
     return DEFAULT, None
 
 
-def candidates(req, index, python, *, main, locked=False, source=True, optional_sources=False):
+def candidates(
+    req,
+    index,
+    python,
+    *,
+    main,
+    locked=False,
+    source=True,
+    optional_sources=False,
+    legacy_scripts=False,
+):
     """Yield compatible releases without downloading any unselected artifacts."""
     name = canonicalize_name(req.name)
     native = index.get(name)
@@ -424,12 +505,30 @@ def candidates(req, index, python, *, main, locked=False, source=True, optional_
     releases, choices = matching_releases(req)
     yielded = 0
     fallback = None
+    pair = None
+    legacy = None
     for i, (_, label) in enumerate(choices):
         files = releases[label]
+        if i == 0 and main and legacy_scripts and source and not native and len(files) == 1:
+            single = files[0]
+            if (
+                not single.get("yanked")
+                and single["filename"].endswith("-py2-none-any.whl")
+                and single.get("size", LIMIT) <= 1 << 20
+                and SpecifierSet(single.get("requires_python") or "").contains(python)
+            ):
+                legacy = LegacyScripts(
+                    (label, single["filename"], single["url"], single["digests"]["sha256"], False)
+                )
         wheel = universal({"urls": files}, python) or wasm_wheel(files, python)
         if wheel:
             yield label, wheel["filename"], wheel["url"], wheel["digests"]["sha256"], False
             yielded += 1
+        elif source and (port := ports.available(name, label, files, python)):
+            yield port
+            yielded += 1
+        elif optional_sources and not i and not native:
+            pair = ports.portable_pair(label, files, python)
         if native and main and not i:
             yield build
         # A dependency's latest source archive can exceed the offline budget.
@@ -466,14 +565,21 @@ def candidates(req, index, python, *, main, locked=False, source=True, optional_
                 # Some packages publish a platform-tagged wheel solely for a
                 # build step such as translations. Look for an importable CLI
                 # in a small source archive, never execute its backend.
-                if (main or optional_sources) and source_file.get("size", LIMIT) <= 8 << 20:
+                if (main or optional_sources) and source_file.get("size", LIMIT) <= 12 << 20:
                     fallback = OptionalSources(release, python_only=optional_sources)
-        if yielded >= 5:
+        # Permit one more generation of transitive releases when a set of
+        # plugins moved together to a newer, incompatible host API. There is
+        # also a global backtracking budget in Resolver.
+        if yielded >= (5 if main else 10):
             return
     if native and main and not choices:
         yield build
+    if pair and not yielded:
+        yield pair
     if fallback and not yielded:
         yield fallback
+    elif legacy and not yielded:
+        yield legacy
 
 
 def unavailable(req, python):
@@ -488,27 +594,70 @@ def select(req, index, python, main):
     return result
 
 
+class SourceLimit(ValueError):
+    """A verified source archive exceeds a static packaging budget."""
+
+    def __init__(self, name, version, reason):
+        super().__init__(f"Cannot use {name} source without a build step: {reason}")
+        self.package = name
+        self.version = version
+
+
 def acquire(name, item):
+    if isinstance(item, ports.PlatformPair):
+        return ports.compare_platforms(name, item)
+    if isinstance(item, tuple) and isinstance(item[0], ports.Port):
+        return item[0].load(name, item[1])
     probe = isinstance(item, OptionalSources)
     partial = probe and item.python_only
-    version, filename, url, sha, builtin = item.release if probe else item
+    version, filename, url, sha, builtin = (
+        item.release if probe or isinstance(item, LegacyScripts) else item
+    )
     if not re.fullmatch(r"[\w.+-]+\.(whl|zip|tar\.gz)", filename):
         raise ValueError("Unexpected package filename")
     data = fetch(url, sha)
     source_digest = ""
+    hints = []
+    conversions = []
+    if isinstance(item, LegacyScripts):
+        conversions = legacy_script_paths(data)
+        if not conversions:
+            return None
     if not builtin and not filename.endswith(".whl"):
-        from .sdist import repack
+        from .sdist import ArchiveLimit, repack
 
         try:
-            data = repack(data, name, version, python_only=partial, probe=probe)
+            data = repack(
+                data,
+                name,
+                version,
+                python_only=partial,
+                probe=probe,
+                hints=hints,
+                conversions=conversions,
+            )
             if data is None:
                 return None
+        except ArchiveLimit as exc:
+            raise SourceLimit(name, version, exc) from exc
         except ValueError as exc:
             raise ValueError(f"Cannot use {name} source without a build step: {exc}") from exc
         source_digest = sha
         sha = hashlib.sha256(data).hexdigest()
         filename = f"{name}-{version}-sources.zip"
-    return Wheel(name, version, filename, url, sha, builtin, data, source_digest, partial)
+    return Wheel(
+        name,
+        version,
+        filename,
+        url,
+        sha,
+        builtin,
+        data,
+        source_digest,
+        partial,
+        tuple(hints),
+        tuple(conversions),
+    )
 
 
 def resolve(

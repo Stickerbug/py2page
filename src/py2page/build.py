@@ -14,17 +14,24 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from . import BRAND, STAMP
+from . import BRAND, STAMP, libraries
 from .analyze import analyze, make_fields, safe_path, title
 from .assets import encode, gzip_asset, notice_assets, runtime_assets, sample_assets, wheel_asset
 from .entrypoints import conversion_pair, conversion_title, declarations
 from .environment import public_environment
 from .local import Project, SourceTree, is_python_project
-from .packages import release_runtime, resolve, runtime
+from .packages import coinstalled, release_runtime, resolve, runtime
 from .presentation import describe
 from .runtimes import DEFAULT, RUNTIMES, choose, for_target
 from .sample_tree import public_samples
-from .stdlib import import_providers, legacy_imports, module_imports, split_packages
+from .stdlib import (
+    import_providers,
+    legacy_imports,
+    module_imports,
+    source_requirements,
+    split_packages,
+    supplement,
+)
 from .tasks import TEMPLATE, editable_files, organize
 
 ROOT = Path(__file__).parent
@@ -37,8 +44,14 @@ KEYS = {
     "more_options",
     "helpers",
     "helper_wasm",
+    "wheels",
     "helper_tools",
     "serial_threads",
+    "serial_pool",
+    "notebook_kernel",
+    "onnx_runtime",
+    "cjk_font",
+    "merge_stderr",
     "python",
     "script",
     "directory",
@@ -133,7 +146,7 @@ FORMATS = frozenset(
 )
 
 
-def format_hints(examples):
+def format_hints(examples, samples=()):
     hints = set()
     for example in examples:
         if isinstance(example, dict):
@@ -154,6 +167,10 @@ def format_hints(examples):
                 fmt = (value or flag).lower()
                 if fmt in FORMATS:
                     hints.add(fmt)
+    # A folder operand can hide a whole collection of Markdown inputs.
+    # Only ask for an extra explicitly advertised by the selected release.
+    if "md" in hints or any(Path(path).suffix.lower() in (".md", ".markdown") for path in samples):
+        hints.add("markdown")
     return hints
 
 
@@ -186,6 +203,10 @@ def prepare(config, core=None, *, runtimes=None):
     multiple = len(examples) > 1
     samples = public_samples(config.get("sample", []))
     dependencies = list(config.get("dependencies", []))
+    if "git" in config.get("helper_tools", []):
+        from .helpers import DULWICH
+
+        dependencies.append(f"dulwich=={DULWICH}")
     sources = {}
     project = None
     inline = {}
@@ -221,14 +242,30 @@ def prepare(config, core=None, *, runtimes=None):
         name = canonicalize_name(Requirement(package).name)
         dependencies.insert(0, package)
     requires = project.requires if project else inline.get("requires-python", "")
-    if local_wheels:
+    supplied_program = bool(local_wheels)
+    if supplied_program:
         requires = local_wheels[name].metadata().get("Requires-Python", "")
+    requested = config.get("python")
+    native_wheel = False
+    if local_wheels or "wheels" in config:
+        from .distributions import local_requirements
+
+        pins, available, native_wheel = local_requirements(
+            config.get("wheels", []), local_wheels, package
+        )
+        dependencies.extend(pins)
+        allowed = SpecifierSet(requires)
+        available = {v for v in available if allowed.contains(RUNTIMES[v].python)}
+        if not available or (requested and requested not in available):
+            raise ValueError(
+                "The specified project, Python version and local wheels require different ABIs"
+            )
+        if not requested and (native_wheel or available != set(RUNTIMES)):
+            requested = next(v for v in RUNTIMES if v in available)
     lock = json.loads(core["pyodide-lock.json"]) if core is not None else None
-    target = choose(
-        name, config.get("python"), requires, existing=lock["info"]["python"] if lock else None
-    )
+    target = choose(name, requested, requires, existing=lock["info"]["python"] if lock else None)
     published = None
-    if package and not local_wheels and not config.get("python") and core is None:
+    if package and not supplied_program and not requested and core is None:
         target, published = release_runtime(Requirement(package))
     if core is None:
         # A collection selects the ABI independently for each app. Reuse a
@@ -247,14 +284,34 @@ def prepare(config, core=None, *, runtimes=None):
     # A sample-only build can verify its inferred invocation. Empty input,
     # incomplete task lists and explicit blank command entries still fail.
     sample_task = bool(samples) and not ({"examples", "example"} & config.keys())
+    merge_stderr = config.get("merge_stderr", False)
+    if not isinstance(merge_stderr, bool):
+        raise ValueError("merge_stderr must be true or false")
     serial = config.get("serial_threads", False)
-    task_only = config.get("task_only", False)
-    for value, feature in ((serial, "Serial threads"), (task_only, "Task-only mode")):
+    pool = config.get("serial_pool", False)
+    notebook = config.get("notebook_kernel", False)
+    if notebook and (config.get("task_only") is False or config.get("autorun")):
+        raise ValueError("A notebook kernel needs --task-only and manual execution")
+    onnx_runtime = config.get("onnx_runtime", False)
+    if onnx_runtime and config.get("task_only") is False:
+        raise ValueError("--onnx-runtime requires task-only mode")
+    task_only = config.get("task_only", notebook or onnx_runtime)
+    if onnx_runtime:
+        dependencies.append("numpy")
+    if notebook:
+        dependencies.append("ipython")
+    for value, feature in (
+        (serial, "Serial threads"),
+        (pool, "Serial pool"),
+        (notebook, "Notebook kernel"),
+        (onnx_runtime, "ONNX Runtime"),
+        (task_only, "Task-only mode"),
+    ):
         if not isinstance(value, bool) or (value and not (explicit or sample_task)):
             raise ValueError(f"{feature} requires an explicit example command or a sample")
     omitted = [] if task_only else None
     hints = (
-        {name: format_hints(examples) | {"cli"}}
+        {name: format_hints(examples, samples if config.get("auto_deps", True) else ()) | {"cli"}}
         if package and not Requirement(package).extras
         else {}
     )
@@ -270,6 +327,14 @@ def prepare(config, core=None, *, runtimes=None):
     if package and name not in wheels:
         raise ValueError("Package is excluded by the target environment marker")
     warnings = list(project.warnings) if project else []
+    if notebook and not (
+        "nbclient" in wheels and "pyzmq" in omitted and "jupyter-client" in wheels
+    ):
+        raise ValueError("Use --notebook-kernel only with a browser project using nbclient")
+    if native_wheel:
+        warnings.append(
+            "A local WebAssembly wheel selected the browser ABI. Verify imports and shared libraries in an offline run."
+        )
     if detected_sources:
         summary = ", ".join(detected_sources[:8]) + ("…" if len(detected_sources) > 8 else "")
         warnings.append(f"Included local imports: {summary}. Use --no-local-imports to disable.")
@@ -282,9 +347,9 @@ def prepare(config, core=None, *, runtimes=None):
         warnings.append("Embedded public settings: " + ", ".join(sorted(public_env)))
     if task_only:
         warnings.append(
-            "Task-only mode defers unavailable POSIX, virtual environment and shared memory calls until use "
-            "and accepts legacy universal newline mode. Rich progress displays use manual "
-            "refresh. Verify the selected task."
+            "Task-only mode defers unavailable POSIX, terminal, virtual environment and shared "
+            "memory calls until use, supports legacy newline and ENOENT checks, and disables "
+            "automatic Rich refresh. Verify the selected task."
         )
     if skipped_hints:
         warnings.append(
@@ -308,16 +373,6 @@ def prepare(config, core=None, *, runtimes=None):
             + ", ".join(omitted)
             + ". Test real inputs before sharing."
         )
-    for wheel in wheels.values():
-        if wheel.python_only:
-            warnings.append(
-                f"Task-only build. Using {wheel.name}=={wheel.version} Python sources "
-                "without native accelerators. Verify the output before sharing."
-            )
-        elif wheel.source_digest:
-            warnings.append(
-                f"{wheel.name}=={wheel.version} loaded from static sources. No native code or build hooks ran."
-            )
     tasks = []
     inspected = {}
     used_samples = set()
@@ -382,8 +437,29 @@ def prepare(config, core=None, *, runtimes=None):
             entry = dict(entry, publicEnv=public_env)
         if task_only:
             entry = dict(entry, taskOnly=True)
+            if "jupyter-client" in wheels and "pyzmq" in omitted:
+                entry["notebookTypes"] = True
+                if notebook:
+                    entry["notebookKernel"] = True
+                else:
+                    warnings.append(
+                        "Kernel type imports only. ZeroMQ sockets and external Jupyter kernels are unavailable."
+                    )
+            if (
+                package
+                and entry["kind"] == "script"
+                and entry["target"].removeprefix("/pkgs/") in wheels[name].conversions
+            ):
+                entry["legacyScript"] = True
+                warnings.append(
+                    "Python 2 script. Verify text encoding, arithmetic and output carefully. This browser runs converted code on Python 3."
+                )
+        if merge_stderr:
+            entry = dict(entry, mergeStderr=True)
         if serial:
             entry = dict(entry, serialThreads=True)
+        if pool:
+            entry = dict(entry, serialPool=True)
         try:
             fields = make_fields(
                 info,
@@ -438,13 +514,19 @@ def prepare(config, core=None, *, runtimes=None):
     imports = module_imports(
         [t["entry"] for t in tasks], sources, wheels.get(name) if package else None
     )
+    converting = [w.name for w in wheels.values() if w.conversions]
+    if converting:
+        imports.add("lib2to3")
+        warnings.append(
+            "Using the standard 2to3 conversion in the browser for " + ", ".join(converting) + "."
+        )
     fallback, legacy = legacy_imports(imports, wheels, target)
     if fallback:
         constraint = wheels[name].metadata().get("Requires-Python", "") if package else requires
         modules = ", ".join(legacy)
         if (
             not shared_runtime
-            and not config.get("python")
+            and not requested
             and SpecifierSet(constraint).contains(RUNTIMES[fallback].python)
         ):
             # Never carry a binary extension between interpreters.
@@ -456,9 +538,14 @@ def prepare(config, core=None, *, runtimes=None):
         warnings.append(
             f"Removed standard library modules: {modules}. Consider --python {fallback} or a backport."
         )
+    if converting and target.python[:4] not in ("3.11", "3.12"):
+        raise ValueError("The selected source packages need lib2to3. Try --python 3.12.")
     extra_stdlib = split_packages(imports, lock["packages"]) - wheels.keys()
     if extra_stdlib:
         wheels = resolve(sorted(extra_stdlib), lock, local=wheels)
+    for part in supplement(imports, target.python, sources, wheels):
+        wheels[part.name] = part
+        warnings.append(f"Included {part.name} from CPython {part.version} for this command.")
     inferred = {}
     if not isinstance(config.get("auto_deps", True), bool):
         raise ValueError("auto_deps must be true or false")
@@ -478,14 +565,22 @@ def prepare(config, core=None, *, runtimes=None):
             # An unavailable requirement could have explicit version bounds.
             # Do not reintroduce the same distribution via a different import.
             declared.update(omitted or ())
-            inferred = {k: v for k, v in providers.items() if v not in wheels and v not in declared}
-            if inferred:
+            declared.update(wheels)
+            extra = source_requirements(
+                wheels.get(name) if package and not supplied_program else None,
+                imports - known,
+                declared,
+            )
+            # A published version range takes precedence over a guessed provider.
+            declared.update(canonicalize_name(Requirement(d).name) for d in extra)
+            inferred = {k: v for k, v in providers.items() if v not in declared}
+            if inferred or extra:
                 # Preserve pins already selected for this task. Only the
-                # runtime lock may resolve an undeclared import.
+                # runtime lock or an explicitly known provider may resolve an undeclared import.
                 from .resolver import Conflict
 
                 try:
-                    augmented = resolve([], lock, local=wheels, pinned=set(inferred.values()))
+                    augmented = resolve(extra, lock, local=wheels, pinned=set(inferred.values()))
                     if conflicts := augmented.keys() & set(omitted or ()):
                         package_name = min(conflicts)
                         raise Conflict(f"{package_name} was explicitly omitted", package_name, [])
@@ -500,9 +595,14 @@ def prepare(config, core=None, *, runtimes=None):
                 else:
                     known |= inferred.keys()
                     detected = ", ".join(f"{k} → {v}" for k, v in inferred.items())
-                    warnings.append(
-                        f"Added from the Pyodide lock: {detected}. Use --no-auto-deps to disable."
-                    )
+                    if detected:
+                        warnings.append(
+                            f"Added from the Pyodide lock: {detected}. Use --no-auto-deps to disable."
+                        )
+                    if extra:
+                        warnings.append(
+                            f"Added for package imports: {', '.join(extra)}. Use --no-auto-deps to disable."
+                        )
         unknown = sorted(
             {n.split(".")[0] for _, analysis in inspected.values() for n in analysis.imports}
             - known
@@ -527,6 +627,29 @@ def prepare(config, core=None, *, runtimes=None):
                 t["title"] = " → ".join(p.upper() for p in conversion_pair(t["entry"]["command"]))
     organize(tasks, overrides, language)
     first = tasks[0]
+    for wheel in wheels.values():
+        if wheel.port:
+            warnings.append(
+                f"Using {wheel.name}=={wheel.version} built from pinned upstream sources for the selected WebAssembly ABI."
+            )
+            from .ports import LIMITS
+
+            if limit := LIMITS.get(wheel.name):
+                warnings.append(limit)
+        elif wheel.platform_digest:
+            warnings.append(
+                f"Task-only build. {wheel.name}=={wheel.version} ships identical pure Python sources on Linux and Windows. Verify the requested task on WebAssembly."
+            )
+        elif wheel.python_only:
+            warnings.append(
+                f"Task-only build. Using {wheel.name}=={wheel.version} Python sources "
+                "without native accelerators. Verify the output before sharing."
+            )
+        elif wheel.source_digest:
+            warnings.append(
+                f"{wheel.name}=={wheel.version} loaded from static sources. No native code or build hooks ran."
+            )
+    shared_packages = coinstalled(wheels)
     spec = dict(
         schema=1,
         name=name,
@@ -556,7 +679,11 @@ def prepare(config, core=None, *, runtimes=None):
                 url=w.url,
                 sha256=w.sha256,
                 builtin=w.builtin,
+                **({"coInstall": True} if w.name in shared_packages else {}),
+                **({"convert2to3": list(w.conversions)} if w.conversions else {}),
                 **({"pythonOnly": True} if w.python_only else {}),
+                **({"browserPort": True} if w.port else {}),
+                **({"comparedSha256": w.platform_digest} if w.platform_digest else {}),
                 **({"sourceSha256": w.source_digest} if w.source_digest else {}),
             )
             for w in wheels.values()
@@ -566,6 +693,23 @@ def prepare(config, core=None, *, runtimes=None):
     describe(spec, tasks, config, file_fields, language == "zh")
     if editable_files(tasks):
         spec["fileTool"] = True
+    if shared := libraries.select(
+        wheels,
+        target,
+        spec["warnings"],
+        samples=samples,
+        language=language,
+        cjk_font=config.get("cjk_font"),
+    ):
+        spec["libraries"] = shared
+    if onnx_runtime:
+        from . import onnx
+
+        spec.setdefault("libraries", []).extend(onnx.validate(wheels, target))
+        spec["onnxRuntime"] = onnx.VERSION
+        spec["warnings"].append(
+            "Using ONNX Runtime Web for numeric CPU inference only. Requires WebAssembly SIMD and JSPI. Verify model predictions."
+        )
     if detected_sources:
         spec["localImports"] = detected_sources
     if inferred:
@@ -574,11 +718,22 @@ def prepare(config, core=None, *, runtimes=None):
         spec["taskOnly"] = True
     if omitted:
         spec["omitted"] = omitted
+    if notebook:
+        spec["notebookKernel"] = True
+        spec["warnings"].append(
+            "Runs trusted notebook code using IPython in the worker. Requires JSPI. No external kernels, sockets, widgets or interactive input."
+        )
     if serial:
         spec["serialThreads"] = True
         spec["warnings"].append(
             "Thread targets and ThreadPoolExecutor jobs run synchronously, one at a time. "
             "Do not use with background services, locks or concurrent producers."
+        )
+    if pool:
+        spec["serialPool"] = True
+        spec["warnings"].append(
+            "multiprocessing.Pool jobs run in order and share Python state. "
+            "Use only for independent work. Processes and IPC are unavailable."
         )
     programs = None
     has_tools = bool(config.get("helper_tools") or config.get("helper_wasm"))
@@ -590,6 +745,19 @@ def prepare(config, core=None, *, runtimes=None):
         registry = spec["helpers"] = available_helpers(wheels, sources)
         if has_tools:
             programs = helper_programs(config, registry)
+            if "git" in config.get("helper_tools", []):
+                from .helpers import check_git_provider
+
+                check_git_provider(wheels["dulwich"])
+                spec["warnings"].append(
+                    "Git helper uses Dulwich for read-only workspace queries. No network, "
+                    "system Git settings, commits or repository writes."
+                )
+            if "ruff" in config.get("helper_tools", []):
+                spec["warnings"].append(
+                    "Ruff helper uses the official browser API for UTF-8 files and .py directories. "
+                    "Diagnostics use a concise format. Fixes require --unsafe-fixes."
+                )
             if programs:
                 spec["warnings"].append("Check redistribution rights for each local WASI helper.")
         spec["warnings"].append(
@@ -612,7 +780,7 @@ def wheel_notices(wheel):
         }
 
 
-def content_policy(connections, *, extension=False, wasm=True, js_codegen=False):
+def content_policy(connections, *, extension=False, wasm=True, js_codegen=False, document=False):
     scripts = (
         "'self' 'wasm-unsafe-eval'" if extension else "'unsafe-inline' 'wasm-unsafe-eval' blob:"
     )
@@ -623,8 +791,9 @@ def content_policy(connections, *, extension=False, wasm=True, js_codegen=False)
     if not wasm:
         scripts = scripts.replace(" 'wasm-unsafe-eval'", "")
     workers = "'self'" if extension else "blob:"
+    frames = "frame-src blob:; " if document else ""
     return (
-        f"default-src 'none'; script-src {scripts}; style-src 'unsafe-inline'; "
+        f"default-src 'none'; {frames}script-src {scripts}; style-src 'unsafe-inline'; "
         f"img-src data: blob:; media-src blob:; font-src data:; worker-src {workers}; "
         f"connect-src {connections}; form-action 'none'; base-uri 'none'; object-src 'none'"
     )
@@ -647,6 +816,9 @@ def page_parts(apps, mode):
         if len(apps) != 1:
             raise ValueError("Each WebAssembly app needs a standalone page")
         extras = ["engine.js"]
+        renderer = apps[0].spec["engine"].get("abi") == "dom"
+        if renderer:
+            extras.append("document-frame.js")
         style = read("style.css") + read("engine.css")
         if apps[0].spec.get("fileTool"):
             extras.append("file-preview.js")
@@ -661,6 +833,7 @@ def page_parts(apps, mode):
             app_template(
                 "'none'",
                 style,
+                document=renderer,
                 js_codegen=apps[0].spec["engine"].get("abi") == "javascript"
                 and apps[0].spec["engine"].get("jsCodegen") is True,
             ),
@@ -676,10 +849,26 @@ def page_parts(apps, mode):
     )
     worker = read("worker-common.js") + "\n" + read("worker.js")
     runner = read("run.py")
+    if any(lib["name"] == "layout" for app in apps for lib in app.spec.get("libraries", ())):
+        runner += "\n" + read("layout.py")
+    if any(w.conversions for app in apps for w in app.wheels.values()):
+        runner += "\n" + read("convert2to3.py")
     if any(app.spec.get("taskOnly") for app in apps):
         runner += "\n" + read("limited.py")
-    if any(app.spec.get("serialThreads") for app in apps):
+    if any(app.spec.get("entry", {}).get("notebookTypes") for app in apps):
+        runner += "\n" + read("notebook.py")
+    if any(app.spec.get("notebookKernel") for app in apps):
+        runner += "\n" + read("kernel.py")
+    if any(app.spec.get("onnxRuntime") for app in apps):
+        runner += "\n" + read("onnx.py")
+        worker += "\n" + read("onnx.js")
+    if any(app.spec.get("serialThreads") or app.spec.get("serialPool") for app in apps):
         runner += "\n" + read("serial.py")
+    if any("git" in app.spec.get("helpers", {}).get("tools", {}) for app in apps):
+        runner += "\n" + read("git-helper.py")
+    if any("ruff" in app.spec.get("helpers", {}).get("tools", {}) for app in apps):
+        runner += "\n" + read("ruff-helper.py")
+        worker += "\n" + read("ruff-helper.js")
     if any(app.programs is not None for app in apps):
         worker += "\n" + read("helper-tools.js")
         if any(app.programs for app in apps):
@@ -701,6 +890,7 @@ def page_parts(apps, mode):
     pool = {}
     catalog = []
     for app in apps:
+        libraries.pack(app.spec.get("libraries", ()), mode, pool)
         for wheel in app.wheels.values():
             if wheel.sha256 not in pool:
                 pool[wheel.sha256] = {
@@ -778,14 +968,16 @@ def page_parts(apps, mode):
 UI_SCRIPTS = ("common.js", "ui.js", "tasks.js", "preview.js", "app.js")
 
 
-def app_template(policy, css, *, extension=False, wasm=True, js_codegen=False):
+def app_template(policy, css, *, extension=False, wasm=True, js_codegen=False, document=False):
     return (
         (WEB / "index.html")
         .read_text("utf8")
         .replace("__STAMP__", STAMP)
         .replace(
             "__POLICY__",
-            content_policy(policy, extension=extension, wasm=wasm, js_codegen=js_codegen),
+            content_policy(
+                policy, extension=extension, wasm=wasm, js_codegen=js_codegen, document=document
+            ),
         )
         .replace("__STYLE__", css)
         .replace("__FONT__", encode((WEB / "inter.woff2").read_bytes()))

@@ -2,21 +2,29 @@
 
 import ast
 import base64
+import hashlib
 import sys
 from collections import deque
 from contextlib import nullcontext
 from importlib.util import resolve_name
+from pathlib import Path
+
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 from .syntax import parse as parse_source
 
 # Pure modules present in the pinned 3.12.7 standard library and removed by PEP 594.
 # Do not promise native backends such as audioop or crypt.
 LAST_STDLIB = {
+    # The 3.14 Pyodide build no longer lists this CPython extension.
+    "_hashlib": "3.13",
+    "lib2to3": "3.12",
     **dict.fromkeys(
         "cgi cgitb chunk imghdr mailcap nntplib pipes sndhdr sunau telnetlib uu xdrlib".split(),
         "3.12",
     ),
-    **dict.fromkeys("asynchat asyncore imp smtpd".split(), "3.11"),
+    **dict.fromkeys("asynchat asyncore distutils imp smtpd".split(), "3.11"),
 }
 
 
@@ -32,6 +40,16 @@ def legacy_imports(imports, wheels, target):
         if not old:
             break
         with wheel.archive() as archive:
+            # Modern setuptools supplies a vendored distutils when imported.
+            # Keep the current Python if the command imports both. A command
+            # using distutils alone still selects a compatible stdlib.
+            if (
+                "distutils" in old
+                and "setuptools" in imports
+                and "setuptools/_distutils/__init__.py" in archive.NameToInfo
+                and "_distutils_hack/__init__.py" in archive.NameToInfo
+            ):
+                old.discard("distutils")
             old = {
                 n
                 for n in old
@@ -58,7 +76,14 @@ def direct_imports(source, path):
         body = parse_source(source).body
     except (SyntaxError, ValueError, RecursionError):
         return
+    # A common guard imports ZoneInfo from the standard library, with a
+    # backport on old CPython. The browser always needs time zone data.
     for stmt in body:
+        if isinstance(stmt, (ast.Try, ast.If)) and any(
+            isinstance(child, ast.ImportFrom) and child.module == "zoneinfo" and child.level == 0
+            for child in stmt.body
+        ):
+            yield "zoneinfo"
         if isinstance(stmt, ast.Import):
             yield from (item.name for item in stmt.names)
         elif isinstance(stmt, ast.ImportFrom):
@@ -70,8 +95,9 @@ def direct_imports(source, path):
             except ImportError:
                 continue
             yield base
-            if not stmt.module:
-                yield from (base + "." + item.name for item in stmt.names)
+            # A symbol may be a packaged sibling. The caller only follows
+            # concrete files, so a name like pathlib.Path costs no extra scan.
+            yield from (base + "." + item.name for item in stmt.names if item.name != "*")
 
 
 def module_imports(entries, sources, wheel=None):
@@ -120,6 +146,63 @@ def module_imports(entries, sources, wheel=None):
         return found
 
 
+def source_requirements(root, missing, declared):
+    """Intersect imports with a public sdist's own list, never guess a PyPI name."""
+    if not root:
+        return []
+    names = {canonicalize_name(name) for name in missing if not name.startswith("_")}
+    result = []
+    for item in root.requirements:
+        req = Requirement(item)
+        name = canonicalize_name(req.name)
+        if name in names and name not in declared:
+            result.append(str(req))
+    # setuptools 81+ no longer supplies pkg_resources. Use a fixed provider
+    # for this legacy import, with the same opt-out as other inferred deps.
+    if "pkg_resources" in missing and "setuptools" not in declared:
+        result.append("setuptools==80.9.0")
+    return sorted(set(result)) if len(result) <= 8 else []
+
+
+# Small omitted modules extracted by tools/stdlib_parts.py. No network
+# resolution. Never mix Python minor versions or install a global import alias.
+SUPPLEMENTS = {
+    ("3.11.3", "lib2to3"): "893ad5312b73f6587708723ebbf634d496212d29090570777854d56d69dbd98c",
+    ("3.12.7", "lib2to3"): "4b32366956c16f80bb71d1050154a55da85f6af4d12489e5778bb12235bc6a28",
+    ("3.14.2", "dbm"): "48d72c5612ffdb7354b7b7a4f5e1f94ac0e6ebfb8710675dfc7058ba357c50c9",
+}
+
+
+def supplement(imports, python, sources, wheels):
+    from .packages import Wheel
+
+    needed = {module for version, module in SUPPLEMENTS if version == python and module in imports}
+    if "shelve" in imports and (python, "dbm") in SUPPLEMENTS:
+        needed.add("dbm")
+    if not needed:
+        return
+    for path in sources:
+        needed.discard(path.split("/")[0].split(".")[0])
+    for wheel in wheels.values():
+        with wheel.archive() as archive:
+            needed -= {
+                m
+                for m in needed
+                if m + ".py" in archive.NameToInfo or m + "/__init__.py" in archive.NameToInfo
+            }
+    for module in sorted(needed):
+        name = f"cpython-{module}"
+        if name in wheels:
+            raise ValueError(f"Conflicting standard library supplement: {name}")
+        filename = f"{name}-{python}.zip"
+        data = (Path(__file__).parent / "vendor" / filename).read_bytes()
+        digest = SUPPLEMENTS[python, module]
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"CPython supplement SHA-256 mismatch: {filename}")
+        url = f"https://github.com/python/cpython/tree/v{python}/Lib/{module}"
+        yield Wheel(name, python, filename, url, digest, False, data)
+
+
 def split_packages(imports, index):
     """Some Pyodide releases ship sqlite3, ssl and lzma as separate, ABI-pinned packages."""
     return {
@@ -153,4 +236,13 @@ def import_providers(imports, index, known, roots=()):
         ):
             continue
         result[module] = next(iter(names))
+    # The standard zoneinfo module is built in, but the virtual OS has no
+    # system time zone database. Use the one shipped with the runtime.
+    if (
+        "zoneinfo" in imports
+        and "tzdata" in index
+        and "tzdata" not in known
+        and not any((root / "tzdata").exists() or (root / "tzdata.py").exists() for root in roots)
+    ):
+        result["zoneinfo"] = "tzdata"
     return dict(sorted(result.items()))

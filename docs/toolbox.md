@@ -16,14 +16,14 @@ Use a checkout with Python 3.11+ and Node.js 20+. A cold build needs registry ac
 
 ## Try a smaller file
 
-[Download three text tools (842 KiB ZIP)](try/text-tools-en.zip?raw=1). Extract the file and open `text-tools-en.html`. Convert YAML and JSON in either direction, turn Markdown into HTML, or query JSON with jq. This collection uses JavaScript and WebAssembly. It needs a Python interpreter only on the build machine.
+[Download three text tools (847 KiB ZIP)](try/text-tools-en.zip?raw=1). Extract the file and open `text-tools-en.html`. Convert YAML and JSON in either direction, turn Markdown into HTML, or query JSON with jq. This collection uses JavaScript and WebAssembly. It needs a Python interpreter only on the build machine.
 
 ~~~sh
 py2page bundle examples/javascript/convert/page.toml examples/javascript/markdown.toml \
   --tool jq --language en --compact --zip --verify --task all -o text-tools-en.html
 ~~~
 
-The [measured file](cli/text-tools-en.json) is 1,182,683 bytes or 862,534 bytes in a ZIP. Six tasks matched the standalone downloads. Reproduce the comparison with `python tools/build_toolbox.py --text-only --language en`.
+The [measured file](cli/text-tools-en.json) is 1,188,397 bytes or 867,332 bytes in a ZIP. Six tasks matched the standalone downloads. Reproduce the comparison with `python tools/build_toolbox.py --text-only --language en`.
 
 ## Choose the tools
 
@@ -82,8 +82,8 @@ py2page verify toolkit.html --all-tools --task all --json
 
 | Version | Separate HTML files | Single HTML | Single ZIP | Matching tasks |
 | --- | ---: | ---: | ---: | ---: |
-| [English](cli/toolbox-en.json) | 40,297,679 | 10,154,390 | 8,079,589 | 18/18 |
-| [Chinese](cli/toolbox-zh.json) | 40,298,568 | 10,155,315 | 8,081,195 | 18/18 |
+| [English](cli/toolbox-en.json) | 40,327,221 | 10,164,223 | 8,084,825 | 18/18 |
+| [Chinese](cli/toolbox-zh.json) | 40,328,110 | 10,165,148 | 8,086,529 | 18/18 |
 
 Sizes are in bytes. Both builds use Compact with precompiled Python startup modules. Combining tools that share a large runtime saves the most space. A single tool can still be smaller and faster to open on its own.
 

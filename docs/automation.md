@@ -59,8 +59,8 @@ python tools/package_gallery.py build/gallery --zip build/demos.zip
 
 Extract the ZIP and open `index.html`. Keep the folder together for navigation. Every linked app also works by itself. The index uses the generated titles, filenames, commands and package names for search.
 
-To include the ten-tool and three-tool collections, run `python tools/build_toolbox.py --out build/gallery` and repeat with `--text-only` **before** packaging. The release gallery also contains the [five-language examples](toolbox.md#one-configuration-for-several-programs). To include the compatibility viewer, place its `compatibility.html` in that directory and pass `--include-report`. Use a new ZIP filename for each build.
+To include the ten-tool and three-tool collections, run `python tools/build_toolbox.py --out build/gallery` and repeat with `--text-only` **before** packaging. To include [Mermaid, Tailwind CSS and Biome](web-tools.md), also run `python tools/build_toolbox.py --web --out build/gallery`. The release gallery also contains the [five-language examples](toolbox.md#one-configuration-for-several-programs). To include the compatibility viewer, place its `compatibility.html` in that directory and pass `--include-report`. Use a new ZIP filename for each build.
 
 The packager accepts reviewed gallery outputs. It checks each app against its recorded byte size, digest, offline status and download evidence, and includes only the listed apps, verification files, optional viewer, index and notices. It reopens the archive to verify the packaged bytes. These consistency checks cannot establish the provenance of a third-party gallery.
 
-![Offline gallery with three collections and a searchable app list](cli/gallery.png)
+![Offline gallery with four collections and a searchable app list](cli/gallery.png)

@@ -18,13 +18,14 @@ REGISTRY = "https://registry.npmjs.org/"
 SEGMENT = r"[a-zA-Z0-9][a-zA-Z0-9._~-]*"
 NAME = re.compile(rf"(?:@{SEGMENT}/)?{SEGMENT}")
 SPEC = re.compile(rf"({NAME.pattern})(?:@(latest|\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?))?")
-SOURCE = {".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx"}
+SOURCE = {".js", ".njs", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx"}
 NOTICE = re.compile(r"^(?:licen[sc]e|copying|copyright|notice|authors)(?:[._-].*)?$", re.I)
 MAX_TREE = 96 << 20
-MAX_PACKAGES = 384
+MAX_PACKAGES = 768
 MAX_TAR = 48 << 20
 DATA_TYPES = {
     ".css",
+    ".pyi",
     ".styl",
     ".less",
     ".scss",
@@ -33,6 +34,7 @@ DATA_TYPES = {
     ".mustache",
     ".tmpl",
     ".tpl",
+    ".jst",
     ".ejs",
     ".pug",
     ".pegjs",
@@ -79,27 +81,35 @@ def overrides(pins):
     return result
 
 
+class ArchiveLimit(ValueError):
+    """The npm archive exceeded a fixed resource ceiling."""
+
+    browser_root = None
+
+
 def entries(data, root_name=None):
     """Never extract links or accept a path outside npm's package/ prefix."""
     with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
         raw = stream.read(MAX_TAR + 1)
     if len(raw) > MAX_TAR:
-        raise ValueError("npm tarball expands beyond 48 MiB")
+        raise ArchiveLimit("npm tarball expands beyond 48 MiB")
     seen = {}
     prefix = None
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tar:
         for i, member in enumerate(tar):
             if i >= 8192:
-                raise ValueError("Too many entries in npm archive")
+                raise ArchiveLimit("Too many entries in npm archive")
             name = member.name.rstrip("/")
             # Some packers emit package/./dist. Only normalize internal dot
             # segments. Group aliases before handing paths to the staging tree.
             path = PurePosixPath(name)
             if prefix is None and path.parts:
                 first = path.parts[0]
-                # Older declaration packages use a directory such as "math v2.0".
+                # Older releases may use a named root like "math v2.0" or
+                # "Math-v2.0.1". Require one consistent, exact directory
+                # spelling for every member after choosing the prefix.
                 versioned = root_name and re.fullmatch(
-                    re.escape(root_name) + r" v\d+\.\d+(?:\.\d+)?", first
+                    re.escape(root_name) + r"[ -]v\d+\.\d+(?:\.\d+)?", first, re.I | re.ASCII
                 )
                 if first in ("package", root_name) or versioned:
                     prefix = first
@@ -171,11 +181,110 @@ def dependencies(meta):
                 not NAME.fullmatch(name)
                 or len(name) > 214
                 or not isinstance(version, str)
-                or len(version) > 150
+                or len(version) > 1024
+                or version.count("||") > 31
             ):
                 raise ValueError("Expected named dependencies from the public npm registry")
             result[name] = version
     return result
+
+
+def native_peer(meta, packages, direct):
+    """Identify one required peer eligible for a verified API fallback.
+
+    Never infer a registry name or a semver range from guest diagnostics.
+    This is only a hint for --adapt, not an unconditional downgrade.
+    """
+    peers = meta.get("peerDependencies", {})
+    if not isinstance(peers, dict):
+        return None
+    candidates = []
+    for item in packages:
+        name, version = item["name"], item["version"]
+        if (
+            item.get("direct")
+            and name in peers
+            and name not in direct
+            and name not in (meta.get("dependencies") or {})
+            and not item.get("alias")
+            and item.get("nativeVariants")
+            and re.fullmatch(r"[1-9]\d{0,8}\.\d+\.\d+", version)
+        ):
+            candidates.append({"name": name, "version": version, "range": peers[name]})
+    if len(candidates) == 1:
+        return candidates[0]
+
+
+def platform_variants(meta):
+    """Several OS/CPU-specific optional packages typically ship native executables."""
+    deps = meta.get("optionalDependencies")
+    if not isinstance(deps, dict):
+        return False
+    return (
+        sum(
+            bool(
+                re.search(r"(?:^|[-/])(?:linux|darwin|win32|android|freebsd)-(?:arm|x64|ia32)", key)
+            )
+            for key in deps
+        )
+        >= 2
+    )
+
+
+def previous_peer(peer):
+    """Latest stable JS entry from the previous major, within the original peer range."""
+    name, version = peer["name"], peer["version"]
+    requirement = peer["range"]
+    if (
+        not NAME.fullmatch(name)
+        or len(name) > 214
+        or not re.fullmatch(r"[1-9]\d{0,8}\.\d+\.\d+", version)
+        or not any(matching([version], requirement))
+    ):
+        return
+    major = int(version.split(".", 1)[0])
+    versions = json.loads(fetch(REGISTRY + name))["versions"]
+    previous = (
+        v
+        for v in matching(versions, requirement)
+        if not v.prerelease and not v.build and v.major == major - 1
+    )
+    choice = max(previous, default=None)
+    if not choice:
+        return
+    info = versions[str(choice)]
+    if (
+        info.get("name") == name
+        and info.get("version") == str(choice)
+        and isinstance(info.get("main"), str)
+        and info["main"].endswith((".js", ".cjs", ".mjs"))
+        and not platform_variants(info)
+        and not info.get("deprecated")
+    ):
+        return f"{name}@{choice}"
+
+
+def launcher_requirement(meta, missing, direct):
+    """A single CLI-only dependency with a bounded, published semver range.
+
+    This describes an optional retry, never a reason to install devDependencies.
+    The linker must see the exact import and nonzero exit in the selected bin.
+    """
+    if len(missing) != 1:
+        return None
+    name = missing[0]
+    dev = meta.get("devDependencies", {})
+    if (
+        not isinstance(dev, dict)
+        or name in direct
+        or name in dependencies(meta)
+        or not NAME.fullmatch(name)
+        or len(name) > 214
+    ):
+        return None
+    spec = dev.get(name)
+    if isinstance(spec, str) and re.fullmatch(r"[~^]?\d{1,9}\.\d{1,9}\.\d{1,9}", spec):
+        return {"name": name, "range": spec}
 
 
 def matching(version, requirement):
@@ -244,7 +353,27 @@ def public_data(path):
         0
     ].lower() in ("fixtures", "test", "tests", "examples", "docs", "coverage"):
         return False
-    return path.suffix.lower() in DATA_TYPES or path.name.endswith(".d.ts")
+    # Some documentation programs copy a public theme directory to disk.
+    # Keep font and image resources confined to the published asset folders.
+    if path.parts[0].lower() in {
+        "assets",
+        "resources",
+        "public",
+        "templates",
+    } and path.suffix.lower() in {
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".eot",
+        ".png",
+        ".jpg",
+        ".webp",
+        ".gif",
+    }:
+        return True
+    return path.suffix.lower() in DATA_TYPES or path.name.lower().endswith(
+        (".d.ts", ".json.example")
+    )
 
 
 def _download(name, requirement):
@@ -270,8 +399,24 @@ class Tree:
     json_refs: set = field(default_factory=set)
     data_refs: set = field(default_factory=set)
     published: bool = False
+    uses_wasi: bool = False
+    uses_brotli: bool = False
+    uses_module_loader: bool = False
 
     def put(self, path, data):
+        if (
+            not self.uses_brotli
+            and source_file(path)
+            and path.suffix != ".json"
+            and b"zlib" in data
+        ):
+            self.uses_brotli = bool(re.search(rb"\b(?:createB|[bB])rotli(?:De)?[cC]ompress", data))
+        if not self.uses_wasi and source_file(path) and path.suffix != ".json":
+            self.uses_wasi = b"node:wasi" in data or b'"wasi"' in data or b"'wasi'" in data
+        if not self.uses_module_loader and path.suffix in (".js", ".cjs") and b"Module(" in data:
+            self.uses_module_loader = bool(
+                re.search(rb"\.(?:require|load)(?:[A-Z]\w{0,24})?Module\(", data)
+            )
         self.count += 1
         self.total += len(data)
         if self.count > 16000 or self.total > MAX_TREE:
@@ -294,9 +439,13 @@ class Tree:
         notes = [f"{name}@{version}", REGISTRY + name + "/" + version, signature]
         declarations = []
         uses_library = False
+        sidecars = set()
         other_text = []
         suffixes = set()
         reads_files = False
+        templates = []
+        template_types = set()
+        template_names = set()
         for path, content in entries(data, name.split("/")[-1]):
             # A published plugin may explicitly import its own .toolrc.json.
             # Stage it for static linking only. Never scan local dotfiles or
@@ -317,6 +466,11 @@ class Tree:
                 resource = (
                     wasm
                     or path.suffix.lower() == ".flf"
+                    or (
+                        len(path.parts) == 1
+                        and len(content) <= 65536
+                        and path.name.lower().endswith(".json.example")
+                    )
                     or (folder == self.root and public_data(path))
                 )
                 # Some CLIs invoke a compiler as a dependency and read the
@@ -326,8 +480,46 @@ class Tree:
                         declarations.append((path, content))
                     elif path.suffix == ".js" and b"getDefaultLibFile" in content:
                         uses_library = True
-                if folder == self.root and path.suffix in SOURCE:
+                if (
+                    folder != self.root
+                    and public_data(path)
+                    and path.suffix in (DATA_TYPES - {".json", ".pyi"})
+                    and len(content) <= 128000
+                    and b"\0" not in content
+                    and len(templates) <= 64
+                ):
+                    templates.append((path, content))
+                if path.suffix in SOURCE:
+                    if folder != self.root and b"readFile" in content and len(template_names) < 128:
+                        for match in re.finditer(
+                            rb"""['"/]([\w.-]{1,128}\.[A-Za-z0-9]{1,12})['"]""", content
+                        ):
+                            template_names.add(match[1].decode("ascii"))
+                            if len(template_names) >= 128:
+                                break
+                    if folder != self.root and (b"templates" in content or b"views" in content):
+                        for ext in re.findall(rb"""(\.[A-Za-z0-9]{1,12})['"]""", content):
+                            template_types.add(ext.decode("ascii"))
                     reads_files |= b"readFile" in content or b"createReadStream" in content
+                    # A static site builder may resolve its published client files
+                    # against the package root without importing them in Node.
+                    if b".js" in content and b"/" in content and len(sidecars) <= 32:
+                        for match in re.finditer(
+                            rb"""\b[\w$]{1,48}(?:Js|JS|Script)['"]?\s*:\s*['"]/?((?:[\w-]+/){1,6}[\w.-]+\.[cm]?js)['"]""",
+                            content,
+                        ):
+                            sidecars.add(match[1].decode("ascii"))
+                            if len(sidecars) > 32:
+                                break
+                    if b"resolve" in content and len(sidecars) <= 32:
+                        for match in re.finditer(
+                            rb"""\b(?:resolve|join)(?:\$\d+)?\(\s*[\w$]+\s*,\s*['"]((?:[\w-]+/){1,6}[\w.-]+\.[cm]?js)['"]\s*\)""",
+                            content,
+                        ):
+                            sidecars.add(match[1].decode("ascii"))
+                            if len(sidecars) > 32:
+                                break
+                if folder == self.root and path.suffix in SOURCE:
                     # A CLI may locate a dependency with require.resolve,
                     # then read a theme or template from the same distribution.
                     # Stage only named candidates. The linker must still prove
@@ -369,6 +561,18 @@ class Tree:
                     # public JSON modules referenced by name in such sources.
                     for match in re.finditer(rb"""['"]([-\w.@/]+\.json)['"]""", content):
                         self.json_refs.add(match[1].rsplit(b"/", 1)[-1].decode("ascii"))
+        if reads_files and len(sidecars) <= 32:
+            for path in sorted(sidecars):
+                if (folder / path).is_file() and (folder / path).stat().st_size <= 768000:
+                    self.resources.append((folder / path).relative_to(self.root).as_posix())
+        if reads_files and len(templates) <= 64:
+            for path, content in templates:
+                if path.name in template_names or (
+                    path.parts[0] in {"templates", "views"} and path.suffix in template_types
+                ):
+                    if not (folder / path).exists():
+                        self.put(folder / path, content)
+                    self.resources.append((folder / path).relative_to(self.root).as_posix())
         if reads_files:
             for path, content in other_text:
                 if path.suffix in suffixes:
@@ -381,6 +585,8 @@ class Tree:
         meta = manifest((folder / "package.json").read_bytes())
         if meta.get("name") != name or meta.get("version") != version:
             raise ValueError("npm package.json and registry metadata disagree")
+        if platform_variants(meta):
+            record["nativeVariants"] = True
         notes.insert(1, str(meta.get("license", "License not declared")))
         self.notices[name + "@" + version] = "\n\n".join(notes)
         return meta
@@ -419,8 +625,28 @@ class Tree:
                 )
                 if (
                     existing
-                    and existing[0] == alias
-                    and (spec == "latest" or any(matching([existing[1]], spec)))
+                    and (
+                        existing[0] == alias
+                        # A developer-provided browser alias can replace a
+                        # nested copy only for compatible original version
+                        # ranges. Conflicting dependencies stay isolated.
+                        or (
+                            name == alias and direct.get(name) == f"npm:{existing[0]}@{existing[1]}"
+                        )
+                    )
+                    and (
+                        spec == "latest"
+                        or any(matching([existing[1]], spec))
+                        or (
+                            # Only this explicitly opted-in ABI bridge maps two
+                            # independent version lines. Leave all other aliases
+                            # subject to npm's normal nested version resolution.
+                            name == alias == "node-expat"
+                            and direct.get(name) == "npm:expat-wasm@5.0.2"
+                            and existing == ("expat-wasm", "5.0.2")
+                            and any(matching(["2.4.1"], spec))
+                        )
+                    )
                 ):
                     continue
                 base = folder if existing else self.root

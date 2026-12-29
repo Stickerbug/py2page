@@ -17,7 +17,7 @@ That writes `palette.html` and `palette.zip`. Send either one. The ZIP contains 
 | `--compact --fast-start` | 6.98 MiB | Adds bytecode for startup modules. The ZIP is 5.61 MiB. |
 | `--lite` | 189 KiB | The app fetches five public, versioned Python files on first use. They are external to this size. |
 
-The [YAML ↔ JSON demo](try/convert.zip?raw=1) uses a bundled JavaScript command. Its compact HTML is 446 KiB and the ZIP is 281 KiB. The Python profile includes the interpreter and standard library.
+The [YAML ↔ JSON demo](try/convert.zip?raw=1) uses a bundled JavaScript command. Its compact HTML is 449 KiB and the ZIP is 283 KiB. The Python profile includes the interpreter and standard library.
 
 Sizes describe the included example and this runtime version. Different dependencies and samples will change them. Use `--json` to read `mode`, `bytes` and, with `--zip`, `archive` and `archive_bytes`. A single app configuration may specify `mode = "compact"`. An explicit CLI flag wins. Automation can also use `--mode offline`, `--mode compact` or `--mode lite`.
 

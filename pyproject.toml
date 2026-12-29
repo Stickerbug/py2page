@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "py2page"
-version = "0.25.0"
+version = "0.26.0"
 description = "Build offline HTML apps from Python, JavaScript, TypeScript, C, C++, Go, Rust and WASI commands."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,9 +16,10 @@ license-files = ["LICENSE", "src/py2page/licenses/*.txt"]
 js = ["semantic-version>=2.10,<3"]
 c = ["ziglang==0.16.0"]
 native = ["yt-dlp[default]==2026.12.12"]
-test = ["playwright>=1.48,<2", "openpyxl>=3.1,<4", "semantic-version>=2.10,<3"]
+test = ["playwright>=1.48,<2", "pypdf>=5,<8", "openpyxl>=3.1,<4", "semantic-version>=2.10,<3"]
 verify = ["playwright>=1.48,<2"]
 matrix = [
+    "brotli>=1.2,<2",
     "semantic-version>=2.10,<3",
     "playwright>=1.48,<2", "openpyxl>=3.1,<4", "pillow>=10,<14",
     "python-docx>=1.1,<2", "python-pptx>=1,<2", "fonttools>=4,<5",

@@ -27,9 +27,9 @@
     "-o",
     "toolbox-en.html"
   ],
-  "bytes": 10154390,
-  "archiveBytes": 8079589,
-  "sha256": "375b1f6ebe3c74c38e3469c84288ed010ea47b97b3a82f893d970739c37a404a",
+  "bytes": 10164223,
+  "archiveBytes": 8084825,
+  "sha256": "99ecf9827af3037f47ebfa34cc345937bb680117f4560f9cd64679084594ba25",
   "verification": {
     "status": "executed",
     "chromium": "158.0.8127.0",
@@ -462,9 +462,9 @@
         "-o",
         "convert.html"
       ],
-      "bytes": 456606,
-      "archiveBytes": 288158,
-      "sha256": "61d397999ac43af7c3e4d9a73da0d1cb354faefc35f07c08b1fa254e53f5e753"
+      "bytes": 459838,
+      "archiveBytes": 289723,
+      "sha256": "5f0f0f7876c8091f6039636f3ff49b357ce9c55a104682d404cf1aaa70fd9ea5"
     },
     {
       "file": "subtitles.html",
@@ -484,9 +484,9 @@
         "-o",
         "subtitles.html"
       ],
-      "bytes": 7368890,
-      "archiveBytes": 5914109,
-      "sha256": "79c72e231d4442bbefa879596685a10f511e78d3c4d42f29f97a2dc7bdc38a3e"
+      "bytes": 7372854,
+      "archiveBytes": 5915166,
+      "sha256": "dfa1aba8aaaf247b9e57129f186adb833ab4a8b9ac9d33185ed625404d35d908"
     },
     {
       "file": "spreadsheet.html",
@@ -506,9 +506,9 @@
         "-o",
         "spreadsheet.html"
       ],
-      "bytes": 7355710,
-      "archiveBytes": 5904160,
-      "sha256": "29bdc833a16cc34be4b4bf6e182eebdbfa381d0f04052b29071e11ab677c3066"
+      "bytes": 7359674,
+      "archiveBytes": 5905146,
+      "sha256": "a80b8a79e8ea94aa2565f7e62159a3f3ed21181e405948f2587c2aeb6d2de6e5"
     },
     {
       "file": "table.html",
@@ -528,9 +528,9 @@
         "-o",
         "table.html"
       ],
-      "bytes": 7333288,
-      "archiveBytes": 5883182,
-      "sha256": "6237046abe65395fd335a6bdaebe6221463dbe8864e645cbad2cc3518183a1f9"
+      "bytes": 7337252,
+      "archiveBytes": 5884279,
+      "sha256": "3bc9d6f91c49c390d15099188465629dc7896fa4af55c84788a705b9851a1bfb"
     },
     {
       "file": "sql.html",
@@ -550,9 +550,9 @@
         "-o",
         "sql.html"
       ],
-      "bytes": 7375526,
-      "archiveBytes": 5919974,
-      "sha256": "67503cac7203e27e92db3581c9e5c3bce97f6ecf1288bda8721b5ba019408162"
+      "bytes": 7379490,
+      "archiveBytes": 5921027,
+      "sha256": "d3a61b8ee36ef1afb3d3d1c63e66847538942cd0109c84a01a46966fe6558341"
     },
     {
       "file": "markdown.html",
@@ -571,9 +571,9 @@
         "-o",
         "markdown.html"
       ],
-      "bytes": 419810,
-      "archiveBytes": 271471,
-      "sha256": "4d15033c8ffb3fb051df202ff40a7647d87872650e3bca5a2945b05505fbbc2a"
+      "bytes": 423102,
+      "archiveBytes": 273223,
+      "sha256": "9884a7ca740b222ed1890123ff497998ef286ebadf4376f05c882c71d9d909fb"
     },
     {
       "file": "palette.html",
@@ -593,9 +593,9 @@
         "-o",
         "palette.html"
       ],
-      "bytes": 7320165,
-      "archiveBytes": 5880456,
-      "sha256": "93828f61e4a06399c168be5f05df4823ec87412ffa3f3a9e221ad562f80f09fe"
+      "bytes": 7324129,
+      "archiveBytes": 5881600,
+      "sha256": "b34baf10160c02e1563ccee9509e26d3ed9b7d770b3536183c72fee4c04be60a"
     },
     {
       "file": "jq.html",
@@ -614,9 +614,9 @@
         "-o",
         "jq.html"
       ],
-      "bytes": 672193,
-      "archiveBytes": 485262,
-      "sha256": "05b88caf7675c24a0bbad41d08857e223731689214ad8ea17d4bf7c3d2080f36"
+      "bytes": 673259,
+      "archiveBytes": 485533,
+      "sha256": "495a494907b31800b020a8ca22b0a9d11e678e6fd1b9dc1f7f4fa67fe47af020"
     },
     {
       "file": "sqlite3.html",
@@ -635,9 +635,9 @@
         "-o",
         "sqlite3.html"
       ],
-      "bytes": 856603,
-      "archiveBytes": 634549,
-      "sha256": "2020bdf8592990e9809d16c8d84bbf808cffec747fc9c5f52f7d0353036226f8"
+      "bytes": 857669,
+      "archiveBytes": 634791,
+      "sha256": "81e9794aa1bbf8361aaa303276d22bfb0a639045a730b87ac5a44e317655dd1b"
     },
     {
       "file": "rg.html",
@@ -656,11 +656,11 @@
         "-o",
         "rg.html"
       ],
-      "bytes": 1138888,
-      "archiveBytes": 842139,
-      "sha256": "5fb4f6af9a9299e935c67d6a591e968434e24010508c4264ac45b827fc47b7b1"
+      "bytes": 1139954,
+      "archiveBytes": 842379,
+      "sha256": "ade532d69f57abe7957c3be8db3d2462750f97c0e8f5c56f555fa14128d48a13"
     }
   ],
-  "separateBytes": 40297679,
+  "separateBytes": 40327221,
   "matchedTasks": 18
 }

@@ -189,6 +189,438 @@ setTimeout(async () => {
     print("PASS ES modules, util.parseArgs, delayed writes, binary and ZIP")
 
 
+def nested_tasks(page, root):
+    """No host process. Parent and child run the actual staged scripts offline."""
+    folder = root / "jobs"
+    folder.mkdir()
+    main = folder / "job.mjs"
+    main.write_text("""
+import { fork } from 'node:child_process'
+import fs from 'node:fs'
+const mode=process.argv[3]
+const helper=fork(new URL('./sub.mjs',import.meta.url), [mode])
+helper.on("message", msg => {
+  if(msg.ready && mode==="kill") return helper.kill()
+  if(msg.ready && mode==="wait") return
+  console.log("Reply", msg.value, msg.pid)
+})
+helper.on("exit",(code,signal)=>{
+  if(signal) console.log("Stopped",signal)
+  else console.log("Child status",code)
+})
+helper.send({value:7})
+if(mode==="conflict") fs.writeFileSync("score.txt","parent")
+""")
+    (folder / "sub.mjs").write_text("""
+import fs from 'node:fs'
+const mode=process.argv[2]
+process.once("message", ({value}) => {
+  if(["wait","kill"].includes(mode)) {
+    process.send({ready:true})
+    setInterval(()=>{},1000)
+    return
+  }
+  const result=value*6
+  process.send({value:result,pid:process.pid})
+  fs.writeFileSync('score.txt',String(result))
+  process.exitCode=mode==="diagnostic" ? 3 : 0
+})
+""")
+    args = ["build", main, "-e", "job.mjs --mode diagnostic"]
+    strict, spec = build("fork-disabled", *args)
+    assert "sub.mjs" not in spec["sources"]
+    page.goto(strict.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert not page.locator("#save").is_visible()
+    # A second CLI in a local project must not contribute unrelated forks.
+    (folder / "package.json").write_text(
+        json.dumps({"name": "@demo/job", "bin": {"job": "job.mjs", "other": "other.mjs"}})
+    )
+    (folder / "other.mjs").write_text(
+        "import {fork} from 'node:child_process'; fork('./private.mjs')"
+    )
+    (folder / "private.mjs").write_text("throw Error('Unused script')")
+    path, spec = build(
+        "fork-worker",
+        "build",
+        folder,
+        "--bin",
+        "job",
+        "-e",
+        "job --mode diagnostic",
+        "--js-codegen",
+    )
+    assert "sub.mjs" in spec["sources"], spec["sources"]
+    assert not {"private.mjs", "other.mjs"} & set(spec["sources"]), spec["sources"]
+    page.goto(path.as_uri())
+    field = page.locator('[name="--mode"]')
+    run = page.locator("#run")
+    run.click()
+    page.locator("#run:enabled").wait_for()
+    assert downloads(page, ["score.txt", "output.txt"]) == {
+        "score.txt": b"42",
+        "output.txt": b"Reply 42 2\nChild status 3\n",
+    }, page.locator("#log").text_content()
+    field.fill("conflict")
+    run.click()
+    page.locator("#run:enabled").wait_for()
+    assert "Conflicting child write" in page.locator("#log").text_content()
+    field.fill("wait")
+    run.click()
+    page.locator("#cancel").wait_for()
+    # Let the small nested module reach its live interval before cancelling.
+    page.wait_for_timeout(450)
+    assert not run.is_enabled()
+    page.locator("#cancel").click()
+    assert run.is_enabled() and not page.locator("#save").is_visible()
+    field.fill("kill")
+    run.click()
+    assert download(page)[1] == b"Stopped SIGTERM\n"
+    print("PASS fork IPC, child files and status, conflicts, cancellation and recovery")
+
+
+def threaded_command(page, root):
+    folder = root / "threads"
+    folder.mkdir()
+    main = folder / "main.mjs"
+    main.write_text("""
+import {Worker, isMainThread, threadId, BroadcastChannel} from 'node:worker_threads'
+import {setTimeout, clearTimeout} from 'node:timers'
+import {once, on, EventEmitter} from 'node:events'
+const queue = new EventEmitter()
+const replies = on(queue, 'value')
+const future = replies.next()
+queue.emit('value', 7)
+queue.emit('value', 8)
+if((await future).value[0] !== 7 || (await replies.next()).value[0] !== 8) throw Error('queue')
+await replies.return()
+const rejected = once(queue,'pending')
+queue.emit('error',new Error('stop'))
+await rejected.catch(()=>{})
+if(queue.listenerCount('pending')) throw Error('listener leaked')
+const timeout = setTimeout(() => {throw Error('watchdog')},4000)
+timeout.refresh()
+const bus = new BroadcastChannel('demo')
+const url = new URL('./child.mjs',import.meta.url)
+const child = new Worker(url,{workerData:{n:6}})
+const exit = once(child,'exit')
+const [next] = await once(child,'message')
+const received = new Promise(resolve => {bus.onmessage = ({data})=>resolve(data)})
+child.postMessage(7)
+bus.postMessage({fruit:'lime'})
+const result = await received
+console.log(next,threadId,isMainThread,child.threadId,result.value,result.name,(await exit)[0])
+bus.close()
+clearTimeout(timeout)
+const waiting = new Worker(url,{workerData:{n:2}})
+await once(waiting,'message')
+console.log('killed',await waiting.terminate())
+""")
+    (folder / "child.mjs").write_text("""
+import {parentPort,threadId,isMainThread,workerData,BroadcastChannel} from 'node:worker_threads'
+const bus = new BroadcastChannel('demo')
+const fruit = new Promise(resolve=>{bus.onmessage=({data})=>resolve(data.fruit)})
+const reply = new Promise(resolve=>parentPort.once('message',resolve))
+parentPort.postMessage(isMainThread ? "wrong" : "child" + threadId)
+bus.postMessage({value:workerData.n * (await reply),name:await fruit})
+bus.close()
+parentPort.close()
+""")
+    _, spec = build("thread-default", "build", main)
+    assert "child.mjs" not in spec["sources"]
+    path, spec = build("thread-linked", "build", main, "--js-codegen")
+    assert "child.mjs" in spec["sources"]
+    page.goto(path.as_uri())
+    for _ in range(2):
+        page.locator("#run").click()
+        page.locator("#run:enabled").wait_for()
+        assert page.locator("#save").is_visible(), page.locator("#log").text_content()
+        assert download(page)[1] == b"child1 0 true 1 42 lime 0\nkilled 1\n"
+    print("PASS worker threads, top-level await IPC, task-local messages, timers and termination")
+
+
+def spawned_command(page, root):
+    folder = root / "spawn"
+    folder.mkdir()
+    main = folder / "main.mjs"
+    main.write_text("""
+import {spawn} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+const child=spawn(process.execPath,[new URL('./helper.mjs',import.meta.url).pathname,'citrus'])
+child.stdin.end('raw input')
+let out='',err=''
+child.stdout.setEncoding('utf8').on('data',chunk=>{out+=chunk})
+child.stderr.on('data',chunk=>{err+=chunk})
+child.on('close',code=>{
+  console.log(code,out,err,readFileSync('job.txt','utf8'))
+})
+let blocked=0
+for(const args of [['bash',[]],['node',['/work/upload.js']],['node',['-e','1']]]) {
+  try {spawn(...args)} catch {blocked++}
+}
+if(blocked!==3)throw Error('unexpected executable')
+""")
+    (folder / "helper.mjs").write_text(
+        """
+import {readFileSync,writeFileSync} from 'node:fs';
+if(process.send)throw Error("unexpected IPC");
+writeFileSync('job.txt',process.argv[2]);
+process.stdout.write(readFileSync(0,'utf8').toUpperCase())
+process.stderr.write('注意')
+process.exitCode=3
+""",
+        encoding="utf-8",
+    )
+    path, spec = build("spawn-linked", "build", main, "--js-codegen")
+    assert "helper.mjs" in spec["sources"]
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert page.locator("#zip").is_visible(), page.locator("#log").text_content()
+    results = downloads(page, ["job.txt", "output.txt"])
+    assert results["job.txt"] == b"citrus", results
+    assert results["output.txt"].decode() == "3 RAW INPUT 注意 citrus\n", results
+    print("PASS spawned Node command, pipes, child writes, exit status and unavailable shell")
+
+
+def node_adapters(page, root):
+    script = root / "calls.mjs"
+    script.write_text("""
+import { AsyncLocalStorage } from 'node:async_hooks'
+import vm from 'node:vm'
+import { createRequire,isBuiltin } from 'node:module'
+import v8 from 'node:v8'
+import tty from "node:tty"
+import {isDeepStrictEqual} from "node:util"
+import {buffer as collect} from "node:stream/consumers"
+import {Readable} from "node:stream"
+import {hash,createHash} from "node:crypto"
+import { WASI } from 'node:wasi'
+import { createServer,Server } from 'node:http'
+const store=new AsyncLocalStorage()
+const pause=ms=>new Promise(r=>setTimeout(r,ms))
+const jobs=["one","two"].map(async(name,i)=>{
+  return store.run(name, async()=>{
+    await pause(10-8*i)
+    await store.run(name+'!',async()=>{
+      await new Promise((resolve,reject)=>setTimeout(()=>{
+        if(store.getStore()!==name+'!') reject(Error("wrong timer scope"))
+        else resolve()
+      },2))
+    })
+    if(store.getStore()!==name) throw Error("wrong outer scope")
+    return store.getStore()
+  })
+})
+const results=await Promise.all(jobs)
+if(store.getStore()!==undefined) throw Error("leaked scope")
+const unused=setTimeout(()=>{throw Error("unref kept CLI alive")},30000).unref()
+if(unused.hasRef()) throw Error("unref")
+const removed=setTimeout(()=>{throw Error("resurrected handle")},10)
+clearTimeout(Number(removed))
+removed.unref().ref().refresh()
+clearInterval({close(){throw Error("invoked arbitrary method")},hasRef(){}})
+await new Promise(done=>setTimeout(function(){this.unref().ref();done()},1))
+if(!isBuiltin("node:fs")||!createRequire(import.meta.url)("node:fs").readFileSync) throw Error("module")
+const inert=vm.createContext({}, {codeGeneration:{strings:false}})
+try {vm.runInContext("1",inert);throw Error("not blocked")}catch(e){if(!/restricted VM/.test(e.message))throw e}
+if(tty.WriteStream.prototype.hasColors() || console._stdout!==process.stdout || console._stderr!==process.stderr)throw Error("console")
+if(!isDeepStrictEqual({k:[2]},{k:[2]}) || isDeepStrictEqual({k:[2]},{k:["2"]}))throw Error("comparison")
+if(hash("sha256","sample")!==createHash("sha256").update("sample").digest("hex"))throw Error("hash")
+const target=new Uint8Array(5)
+Buffer.from([3,4]).copy(target.subarray(2,4))
+if(String(target)!=="0,0,3,4,0")throw Error("typed array")
+const bytes=await collect(Readable.from(["one","two"]))
+if(bytes.toString()!=="onetwo")throw Error("stream collector")
+const context=vm.createContext({offset:5})
+const add=vm.compileFunction("return x+offset",["x"],{parsingContext:context})
+if(add(2)!==7) throw Error("bad wrapper")
+const values=v8.deserialize(v8.serialize({x:new TypeError("problem"),date:new Date(100),r:/abc/i}))
+if(values.x.message!=="problem"||values.date.getTime()!==100||!values.r.test("ABC")) throw Error("v8")
+const server=createServer((tag)=>results.push(tag))
+if(!(server instanceof Server)||server.address()!==null)throw Error("server")
+server.emit("request","local")
+try {server.listen(0);throw Error("listening")}catch(err){if(err.code!=="ERR_NOT_SUPPORTED")throw err}
+// Hand-encoded Wasm reactor exporting one page of memory, no _start.
+const reactor=Uint8Array.from([0,97,115,109,1,0,0,0,5,3,1,0,1,7,10,1,6,109,101,109,111,114,121,2,0])
+const wasi=new WASI({version:"preview1",args:["demo","value"]})
+const instance=new WebAssembly.Instance(new WebAssembly.Module(reactor))
+wasi.initialize(instance)
+if(wasi.wasiImport.args_sizes_get(4,8)!==0||new Uint32Array(instance.exports.memory.buffer)[1]!==2)
+  throw Error("WASI arguments")
+new console.Console(process.stdout,process.stderr).log(results.join("/"))
+console.warn("notice")
+process.stdout.write("done")
+""")
+    path, _ = build(
+        "node-adapters", "build", script, "--js-codegen", "--timeout", "12", "--merge-stderr"
+    )
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert page.locator("#save").is_visible(), page.locator("#log").text_content()
+    assert download(page)[1] == b"one/two/local\nnotice\ndone"
+    print("PASS concurrent scopes, timers, WASI reactor, local middleware and trusted VM")
+
+
+def compression(page, root):
+    """Compare the optional codec to independent, native node:zlib."""
+    raw = "逐行核对 🍎\n" * 500
+    fixture = subprocess.check_output(
+        [
+            "node",
+            "-e",
+            'process.stdout.write(require("zlib").brotliCompressSync(require("fs").readFileSync(0)).toString("base64"))',
+        ],
+        input=raw.encode(),
+    ).decode()
+    script = root / "compress.mjs"
+    script.write_text(
+        """
+import {promisify} from "node:util"
+import {Readable} from "node:stream"
+import {buffer} from "node:stream/consumers"
+import {brotliCompressSync,brotliDecompressSync,brotliCompress,brotliDecompress,
+        createBrotliCompress,createBrotliDecompress,constants} from "node:zlib"
+const data=Buffer.from(FIXTURE, "base64")
+const plain=brotliDecompressSync(data)
+const opts={params:{[constants.BROTLI_PARAM_MODE]:constants.BROTLI_MODE_TEXT,
+                    [constants.BROTLI_PARAM_LGWIN]:18,
+                    [constants.BROTLI_PARAM_QUALITY]:3}}
+const encoded=await promisify(brotliCompress)(plain,opts)
+const decoded=await promisify(brotliDecompress)(encoded)
+if(!plain.equals(decoded) || !encoded.equals(brotliCompressSync(plain,opts))) throw Error("buffer")
+let rejected=0
+try {brotliDecompressSync(data,{maxOutputLength:10})} catch {rejected++}
+try {await promisify(brotliDecompress)(Buffer.of(0xff))} catch {rejected++}
+try {brotliCompressSync(plain,{params:{1:12}})} catch {rejected++}
+if(rejected!==3) throw Error("invalid input accepted")
+const source=Readable.from([plain.subarray(0,15),plain.subarray(15)])
+const packed=source.pipe(createBrotliCompress(opts))
+const roundtrip=await buffer(packed.pipe(createBrotliDecompress()))
+if(!roundtrip.equals(plain)) throw Error("stream")
+process.stdout.write(encoded.toString('base64'))
+""".replace("FIXTURE", json.dumps(fixture))
+    )
+    path, _ = build("brotli", "build", script)
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert page.locator("#save").is_visible(), page.locator("#log").text_content()
+    encoded = download(page)[1]
+    assert (
+        subprocess.check_output(
+            [
+                "node",
+                "-e",
+                'process.stdout.write(require("zlib").brotliDecompressSync(Buffer.from(require("fs").readFileSync(0,"utf8"),"base64")))',
+            ],
+            input=encoded,
+        )
+        == raw.encode()
+    )
+    print("PASS native ↔ offline Brotli, limits, byte views, callbacks and buffered streams")
+
+
+def compiler_service(page, root):
+    script = root / "compile.mjs"
+    script.write_text("""
+import {transform,transformSync,buildSync,formatMessagesSync,analyzeMetafileSync} from 'esbuild';
+const code='const birthday: number=2026; console.log(birthday)'
+const opts={loader:'ts'}
+const expected=await transform(code,opts)
+for(let i=0;i<3;i++) if(transformSync(code,opts).code!==expected.code) throw Error('incorrect transform')
+let errors=0
+try {transformSync('let = = 5',opts)} catch(e) { if(e.errors?.length) errors++ }
+try{buildSync({stdin:{contents:'let x'},plugins:[{name:'test',setup(){}}]})}catch(e){if(/plugins/i.test(e.message))errors++}
+if(errors!==2) throw Error('incorrect error handling')
+const result=buildSync({stdin:{contents:code,sourcefile:'entry.ts',loader:'ts'},bundle:true,write:false,metafile:true})
+if(!result.outputFiles[0].text.includes('2026')) throw Error('invalid build')
+if(!analyzeMetafileSync(result.metafile).includes('entry.ts'))throw Error('missing file analysis')
+if(!formatMessagesSync([{text:'expected issue'}],{kind:'warning'})[0].includes('expected issue'))throw Error('bad message')
+if((await transform(code,opts)).code!==expected.code) throw Error('async after sync')
+console.log('compiled')
+""")
+    path, _ = build(
+        "compiler-service", "build", script, "--with", "esbuild@npm:esbuild-wasm@0.28.2"
+    )
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert page.locator("#save").is_visible(), page.locator("#log").text_content()
+    assert download(page)[1] == b"compiled\n"
+    print("PASS mixed sync and async compiler calls, malformed input and bundled code")
+
+
+def registry_assets(page, root):
+    """Keep the CLI manifest separate from the user's project and list real built-in checks."""
+    source = root / "stock.xml"
+    source.write_text("<stock><count>2</count><city>杭州</city></stock>", encoding="utf8")
+    path, spec = build(
+        "manifest-version",
+        "build",
+        "--npm",
+        "fast-xml-parser@5.12.2",
+        "-e",
+        "fxparser stock.xml -o items.json",
+        "-s",
+        source,
+    )
+    assert any("version lookup" in note for note in spec["warnings"]), spec["warnings"]
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#zip:visible").wait_for()
+    data = downloads(page, ["items.json", "output.txt"])
+    assert json.loads(data["items.json"])["stock"]["city"] == "杭州"
+    query = root / "clear.sql"
+    query.write_text("DELETE FROM stocks;\\n")
+    path, _ = build("listed-assets", "build", "--npm", "sql-lint@1.0.2", "-s", query)
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#save:visible").wait_for()
+    data = downloads(page, ["output.txt"])["output.txt"]
+    assert b"missing-where" in data and b"clear.sql" in data and b"WHERE" in data, data
+    print("PASS installed manifest version fallback and directory-based check discovery")
+
+
+def loader_bridges(page, root):
+    """The WASM alias is explicit and a partial input must never become output."""
+    sample = root / "stock.xml"
+    sample.write_text('<test id="map"><x>中文 &amp; pear</x></test>', encoding="utf-8")
+    path, _ = build(
+        "expat",
+        "build",
+        "--npm",
+        "xml2json-cli@1.1.1",
+        "--with",
+        "node-expat@npm:expat-wasm@5.0.2",
+        "-e",
+        "xml2json stock.xml inventory.json",
+        "-s",
+        sample,
+    )
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    filename, data = download(page)
+    assert filename == "inventory.json"
+    assert json.loads(data) == {"test": {"id": "map", "x": "中文 & pear"}}
+    for xml, error in [
+        ("<test><a></test>", "mismatched tag"),
+        ("<test><x>open", "no element found"),
+        ("<!DOCTYPE root><test/>", "Document type declarations"),
+    ]:
+        page.locator(".file-text").fill(xml)
+        page.locator("#run").click()
+        page.locator("#message:visible").wait_for()
+        assert error in page.locator("#log").text_content(), page.locator("#message").text_content()
+        assert page.locator("#save").is_hidden()
+    page.locator("#reset").click()
+    page.locator("#run").click()
+    assert download(page)[1] == data
+    print("PASS explicit SAX adapter, malformed and truncated XML, DTD rejection and reset")
+
+
 def file_roles(page, folder):
     script = folder / "copy.mjs"
     script.write_text("""
@@ -558,6 +990,14 @@ if __name__ == "__main__":
         edit(page, path)
         typescript(page)
         project(page, Path(temp))
+        nested_tasks(page, Path(temp))
+        threaded_command(page, Path(temp))
+        spawned_command(page, Path(temp))
+        node_adapters(page, Path(temp))
+        compression(page, Path(temp))
+        compiler_service(page, Path(temp))
+        registry_assets(page, Path(temp))
+        loader_bridges(page, Path(temp))
         codegen(page, Path(temp))
         executable_input(page, Path(temp))
         multiple_commands(page)

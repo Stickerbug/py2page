@@ -1,9 +1,9 @@
 {
   "command": "py2page bundle examples/mixed.zh.toml --compact --language zh --verify --task all --zip -o mixed-zh.html",
   "file": "mixed-zh.html",
-  "sha256": "af0f691dd5bee9665237ad4a15c4105089d85f2bd2f8293d178004af682c6e37",
-  "bytes": 2059126,
-  "archiveBytes": 1556111,
+  "sha256": "2d30b72865296f121e10e3d618ac5bd8307284865cd68e7e9593ef98a4c02802",
+  "bytes": 2064680,
+  "archiveBytes": 1559617,
   "compiler": {
     "horizon": {
       "language": "C",

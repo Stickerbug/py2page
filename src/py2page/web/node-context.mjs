@@ -1,5 +1,5 @@
-// A worker owns a single invocation. Support synchronous resource scopes without
-// installing process-wide hooks. Only a native AsyncContext can cross awaits.
+// A worker owns a single invocation. Scope async continuations at their
+// call sites without changing Promise.prototype or leaving state on the worker.
 let current;
 let next = 1;
 let stores = new Map();
@@ -15,7 +15,9 @@ export class AsyncResource {
   #snapshot = globalThis.AsyncContext?.Snapshot && new AsyncContext.Snapshot();
   constructor(type, options = {}) {
     this.#trigger =
-      typeof options === "number" ? options : (options.triggerAsyncId ?? executionAsyncId());
+      typeof options === "number"
+        ? options
+        : (options.triggerAsyncId ?? executionAsyncId());
   }
   asyncId() {
     return this.#id;
@@ -53,7 +55,8 @@ export class AsyncResource {
 export class AsyncLocalStorage {
   constructor(options = {}) {
     this.defaultValue = options.defaultValue;
-    if (globalThis.AsyncContext?.Variable) this.native = new AsyncContext.Variable(options);
+    if (globalThis.AsyncContext?.Variable)
+      this.native = new AsyncContext.Variable(options);
   }
   getStore() {
     if (this.native) return this.native.get();
@@ -64,10 +67,14 @@ export class AsyncLocalStorage {
     const before = stores;
     try {
       stores = new Map(stores).set(this, value);
-      const result = fn(...args);
-      if (typeof result?.then === "function")
-        throw Error("AsyncLocalStorage across awaits needs browser AsyncContext");
-      return result;
+      // Async functions in modules using AsyncLocalStorage are lowered by
+      // the linker. Native async functions outside that graph still need
+      // native AsyncContext, which cannot be emulated by a global store.
+      if (fn?.constructor?.name === "AsyncFunction")
+        throw Error(
+          "This async callback needs browser AsyncContext or a compiled wrapper",
+        );
+      return fn(...args);
     } finally {
       stores = before;
     }
@@ -87,11 +94,17 @@ export class AsyncLocalStorage {
   }
 }
 
+globalThis.__bindContinuation = (fn) =>
+  stores.size || current ? AsyncResource.bind(fn) : fn;
+
 export function eventResource(EventEmitter) {
   return class EventEmitterAsyncResource extends EventEmitter {
     constructor(options = {}) {
       super(options);
-      this.asyncResource = new AsyncResource(options.name || this.constructor.name, options);
+      this.asyncResource = new AsyncResource(
+        options.name || this.constructor.name,
+        options,
+      );
       this.asyncResource.eventEmitter = this;
     }
     get asyncId() {
@@ -106,5 +119,22 @@ export function eventResource(EventEmitter) {
     emitDestroy() {
       this.asyncResource.emitDestroy();
     }
+  };
+}
+
+// Node returns a disposable listener, including for an already aborted signal.
+export function addAbortListener(signal, listener) {
+  if (
+    !signal ||
+    typeof signal.addEventListener !== "function" ||
+    typeof listener !== "function"
+  )
+    throw new TypeError("Expected an AbortSignal and listener");
+  if (signal.aborted) queueMicrotask(listener);
+  else signal.addEventListener("abort", listener, { once: true });
+  return {
+    [Symbol.dispose]() {
+      signal.removeEventListener("abort", listener);
+    },
   };
 }

@@ -70,6 +70,63 @@ class JavaScriptTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
 
+    def test_only_static_node_forwarders_are_accepted(self):
+        from py2page.js_launchers import dispatch
+
+        tree = npm.Tree(self.root)
+        path = "libexec/crop"
+        script = self.root / path
+        script.parent.mkdir()
+        (self.root / "run.js").write_text("console.log('go')")
+        script.write_text('#!/bin/sh\nset -e\nexec node "$(dirname "$0")/../run.js" "$@"\n')
+        self.assertEqual(dispatch(tree, "crop", path, []), ("run.js", set()))
+        script.write_text("""#!/usr/bin/env bash
+libexec_path="$(abs_dirname "$0")"
+export ROOT="$(abs_dirname "$libexec_path")"
+command="$1"
+command_path="$(command -v "crop-$command" || true)"
+shift
+exec "$command_path" "$@"
+""")
+        records = [{"command": "crop cut flower.png"}]
+        sub = script.with_name("crop-cut")
+        for bad in (
+            'node "$ROOT/run.js" "$@"',
+            'exec node "$ROOT/run.js $@',
+            "exec node $OTHER/run.js $@",
+            "exec node $ROOT/../run.js $@",
+            "exec node $ROOT/run.js $@ && echo test",
+            "exec node $ROOT/run.js --verbose $@",
+        ):
+            sub.write_text("#!/bin/sh\n" + bad + "\n")
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Shell launcher"):
+                dispatch(tree, "crop", path, records)
+        sub.write_text('#!/bin/sh\nexec node "$' + '{ROOT}/run.js" "$@"\n')
+        for missing in ([], [{"command": "crop .invalid"}], records + [{"command": "crop resize"}]):
+            with self.assertRaises(ValueError):
+                dispatch(tree, "crop", path, missing)
+        target, verbs = dispatch(tree, "crop", path, records)
+        self.assertEqual(verbs, {"cut"})
+        content = (self.root / target).read_text()
+        self.assertIn('require("./run.js")', content)
+        self.assertNotIn("flower.png", content)
+
+    def test_brotli_resource_is_opt_in_and_checked(self):
+        from py2page.javascript import brotli_resource
+
+        tree = npm.Tree(self.root)
+        tree.put(self.root / "main.js", b"require('node:zlib').gzipSync('abc')")
+        self.assertFalse(tree.uses_brotli)
+        self.assertEqual(pack_resources(tree), b"")
+        tree.put(self.root / "next.mjs", b"import {brotliDecompress} from 'node:zlib'")
+        self.assertTrue(tree.uses_brotli)
+        brotli_resource(tree)
+        self.assertEqual(len(tree.resources), 1)
+        self.assertTrue((self.root / tree.resources[0]).read_bytes().startswith(b"\0asm"))
+        self.assertIn("Brotli Authors", tree.notices["Brotli 1.2.1"])
+        with self.assertRaisesRegex(ValueError, "Reserved"):
+            brotli_resource(tree)
+
     def inspect(self, *args):
         cmd = parser().parse_args(["check", *map(str, args)])
         return plan(cmd)[2]
@@ -264,6 +321,15 @@ class JavaScriptTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "version range"):
                 npm.metadata("tool", "file:../../outside")
 
+    def test_scoped_cli_uses_its_own_launcher_without_overriding_a_pin(self):
+        meta = {"name": "@garden/cli", "bin": {"garden": "main.js", "garden-index": "index.js"}}
+        warnings = []
+        self.assertEqual(choose_bin(meta, None, warnings=warnings), ("garden", "main.js"))
+        self.assertTrue(warnings)
+        self.assertEqual(choose_bin(meta, "garden-index"), ("garden-index", "index.js"))
+        with self.assertRaisesRegex(ValueError, "--bin"):
+            choose_bin(meta, "wrong")
+
     def test_npm_additions_and_declared_aliases(self):
         with releases(
             dict(name="@scope/browser", version="1.0.0"), dict(name="math", version="2.4.0")
@@ -286,14 +352,104 @@ class JavaScriptTests(unittest.TestCase):
             with self.subTest(pins=pins), self.assertRaises(ValueError):
                 npm.overrides(pins)
 
+    def test_alias_reuse_respects_nested_semver(self):
+        with releases(
+            dict(name="parent", version="2.0.0", dependencies={"compiler": "^2"}),
+            dict(name="old", version="1.0.0", dependencies={"compiler": "^1"}),
+            dict(name="browser", version="2.0.1"),
+            dict(name="compiler", version="1.3.0"),
+        ):
+            tree = npm.Tree(self.root)
+            direct = npm.overrides(["compiler@npm:browser@2.0.1"])
+            tree.install(dict(dependencies={"old": "1.0.0", "parent": "2.0.0"}), direct=direct)
+            self.assertFalse((self.root / "node_modules/parent/node_modules/compiler").exists())
+            nested = self.root / "node_modules/old/node_modules/compiler/package.json"
+            self.assertEqual(json.loads(nested.read_text())["version"], "1.3.0")
+            self.assertEqual(len(tree.packages), 4)
+
+    def test_versioned_archive_has_one_root(self):
+        packed = archive([("Math-v2.0.2/build/cli.js", b"program")])
+        files = list(npm.entries(packed, "math"))
+        self.assertEqual([(str(k), v) for k, v in files], [("build/cli.js", b"program")])
+        for root in ("Math-v2.0.3", "math-v2.0.2", "Other-v2.0.2"):
+            with self.subTest(root=root), self.assertRaises(ValueError):
+                list(
+                    npm.entries(
+                        archive([("Math-v2.0.2/readme.txt", b""), (root + "/code.js", b"")]), "math"
+                    )
+                )
+        with self.assertRaises(ValueError):
+            list(npm.entries(packed, "other"))
+
+    def test_long_published_peer_range_is_still_bounded(self):
+        peers = " || ".join(f"^1.{i}.0" for i in range(20))
+        self.assertEqual(npm.dependencies({"peerDependencies": {"first": peers}}), {"first": peers})
+        self.assertTrue(list(npm.matching(["1.17.0"], peers)))
+        for spec in ("a" * 1025, " || ".join(["^1"] * 33)):
+            with self.assertRaises(ValueError):
+                npm.dependencies({"dependencies": {"first": spec}})
+
+    def test_native_peer_retry_stays_within_the_declared_range(self):
+        spec = {"peerDependencies": {"compiler": ">=2.1.0"}}
+        variants = {"cli-linux-arm": "3.1.0", "cli-darwin-x64": "3.1.0"}
+        latest = dict(name="compiler", version="3.1.0", optionalDependencies=variants)
+        with releases(
+            dict(name="compiler", version="2.0.0", main="old.js"),
+            dict(name="compiler", version="2.4.1", main="ok.js"),
+            dict(name="compiler", version="2.5.0-rc.1", main="unstable.js"),
+            latest,
+        ):
+            tree = npm.Tree(self.root)
+            tree.install(spec)
+            hint = npm.native_peer(spec, tree.packages, {})
+            self.assertEqual(hint, {"name": "compiler", "version": "3.1.0", "range": ">=2.1.0"})
+            self.assertEqual(npm.previous_peer(hint), "compiler@2.4.1")
+            self.assertIsNone(npm.previous_peer(dict(hint, range="^3")))
+            self.assertIsNone(npm.native_peer(spec, tree.packages, {"compiler": "3.1.0"}))
+            self.assertIsNone(npm.native_peer(spec, tree.packages * 2, {}))
+            self.assertIsNone(
+                npm.native_peer(dict(spec, dependencies={"compiler": "*"}), tree.packages, {})
+            )
+            self.assertIsNone(
+                npm.native_peer(spec, [dict(tree.packages[0], nativeVariants=False)], {})
+            )
+
+    def test_launcher_requirement_requires_a_unique_published_range(self):
+        def hint(spec="~2.0.1", names=("format",), deps=None, overrides=None):
+            return npm.launcher_requirement(
+                {"devDependencies": {"format": spec}, "dependencies": deps or {}},
+                names,
+                overrides or {},
+            )
+
+        self.assertEqual(hint(), {"name": "format", "range": "~2.0.1"})
+        for value in (
+            "latest",
+            "*",
+            "file:local",
+            "npm:test@1.0.0",
+            "1.0.1 || 3",
+            "https://x.invalid",
+            None,
+            {},
+            True,
+        ):
+            self.assertIsNone(hint(value))
+        self.assertIsNone(hint(names=("not-offered",)))
+        self.assertIsNone(hint(names=("format", "extra")))
+        self.assertIsNone(hint(deps={"format": "^1"}))
+        self.assertIsNone(hint(overrides={"format": "1.0.0"}))
+
     def test_resource_payload_uses_unencoded_bytes(self):
         tree = npm.Tree(self.root / "app")
         for name, data in [("b.wasm", b"\x00asm"), ("a.json", b"{}"), ("empty.json", b"")]:
             tree.put(tree.root / name, data)
             tree.resources.append(name)
         tree.resources.append("b.wasm")
-        self.assertEqual(pack_resources(tree), b"{}\x00asm")
-        index = json.loads((self.root / "resources.json").read_text())
+        data = pack_resources(tree)
+        offset = int.from_bytes(data[:4], "little") + 4
+        self.assertEqual(data[offset:], b"{}\x00asm")
+        index = json.loads(data[4:offset])
         self.assertEqual(
             index, [["/app/a.json", 0, 2], ["/app/b.wasm", 2, 4], ["/app/empty.json", 6, 0]]
         )

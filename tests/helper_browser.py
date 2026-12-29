@@ -51,6 +51,26 @@ stdin = sp.check_output(["gofmt"], input=source.read_bytes())
 p = sp.run(["gofmt", "-w", source], capture_output=True, check=True)
 assert p.stdout == p.stderr == b""
 assert source.read_bytes() == stdin
+
+script = Path("picked.py")
+script.write_text("import os\nimport abc\n\ndef f(x,y):return x+y\n")
+config = Path("checks.toml")
+config.write_text('[lint]\nselect=["F401"]\n')
+def ruff(*args, **kw):
+    return sp.run(["ruff",*args],capture_output=True,text=True,**kw)
+
+result=ruff("check","--config",config,script)
+assert result.returncode==1 and "F401" in result.stdout, result
+assert ruff("check","--fix",script).returncode==2
+assert ruff("format","--check",script).returncode==1
+assert ruff("check","--config",config,"--fix","--unsafe-fixes",script).returncode==0
+assert ruff("format","--config","line-length=60",".").returncode==0
+assert script.read_text().strip()=="def f(x, y):\n    return x + y",script.read_text()
+assert ruff("format","--check",script).returncode==0
+assert ruff("format","-",input="a=1").stdout=="a = 1\n"
+assert ruff("format","--config","/not/a/real/path.toml",script).returncode==2
+script.unlink()
+config.unlink()
 """
 
 
@@ -81,6 +101,8 @@ def main():
             "python format.py main.go",
             "--helper-tool",
             "jq",
+            "--helper-tool",
+            "ruff",
             "--helper-wasm",
             wasm,
             "--serial-threads",
@@ -91,13 +113,17 @@ def main():
         )
         tools = spec["helpers"]["tools"]
         assert tools["jq"]["kind"] == "builtin" and tools["gofmt"]["kind"] == "wasi"
+        assert tools["ruff"]["kind"] == "builtin"
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
         result = {}
         try:
             files, log = observe(browser, page, result)
             assert result["requests"] == result["rc"] == 0, (result, log)
             assert files == {"main.go": subprocess.check_output(["gofmt"], input=GO)}, files
-            print("PASS jq, serial jobs and WASI gofmt match native file bytes", browser.version)
+            print(
+                "PASS Ruff fixes and formatting, jq, serial jobs and WASI gofmt parity",
+                browser.version,
+            )
         finally:
             browser.close()
 

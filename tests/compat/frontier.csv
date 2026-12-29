@@ -1,0 +1,26 @@
+package,version,command,repository
+geomet,1.1.0,geomet harbor.wkt,https://pypi.org/project/geomet
+gpxcsv,0.3.1,gpxcsv hike.gpx -o track.csv,https://pypi.org/project/gpxcsv
+climage,0.2.2,climage --unicode --truecolor --cols 24 seal.png,https://pypi.org/project/climage
+inscriptis,2.9.0,inscript article.html -o article.txt,https://pypi.org/project/inscriptis
+readability-lxml,0.9,python -m readability story.html,https://pypi.org/project/readability-lxml
+python-jsonpath,2.4.1,json path -q '$.plots[*].tree' -f garden.json -o names.json,https://pypi.org/project/python-jsonpath
+jello,2.2.0,jello '_.plots[0].baskets + _.plots[1].baskets' -f garden.json,https://pypi.org/project/jello
+csv2table,0.5.0,csv2table harvest.csv,https://pypi.org/project/csv2table
+goodtables,2.5.4,goodtables --json harvest.csv,https://pypi.org/project/goodtables
+nbclient,0.11.0,jupyter-execute --inplace rows.ipynb,https://pypi.org/project/nbclient
+pydoctor,25.10.1,pydoctor --make-intersphinx --project-name=Grove --html-output site grove.py,https://pypi.org/project/pydoctor
+docstrfmt,2.2.1,docstrfmt notes.rst,https://pypi.org/project/docstrfmt
+pyroma,5.0.1,pyroma .,https://pypi.org/project/pyroma
+nox,2026.12.24,nox --list,https://pypi.org/project/nox
+doit,0.37.0,doit list,https://pypi.org/project/doit
+build,1.6.1,pyproject-build --wheel --no-isolation,https://pypi.org/project/build
+docspec,2.2.2,docspec api.json --dump-tree,https://pypi.org/project/docspec
+pprintpp,0.4.0,pypprint,https://pypi.org/project/pprintpp
+sqlvalidator,0.0.20,sqlvalidator --format sales.py,https://pypi.org/project/sqlvalidator
+pyment,0.3.3,pyment -w baskets.py,https://pypi.org/project/pyment
+mccabe,0.7.0,python -m mccabe --min 2 price.py,https://pypi.org/project/mccabe
+hypothesis,6.179.0,hypothesis write json.loads,https://pypi.org/project/hypothesis
+simplejson,4.3.0,python -m simplejson.tool event.json,https://pypi.org/project/simplejson
+pipdeptree,4.2.23,pipdeptree --packages pipdeptree -o json,https://pypi.org/project/pipdeptree
+ipynb-py-convert,0.4.6,ipynb-py-convert rows.ipynb rows.py,https://pypi.org/project/ipynb-py-convert

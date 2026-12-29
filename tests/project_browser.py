@@ -24,6 +24,388 @@ def run(page):
     return download(page)
 
 
+def vector_graphics(page, tmp):
+    source = tmp / "print.svg"
+    source.write_text("""<svg xmlns="http://www.w3.org/2000/svg" width="120" height="56">
+    <defs><linearGradient id="sky"><stop offset="0" stop-color="red"/>
+    <stop offset="1" stop-color="blue"/></linearGradient></defs>
+    <rect x="4" width="112" height="20" fill="url(#sky)"/>
+    <text x="4" y="46" font-size="22" fill="#231d28">Field</text></svg>""")
+    path, spec = build(
+        "drawing",
+        "build",
+        "--package",
+        "cairosvg==2.9.1",
+        "-e",
+        "cairosvg print.svg -o print.png",
+        "-s",
+        source,
+        "--compact",
+    )
+    assert spec["libraries"][0]["file"] == "libcairo.so.2"
+    page.goto(path.as_uri())
+    name, data = run(page)
+    assert name == "print.png" and data.startswith(b"\x89PNG")
+    # A missing Pixman constructor can produce a valid but completely blank PNG.
+    result = page.evaluate(
+        """async bytes => {
+      const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type:"image/png"}));
+      const ctx = new OffscreenCanvas(image.width,image.height).getContext("2d");
+      ctx.drawImage(image,0,0);
+      const rgba=x=>Array.from(ctx.getImageData(x,9,1,1).data);
+      const text=ctx.getImageData(0,25,120,31).data.filter((v,i)=>i%4===3 && v>128);
+      return [image.width,image.height,rgba(1),rgba(8),rgba(112),text.length];
+    }""",
+        list(data),
+    )
+    w, h, clear, left, right, ink = result
+    assert (w, h) == (120, 56) and clear[3] == 0
+    assert left[0] > 230 and left[2] < 25 and right[2] > 230 and right[0] < 25, result
+    assert 12 < ink < 800, result
+    page.locator("input[type=file]").set_input_files(
+        {"name": "bad.svg", "mimeType": "image/svg+xml", "buffer": b"<svg><g></svg>"}
+    )
+    page.locator("#run").click()
+    page.locator("#message:visible").wait_for()
+    assert "mismatched tag" in page.locator("#log").text_content()
+    assert page.locator("#save").is_hidden()
+    page.locator("#reset").click()
+    assert run(page) == (name, data)
+    print("PASS CairoSVG shared library, PNG gradient, transparency, text, invalid input and reset")
+
+
+def print_documents(page, tmp):
+    """Check downloaded PDF text and embedded fonts after input replacement."""
+    from pypdf import PdfReader
+
+    source = tmp / "article.html"
+    source.write_text(
+        '<!doctype html><meta charset="UTF-8"><h1>Winter</h1><b>试验 2026</b>'
+        '<p style="break-before:page">L’été à Montréal</p>',
+        encoding="utf8",
+    )
+    path, spec = build(
+        "paged",
+        "build",
+        "--package",
+        "weasyprint==70.0",
+        "-e",
+        "weasyprint article.html article.pdf",
+        "-s",
+        source,
+        "--compact",
+        "--fast-start",
+    )
+    assert len(spec["libraries"]) == 4
+    page.goto(path.as_uri())
+    name, pdf = run(page)
+    assert name == "article.pdf"
+    pages = PdfReader(io.BytesIO(pdf)).pages
+    assert len(pages) == 2
+    title = pages[0].extract_text()
+    assert "Winter" in title and "试验 2026" in title, title
+    assert "L’été à Montréal" in pages[1].extract_text()
+    fonts = pages[0]["/Resources"]["/Font"]
+    assert any("Droid-Sans" in f.get("/BaseFont", "") for f in fonts.values())
+    assert ".notdef" not in page.locator("#log").text_content()
+    page.locator("input[type=file]").set_input_files(
+        {"name": "article.html", "mimeType": "text/html", "buffer": b"<h1>August in Lima</h1>"}
+    )
+    name, pdf = run(page)
+    pages = PdfReader(io.BytesIO(pdf)).pages
+    assert len(pages) == 1 and pages[0].extract_text().strip() == "August in Lima"
+    print("PASS paged PDF, Latin and CJK glyphs, styles, rerun with replaced input")
+
+
+def onnx_runtime(page, tmp):
+    # Tiny, self-authored ONNX IR9/opset18 graph, no data files or downloaded model.
+    # Inputs x,y float32[n,2]. Outputs x+y and (x+y)*y, checked with native ORT 1.32.0.
+    script = tmp / "inference.py"
+    script.write_text("""import base64, json
+import numpy as np
+import onnxruntime as ort
+model=base64.b64decode('CAk6mgEKEAoBeAoBeRIDc3VtIgNBZGQKFQoDc3VtCgF5EgZzY2FsZWQiA011bBIQcm93LWNhbGN1bGF0aW9uc1oUCgF4Eg8KDQgBEgkKAxIBbgoCCAJaFAoBeRIPCg0IARIJCgMSAW4KAggCYhYKA3N1bRIPCg0IARIJCgMSAW4KAggCYhkKBnNjYWxlZBIPCg0IARIJCgMSAW4KAggCQgQKABAS')
+s=ort.InferenceSession(model,providers=['CPUExecutionProvider'])
+assert [(a.name,a.shape,a.type) for a in s.get_inputs()]==[('x',['n',2],'tensor(float)'),('y',['n',2],'tensor(float)')]
+assert [v.name for v in s.get_outputs()]==['sum','scaled']
+inputs={'x':np.array([[2,3],[7,-5]],dtype='float32'),'y':[[3,4],[-1,1.5]]}
+both=s.run(None,inputs)
+assert np.array_equal(s.run(['scaled'],inputs)[0],both[1])
+try:s.run(None,dict(inputs,x=np.array([[1,2]],dtype='int32')))
+except TypeError:pass
+else:raise ValueError("Invalid dtype was accepted")
+s.close()
+print(json.dumps([v.tolist() for v in both]))
+""")
+    path, spec = build(
+        "onnx-runtime", "build", script, "--onnx-runtime", "-e", "python inference.py", "--compact"
+    )
+    assert spec["onnxRuntime"] == "1.31.1" and len(spec["libraries"]) == 2
+    page.goto(path.as_uri())
+    actual = json.loads(run(page)[1])
+    assert actual == [[[5.0, 7.0], [6.0, -3.5]], [[15.0, 28.0], [-6.0, -5.25]]], actual
+    print("PASS ONNX Runtime Web vs native numeric predictions, repeated session and dtype checks")
+
+
+def notebook_kernel(page, tmp):
+    def notebook(*cells, language="python"):
+        return json.dumps(
+            {
+                "nbformat": 4,
+                "nbformat_minor": 5,
+                "metadata": {
+                    "kernelspec": {
+                        "language": language,
+                        "name": language + "3",
+                        "display_name": language,
+                    }
+                },
+                "cells": [
+                    {
+                        "id": f"cell-{i}",
+                        "cell_type": "code",
+                        "metadata": {},
+                        "outputs": [],
+                        "execution_count": None,
+                        "source": [code],
+                    }
+                    for i, code in enumerate(cells)
+                ],
+            }
+        )
+
+    source = tmp / "table.ipynb"
+    source.write_text(
+        notebook(
+            'value=9; print("café")',
+            "import asyncio; await asyncio.sleep(0); value * 5",
+            'from IPython.display import display, Markdown; display(Markdown("**Peaches**"))',
+            'print("again",value+3)',
+        ),
+        encoding="utf8",
+    )
+    path, spec = build(
+        "notebook",
+        "build",
+        "--package",
+        "nbclient==0.11.0",
+        "--notebook-kernel",
+        "-e",
+        "jupyter-execute --inplace table.ipynb",
+        "-s",
+        source,
+        "--compact",
+        "--fast-start",
+    )
+    assert spec["notebookKernel"] and spec["taskOnly"]
+    page.goto(path.as_uri())
+    assert page.locator("#code-warning").is_visible()
+    name, data = run(page)
+    assert name == "table.ipynb"
+    cells = json.loads(data)["cells"]
+    assert [c["execution_count"] for c in cells] == [1, 2, 3, 4]
+    a, b, c, d = (cell["outputs"] for cell in cells)
+    assert "".join(a[0]["text"]).strip() == "café", a
+    assert b[0]["output_type"] == "execute_result" and b[0]["data"]["text/plain"] == ["45"], b
+    assert c[0]["output_type"] == "display_data" and c[0]["data"]["text/markdown"] == [
+        "**Peaches**"
+    ], c
+    assert "".join(d[0]["text"]).strip() == "again 12", d
+
+    for body, message in [
+        (notebook("value * 2"), "NameError"),
+        (notebook('print("ignore")', language="julia"), "Only Python notebooks"),
+    ]:
+        page.locator("input[type=file]").set_input_files(
+            {"name": "other.ipynb", "mimeType": "application/x-ipynb+json", "buffer": body.encode()}
+        )
+        page.locator("#run").click()
+        page.locator("#message:visible").wait_for(timeout=70000)
+        assert message in page.locator("#log").text_content(), page.locator("#log").text_content()[
+            -1200:
+        ]
+        assert not page.locator("#save").is_visible()
+    print(
+        "PASS IPython cells, top-level await, displays, worker isolation and unsupported kernel rejection"
+    )
+
+
+def html_documents(page, tmp):
+    source = tmp / "article.html"
+    source.write_text(
+        "<article><h1>Street markets</h1><p>July: <b>桃</b> &amp; plums.</p></article>",
+        encoding="utf8",
+    )
+    path, spec = build(
+        "html-documents",
+        "build",
+        "--package",
+        "turbohtml==1.18.2",
+        "-e",
+        "turbohtml to-markdown article.html -o article.md",
+        "-e",
+        "turbohtml to-text article.html -o article.txt",
+        "-s",
+        source,
+        "--compact",
+    )
+    assert any(w["name"] == "turbohtml" and w.get("browserPort") for w in spec["packages"])
+    page.goto(path.as_uri())
+    name, data = run(page)
+    text = data.decode()
+    assert name == "article.md" and "# Street markets" in text and "<strong>桃</strong>" in text, (
+        text
+    )
+    page.get_by_role("tab").last.click()
+    name, data = run(page)
+    text = data.decode()
+    assert name == "article.txt" and "July: 桃 & plums." in text and "**" not in text, text
+    print("PASS original turbohtml CLI, HTML to Unicode Markdown and plain text")
+
+
+def archive_tools(page, tmp):
+    code = tmp / "compress.py"
+    code.write_text("""from pathlib import Path
+import brotli, pyppmd, py7zr
+raw=Path("data.bin").read_bytes()
+assert brotli.decompress(brotli.compress(raw))==raw
+try:
+    pyppmd.Ppmd7Decoder(6,1<<20).decode(b"hello",10)
+except NotImplementedError as error:
+    assert "native threads" in str(error)
+else:
+    raise AssertionError("PPMd stream decoding unsupported")
+with py7zr.SevenZipFile("bundle.7z","w") as z:
+    z.write("data.bin","parts/data.bin")
+with py7zr.SevenZipFile("bundle.7z","r") as z:
+    z.extractall("readback")
+p=Path("readback/parts/data.bin")
+assert p.read_bytes()==raw
+p.unlink()
+""")
+    data = tmp / "data.bin"
+    data.write_bytes(bytes(range(256)) * 100)
+    path, spec = build(
+        "archive-roundtrip",
+        "build",
+        code,
+        "--with",
+        "py7zr==1.1.5",
+        "-e",
+        "python compress.py data.bin",
+        "-s",
+        data,
+        "--task-only",
+        "--compact",
+    )
+    assert {"pyppmd", "pybcj", "brotli", "inflate64"} <= {
+        p["name"] for p in spec["packages"] if p.get("browserPort")
+    }
+    page.goto(path.as_uri())
+    name, archive = run(page)
+    assert (
+        name == "bundle.7z"
+        and archive.startswith(b"7z\xbc\xaf")
+        and len(archive) < len(data.read_bytes())
+    )
+    print("PASS 7z binary round trip, Brotli and explicit unsupported PPMd decoding")
+
+
+def native_ports(page, tmp):
+    """One real task per ABI in the same interpreter, including a repeat."""
+    script = tmp / "graphics.py"
+    script.write_text("""import sass, pathops, zlib, zopfli.zlib, zopfli.png, struct, binascii
+try:
+    sass.compile(string='div { color:')
+except sass.CompileError:
+    pass
+else:
+    raise AssertionError("malformed Sass parsed")
+css = sass.compile(string='$s: 3px; .stem { width: 4 * $s; }', output_style='compressed')
+assert css.strip()=='.stem{width:12px}', css
+def square(x):
+    p = pathops.Path()
+    p.moveTo(x, 0)
+    p.lineTo(x+10, 0)
+    p.lineTo(x+10, 10)
+    p.lineTo(x, 10)
+    p.close()
+    return p
+a,b = square(0), square(7)
+assert pathops.op(a,b,pathops.PathOp.INTERSECTION).area == 30
+assert pathops.op(a,b,pathops.PathOp.UNION).area == 170
+assert zlib.decompress(zopfli.zlib.compress(css.encode())).decode() == css
+def chunk(key,b):
+    return struct.pack('>I',len(b))+key+b+struct.pack('>I',binascii.crc32(key+b))
+png = (bytes.fromhex('89504e470d0a1a0a')+
+       chunk(b'IHDR',struct.pack('>IIBBBBB',40,40,8,2,0,0,0))+
+       chunk(b'IDAT',zlib.compress((bytes(1)+b'RGB'*40)*40,0))+chunk(b'IEND',b''))
+optimized = zopfli.png.optimize(png)
+assert optimized.startswith(png[:16]) and len(optimized) < len(png)//2
+open('card.png','wb').write(optimized)
+""")
+    path, spec = build(
+        "ports",
+        "build",
+        script,
+        "--with",
+        "libsass==0.23.0",
+        "--with",
+        "skia-pathops==0.9.2",
+        "--with",
+        "zopfli==0.4.3",
+        "--compact",
+    )
+    assert {d["name"] for d in spec["packages"] if d.get("browserPort")} == {
+        "libsass",
+        "skia-pathops",
+        "zopfli",
+    }
+    page.goto(path.as_uri())
+    name, data = run(page)
+    assert name == "card.png"
+    assert page.evaluate(
+        """async bytes=>{
+        const image = await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:"image/png"}));
+        const ctx = new OffscreenCanvas(40,40).getContext("2d");
+        ctx.drawImage(image,0,0);
+        return Array.from(ctx.getImageData(39,39,1,1).data);
+    }""",
+        list(data),
+    ) == [82, 71, 66, 255]
+    assert run(page) == (name, data)
+    print(
+        "PASS native Sass diagnostics, pathops union and intersection, zlib round trip and PNG pixels"
+    )
+
+
+def browser_wheel(page, tmp):
+    """A locally supplied extension must select its exact ABI, even off the default target."""
+    from py2page.packages import fetch, runtime
+    from py2page.runtimes import RUNTIMES
+
+    target = RUNTIMES["3.13"]
+    entry = json.loads(runtime(target)["pyodide-lock.json"])["packages"]["ujson"]
+    wheel = tmp / entry["file_name"]
+    wheel.write_bytes(fetch(target.cdn + entry["file_name"], entry["sha256"]))
+    script = tmp / "local_json.py"
+    script.write_text("""import ujson
+assert ujson.__file__.startswith('/pkgs/') and ujson.__file__.endswith('.so')
+print(ujson.dumps({"total":sum(ujson.loads("[9, 16, 25]"))}))
+""")
+    path, spec = build("local-wheel", "build", script, "--wheel", wheel, "--compact")
+    assert spec["python"] == target.python
+    package = next(p for p in spec["packages"] if p["name"] == "ujson")
+    assert (
+        not package["builtin"]
+        and package["sha256"] == entry["sha256"]
+        and str(tmp) not in str(package)
+    )
+    page.goto(path.as_uri())
+    assert run(page) == ("output.txt", b'{"total":50}\n')
+    print("PASS local binary wheel, automatic ABI, import and real JSON conversion")
+
+
 def script_imports(page, tmp):
     package = tmp / "pricing"
     package.mkdir()
@@ -271,6 +653,63 @@ def raw_app(page, tmp):
     assert page.locator("#command").text_content() == "python -m demo"
 
 
+def streams_and_pools(page, tmp):
+    src = tmp / "work.py"
+    src.write_text("""import os,sys
+import multiprocessing.pool as mp
+from multiprocessing.dummy import Pool
+from pathlib import Path
+values=[]
+with Pool(2,initializer=values.append,initargs=(4,)) as batch:
+    job=batch.map_async(abs,[-1,-2],callback=values.extend)
+    assert job.ready() and job.successful() and job.get()==[1,2]
+    assert values==[4,1,2]
+    assert batch.starmap(pow,[(2,3),(3,2)])==[8,9]
+    assert list(batch.imap_unordered(str,range(3)))==["0","1","2"]
+    errors=[]
+    bad=batch.apply_async(int,("NaN",),error_callback=errors.append)
+    assert not bad.successful() and len(errors)==1
+    try: bad.get()
+    except ValueError: pass
+    else: raise AssertionError("missing pool error")
+batch.join()
+assert mp.Pool is not mp.ThreadPool
+Path(".reports").mkdir()
+Path(".reports/tmp").write_text("hidden")
+print("input")
+os.write(2,b"warning\\n")
+print("result")
+sys.exit(2)
+""")
+    path, spec = build(
+        "streams",
+        "build",
+        src,
+        "-e",
+        "python work.py",
+        "--serial-threads",
+        "--fast-start",
+        "--merge-stderr",
+        "--exit-code",
+        "0,2",
+        "--verify",
+        "--expect",
+        "input\nwarning\nresult",
+        "--expect-file",
+        "output.txt",
+    )
+    assert spec["verification"]["exit_code"] == 2
+    page.goto(path.as_uri())
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for()
+    assert page.locator("#zip").is_visible(), page.locator("#log").text_content()
+    assert downloads(page, ["output.txt", ".reports/tmp"]) == {
+        "output.txt": b"input\nwarning\nresult\n",
+        ".reports/tmp": b"hidden",
+    }
+    print("PASS serial thread pools, merged descriptors, hidden files and diagnostic status")
+
+
 def child_app(page, tmp):
     parent, child = tmp / "parent.py", tmp / "child.py"
     parent.write_text(
@@ -283,6 +722,7 @@ except OSError as err:
     assert err.errno == errno.ENOSYS, err
 else:
     raise RuntimeError("Unexpected PTY")
+Path("/work/upload.py").write_text("raise ValueError('must not run')")
 Path("erase").write_bytes(b"old")
 Path("edit").write_bytes(b"start")
 for args, opts, error in [
@@ -290,6 +730,8 @@ for args, opts, error in [
     (["missing"], {"env":{"MODE":"quiet"}}, FileNotFoundError),
     (["echo"], {"shell": True}, ValueError),
     (["python", "-c", "print(2)"], {}, ValueError),
+    (["python","/work/upload.py"],{},ValueError),
+    (["python","/src/../work/upload.py"],{},ValueError),
 ]:
     try:
         subprocess.run(args, **opts)
@@ -297,7 +739,20 @@ for args, opts, error in [
         pass
     else:
         raise RuntimeError("Unexpected child")
+Path("upload.py").unlink()
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    scratch=Path(tmp)
+    (scratch/"state").write_text("first")
+    subprocess.run([sys.executable,"/src/child.py","job"],cwd=tmp,check=True)
+    assert (scratch/"state").read_text()=="first/nested"
+    assert (scratch/"more/data").read_text()=="ok"
 payload = "abc樹".encode() + bytes([0,255])
+Path("nest").mkdir()
+subprocess.run(["python", "-m", "child", "relative"], cwd="nest",
+               env={"ONLY_CHILD": "fresh"}, check=True)
+assert "ONLY_CHILD" not in os.environ and Path("nest/note").read_text() == "ok"
+Path("nest/note").unlink()
 reply = subprocess.run([sys.executable, "-m", "child", "a b"], input=payload,
                        capture_output=True, check=True)
 assert reply.stdout == payload * 2, reply
@@ -310,6 +765,17 @@ assert Path("out/test.bin").read_bytes() == payload
     child.write_text(
         """import sys, os
 from pathlib import Path
+if sys.argv[1:]==["job"]:
+    assert Path.cwd().is_relative_to("/__job")
+    Path("state").write_text(Path("state").read_text()+"/nested")
+    Path("more").mkdir()
+    Path("more/data").write_text("ok")
+    sys.exit()
+if sys.argv[1:] == ["relative"]:
+    assert Path.cwd() == Path("/work/nest") and "REPORT_UNIT" not in os.environ
+    assert os.environ["ONLY_CHILD"] == "fresh"
+    Path("note").write_text("ok")
+    sys.exit()
 assert sys.argv[1:] == ["a b"]
 assert os.environ["REPORT_UNIT"] == "ft"
 with open("edit", "rU") as handle:
@@ -350,6 +816,78 @@ Path("out/test.bin").write_bytes(data)
     }
 
 
+def git_queries(page, tmp):
+    script = tmp / "inspect_tree.py"
+    script.write_text("""import os, sys, subprocess, tempfile, threading
+from dulwich.repo import Repo
+from pathlib import Path
+
+def git(*args, **kw):
+    return subprocess.run(["git", *args], capture_output=True, **kw)
+
+outer = threading.current_thread()
+captured = []
+job = threading.Thread(target=lambda: captured.append(threading.current_thread()),daemon=True)
+job.start()
+job.join()
+assert captured == [job] and threading.current_thread() is outer
+assert git("rev-parse","--show-toplevel").returncode == 128
+assert git("hash-object","--stdin",input=b"hello\\n",check=True).stdout.strip() == b"ce013625030ba8dba906f756967f9e9ca394464a"
+with tempfile.TemporaryDirectory(dir=".") as folder:
+    path = Path(folder).resolve()
+    with Repo.init(str(path), default_branch=b"orchard"):
+        pass
+    assert git("rev-parse","--show-toplevel",cwd=path,check=True).stdout.strip() == bytes(path)
+    assert git("-C",folder,"symbolic-ref","--short","HEAD",check=True).stdout == b"orchard\\n"
+    assert git("push","origin","HEAD",cwd=path).returncode == 129
+print("checked")
+""")
+    path, spec = build(
+        "local-repository-query",
+        "build",
+        script,
+        "--helper-tool",
+        "git",
+        "--serial-threads",
+        "-e",
+        "python inspect_tree.py",
+        "--timeout",
+        "170",
+    )
+    assert spec["helpers"]["tools"]["git"]["kind"] == "git"
+    page.goto(path.as_uri())
+    assert run(page) == ("output.txt", b"checked\n")
+    print(
+        "PASS local Git queries, missing repository, unsupported operations and serial job identity"
+    )
+
+
+def independent_jobs(page, root):
+    script = root / "batch.py"
+    script.write_text("""
+import multiprocessing as mp
+init=[]
+with mp.Pool(3, initializer=init.append, initargs=("seed",)) as jobs:
+    assert init==["seed"]
+    assert jobs.apply_async(sum,([3,4],)).get()==7
+    with mp.Lock():
+        print(*jobs.map(abs, [-1,-4,-9]))
+    try:
+        mp.Pool(maxtasksperchild=3)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("worker recycling unsupported")
+""")
+    path, spec = build(
+        "jobs", "build", script, "-e", "python batch.py", "--serial-pool", "--fast-start"
+    )
+    assert spec.get("serialPool") and "serialThreads" not in spec
+    page.goto(path.as_uri())
+    assert run(page) == ("output.txt", b"1 4 9\n")
+    print("PASS explicit independent jobs, locks, callbacks and pool limits")
+
+
 def main():
     BUILD.mkdir(exist_ok=True)
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
@@ -368,8 +906,19 @@ def main():
         adaptive_build(Path(tmp))
         inferred_apps(page)
         raw_app(page, Path(tmp))
+        streams_and_pools(page, Path(tmp))
+        independent_jobs(page, Path(tmp))
         child_app(page, Path(tmp))
+        git_queries(page, Path(tmp))
         script_imports(page, Path(tmp))
+        browser_wheel(page, Path(tmp))
+        vector_graphics(page, Path(tmp))
+        native_ports(page, Path(tmp))
+        print_documents(page, Path(tmp))
+        onnx_runtime(page, Path(tmp))
+        notebook_kernel(page, Path(tmp))
+        html_documents(page, Path(tmp))
+        archive_tools(page, Path(tmp))
         assert not issues, issues
         print(
             "Project, folder, module, raw I/O and child commands passed in Chromium",

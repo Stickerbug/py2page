@@ -1,19 +1,24 @@
 """Resolver and static source checks with small, in-memory releases."""
 
+import base64
 import hashlib
 import io
 import json
+import tempfile
 import unittest
 import zipfile
+from pathlib import Path
 from unittest.mock import patch
 
 from packaging.requirements import Requirement
 
 from py2page.build import format_hints
 from py2page.cli import parser, plan
+from py2page.optional import declared_provider
 from py2page.packages import Wheel, candidates, release_runtime, resolve, wasm_wheel
 from py2page.runtimes import DEFAULT
-from py2page.sdist import repack, sources
+from py2page.sdist import guarded_namespace, optional_mypyc, repack, script_paths, sources
+from py2page.stdlib import legacy_imports, module_imports, source_requirements, supplement
 
 LOCK = {"info": {"python": "3.14.2"}, "packages": {}}
 
@@ -42,6 +47,224 @@ def resolve_with(available, requirements, *, lock=LOCK, **options):
         patch("py2page.resolver.acquire", side_effect=lambda name, item: item),
     ):
         return resolve(requirements, lock, **options)
+
+
+class BrowserPortTests(unittest.TestCase):
+    def test_exact_source_release_and_binary_digest(self):
+        from dataclasses import replace
+
+        from py2page import ports
+        from py2page.packages import acquire
+
+        for (name, version), entry in ports.PORTS.items():
+            with self.subTest(port=name):
+                src = dict(
+                    packagetype="sdist",
+                    filename=name + ".tar.gz",
+                    url="source",
+                    digests={"sha256": entry.source},
+                )
+
+                def match(**kw):
+                    return ports.available(name, version, [{**src, **kw}], DEFAULT.python)
+
+                self.assertEqual(match(), (entry, "source"))
+                self.assertIsNone(match(yanked=True))
+                self.assertIsNone(match(digests={"sha256": "0" * 64}))
+                self.assertIsNone(match(requires_python="<3.14"))
+                self.assertIsNone(match(packagetype="bdist_wheel"))
+                self.assertIsNone(ports.available(name, version + ".1", [src], DEFAULT.python))
+                self.assertIsNone(ports.available(name, version, [src], "3.13.2"))
+                with patch(
+                    "py2page.packages.matching_releases",
+                    return_value=({version: [src]}, [(None, version)]),
+                ):
+                    value = next(candidates(Requirement(name), {}, DEFAULT.python, main=True))
+                    self.assertEqual(value, (entry, "source"))
+                wheel = acquire(name, value)
+                self.assertTrue(wheel.port)
+                self.assertEqual((wheel.source_digest, wheel.sha256), (entry.source, entry.digest))
+                self.assertEqual(wheel.metadata()["Version"], version)
+                with self.assertRaisesRegex(ValueError, "integrity"):
+                    replace(entry, digest="0" * 64).load(name, "source")
+
+    def test_task_only_matching_platform_payloads(self):
+        from py2page import ports
+        from py2page.packages import acquire
+
+        def item(platform, *, pure=True, tag="", extra=None):
+            label = "py3-none-" + platform
+            payload = archive(
+                {
+                    "leaf-1.dist-info/METADATA": "Name: leaf\nVersion: 1\n",
+                    "leaf-1.dist-info/WHEEL": f"Root-Is-Purelib: {pure}\nTag: {tag or label}\n",
+                    "leaf-1.dist-info/RECORD": label,
+                    "leaf/__init__.py": "total=42",
+                    **(extra or {}),
+                }
+            )
+            return dict(
+                filename="leaf-1-" + label + ".whl",
+                url=platform,
+                size=len(payload),
+                digests={"sha256": hashlib.sha256(payload).hexdigest()},
+            ), payload
+
+        linux = "manylinux_2_17_x86_64"
+        windows = "win_amd64"
+        a, left = item(linux)
+        b, right = item(windows)
+        self.assertIsNone(ports.portable_pair("1", [a], DEFAULT.python))
+        for change in [
+            dict(yanked=True),
+            dict(size=3 << 20),
+            dict(digests={}),
+            dict(requires_python="<3"),
+        ]:
+            self.assertIsNone(ports.portable_pair("1", [a, {**b, **change}], DEFAULT.python))
+        with patch(
+            "py2page.packages.matching_releases", return_value=({"1": [a, b]}, [(None, "1")])
+        ):
+
+            def find(optional):
+                return next(
+                    candidates(
+                        Requirement("leaf"),
+                        {},
+                        DEFAULT.python,
+                        main=False,
+                        optional_sources=optional,
+                    ),
+                    None,
+                )
+
+            self.assertIsNone(find(False))
+            pair = find(True)
+        with patch("py2page.packages.fetch", side_effect=[left, right]):
+            wheel = acquire("leaf", pair)
+        self.assertTrue(wheel.python_only)
+        self.assertEqual(wheel.platform_digest, b["digests"]["sha256"])
+        for changes in [
+            dict(pure=False),
+            dict(tag="py3-none-any"),
+            dict(extra={"leaf/__init__.py": "total=7"}),
+            dict(extra={"leaf/other.so": "unsafe"}),
+            dict(extra={"hook.pth": "entry"}),
+            dict(extra={"leaf/mod.py": b"data\0"}),
+            dict(extra={"leaf-1.dist-info/hook.py": "code"}),
+            dict(extra={"leaf-1.dist-info/METADATA": "Name: leaf\nVersion: 2\n"}),
+        ]:
+            file, data = item(windows, **changes)
+            pair = ports.portable_pair("1", [a, file], DEFAULT.python)
+            with (
+                self.subTest(kwargs=changes),
+                patch("py2page.packages.fetch", side_effect=[left, data]),
+            ):
+                self.assertIsNone(acquire("leaf", pair))
+        file, data = item(windows, extra={"../bad.py": "no"})
+        with self.assertRaisesRegex(ValueError, "Unsafe"):
+            ports.pure_contents(data, "leaf", "1", file["filename"])
+
+
+class WheelTests(unittest.TestCase):
+    def test_shared_wheel_directory(self):
+        from dataclasses import replace
+
+        from py2page.packages import coinstalled
+
+        plugin = release("leaf", "1", files={"tree/box/leaf/__init__.py": ""})
+        common = release("tree", "1", files={"tree/box/__init__.py": ""})
+        common = replace(common, builtin=True, filename="tree-1-py3-none-any.whl")
+        self.assertEqual(coinstalled({"tree": common, "leaf": plugin}), {"tree"})
+        self.assertFalse(coinstalled({"tree": common}))
+        native = replace(common, filename="tree-1-cp314-cp314-emscripten_wasm32.whl")
+        self.assertFalse(coinstalled({"tree": native, "leaf": plugin}))
+        with self.assertRaisesRegex(ValueError, "Conflicting Python modules"):
+            coinstalled({"tree": common, "leaf": replace(common, builtin=False)})
+
+    def test_optional_import_requires_correct_metadata(self):
+        root = release("box", "1", ['leaf>=1; extra == "tests"'])
+
+        def provider(missing, suggested):
+            msg = f"Please install '{suggested}'. No module named '{missing}'"
+            return declared_provider(msg, root, {"box": root}, "3.14.2", None)
+
+        self.assertEqual(provider("leaf", "leaf"), "leaf>=1")
+        self.assertIsNone(provider("leaf", "leaves"))
+        self.assertIsNone(provider("other", "other"))
+        self.assertIsNone(provider("leaf", "leaf>=3"))
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.script = self.root / "calc.py"
+        self.script.write_text("import florist\nprint(florist.amount())\n")
+        self.tag = "cp313-cp313-pyemscripten_2025_0_wasm32"
+
+    def make(self, tag=None, *, name="florist", members=None, metadata="", declared=None):
+        tag = tag or self.tag
+        wheel = self.root / f"{name}-1-{tag}.whl"
+        base = f"{name}-1.dist-info"
+        wheel.write_bytes(
+            archive(
+                {
+                    base + "/METADATA": f"Name: {name}\nVersion: 1\n" + metadata,
+                    base
+                    + "/WHEEL": f"Tag: {declared or tag}\nRoot-Is-Purelib: {'true' if tag.endswith('-any') else 'false'}\n",
+                    **(
+                        members
+                        if members is not None
+                        else {"florist/core.so": b"\x00asm\x01\x00\x00\x00"}
+                    ),
+                }
+            )
+        )
+        return wheel
+
+    def test_binary_requires_a_matching_tag_and_wasm_module(self):
+        from py2page.distributions import local_wheel
+
+        self.assertEqual(local_wheel(self.make()).name, "florist")
+        for kwargs in (
+            {"tag": "cp313-cp313-manylinux_2_28_x86_64"},
+            {"tag": "cp314-cp314-pyemscripten_2025_0_wasm32"},
+            {"members": {"lib.so.3": b"\x7fELF"}},
+            {"members": {"site.pth": "import private"}},
+            {"declared": "py3-none-any"},
+            {"tag": "py3-none-any"},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                local_wheel(self.make(**kwargs))
+
+    def test_local_wheels_join_normal_version_resolution(self):
+        from py2page.build import prepare
+        from py2page.collection import read_config
+
+        build = self.root / "app.toml"
+        core = {"pyodide-lock.json": json.dumps(LOCK)}
+        wheel = self.make("py3-none-any", members={"florist.py": "def amount(): return 5"})
+        build.write_text(f'script="calc.py"\nwheels="{wheel.name}"\ndependencies=["florist>=1"]')
+        cfg = read_config(build)
+        app = prepare(cfg, core=core)
+        self.assertEqual(list(app.wheels), ["florist"])
+        self.assertEqual(app.wheels["florist"].data, wheel.read_bytes())
+        with self.assertRaisesRegex(ValueError, "conflicts"):
+            prepare(dict(cfg, dependencies=["florist>=2"]), core=core)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            prepare(dict(cfg, wheels=[wheel, wheel]), core=core)
+        build.write_text('script="calc.py"\nwheels="../outside.whl"')
+        with self.assertRaisesRegex(ValueError, "inside"):
+            read_config(build)
+
+    def test_multiple_binary_wheels_need_one_runtime(self):
+        from py2page.build import prepare
+
+        a = self.make()
+        b = self.make("cp314-cp314-pyemscripten_2026_0_wasm32", name="sun")
+        for opts in (dict(wheels=[a], python="3.14"), dict(wheels=[a, b])):
+            with self.subTest(opts=opts), self.assertRaisesRegex(ValueError, "ABI"):
+                prepare(dict(script=self.script, **opts))
 
 
 class ResolverTests(unittest.TestCase):
@@ -87,6 +310,194 @@ class ResolverTests(unittest.TestCase):
         self.assertEqual(pins.keys(), {"main", "utils", "tools", "fresh"})
         with self.assertRaisesRegex(ValueError, "conflicts|compatible"):
             resolve_with(available, ["main", "utils==2"])
+
+    def test_compatible_plugin_can_lie_beyond_newest_five_releases(self):
+        files = {
+            str(n): [
+                {
+                    "filename": f"plugin-{n}-py3-none-any.whl",
+                    "url": "u",
+                    "digests": {"sha256": "a" * 64},
+                }
+            ]
+            for n in range(1, 18)
+        }
+        with patch("py2page.packages.fetch", return_value=json.dumps({"releases": files})):
+            found = list(candidates(Requirement("plugin>=7"), {}, "3.14.2", main=False))
+        self.assertEqual([v for v, *_ in found], [str(n) for n in range(17, 7, -1)])
+
+    def test_retry_providers_must_be_declared_and_unambiguous(self):
+        direct = release(
+            "demo",
+            "1",
+            [
+                'paint>=2; extra == "commands"',
+                'extra-helper; extra == "lint"',
+                'shape<3; sys_platform != "emscripten" and python_version >= "3.14"',
+                'shape<2; sys_platform != "emscripten" and python_version < "3.14"',
+                'foo @ https://example.invalid/pkg ; extra == "toolchain"',
+            ],
+        )
+        support = release(
+            "aux",
+            "1",
+            [
+                'transport==1.2; sys_platform != "emscripten"',
+                'platform>=3; sys_platform != "emscripten"',
+            ],
+        )
+
+        def retry(message, extra=None, **others):
+            return declared_provider(
+                message, direct, dict(demo=direct, aux=support, **others), "3.14.2", extra
+            )
+
+        self.assertEqual(retry("The paint command must be installed"), "paint>=2")
+        self.assertEqual(retry("Command \x60extra-helper\x60 not found"), "extra-helper")
+        self.assertIsNone(retry("pip install foo"))
+        self.assertIsNone(retry("The foo command must be installed"))
+        self.assertIsNone(retry("The missing command must be installed"))
+        self.assertEqual(retry("missing", "shape"), "shape<3")
+        self.assertIsNone(retry("missing", "shape", shape=release("shape", "2")))
+        self.assertEqual(retry("No module named 'transport'"), "transport==1.2")
+        other = release("other", "1", ['transport==1.4; sys_platform != "emscripten"'])
+        self.assertIsNone(retry("No module named 'transport'", other=other))
+        self.assertIsNone(retry("No module named 'platform'"))
+
+    def test_packaged_sibling_and_version_specific_cpython_files(self):
+        built = release(
+            "chart",
+            "1",
+            files={
+                "chart/__init__.py": b"from chart import scale",
+                "chart/scale.py": b"import dbm",
+                "chart/never.py": b"import lib2to3",
+            },
+        )
+        imported = module_imports([dict(kind="console", target="chart:main")], {}, built)
+        self.assertEqual(imported, {"dbm"})
+        for module, version, path in [
+            ("dbm", "3.14.2", "dbm/dumb.py"),
+            ("lib2to3", "3.12.7", "lib2to3/Grammar.txt"),
+            ("lib2to3", "3.11.3", "lib2to3/Grammar.txt"),
+        ]:
+            (part,) = supplement({module}, version, {}, {})
+            self.assertEqual(part.metadata()["Version"], version)
+            with part.archive() as z:
+                self.assertIn(path, z.namelist())
+            self.assertFalse(list(supplement({module}, "3.13.2", {}, {})))
+            self.assertFalse(list(supplement({module}, version, {module + ".py": ""}, {})))
+            self.assertFalse(list(supplement({module}, version, {}, {"existing": part})))
+
+    def test_old_script_archives_require_opt_in_and_contain_only_scripts(self):
+        from py2page.packages import LegacyScripts, legacy_script_paths
+        from py2page.web.convert2to3 import legacy_open
+
+        name = "tool-1.data/scripts/convert.py"
+        release = {
+            "filename": "tool-1-py2-none-any.whl",
+            "size": 400,
+            "digests": {"sha256": "1" * 64},
+            "url": "source",
+        }
+        req = Requirement("tool==1")
+        with patch(
+            "py2page.packages.matching_releases", return_value=({"1": [release]}, [(1, "1")])
+        ):
+            self.assertEqual(list(candidates(req, {}, "3.12.7", main=True)), [])
+            self.assertEqual(
+                list(candidates(req, {}, "3.12.7", main=False, legacy_scripts=True)), []
+            )
+            self.assertIsInstance(
+                next(candidates(req, {}, "3.12.7", main=True, legacy_scripts=True)), LegacyScripts
+            )
+            release["requires_python"] = "<3"
+            self.assertEqual(
+                list(candidates(req, {}, "3.12.7", main=True, legacy_scripts=True)), []
+            )
+        files = {name: b"print 1", "tool-1.dist-info/METADATA": b"Name: tool"}
+        self.assertEqual(legacy_script_paths(archive(files)), (name,))
+        for other in ["helper.py", "loader.pth", "tool-1.data/scripts/load.so", "tool/__init__.py"]:
+            self.assertEqual(legacy_script_paths(archive({**files, other: b""})), ())
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / "text.txt"
+            doc.write_bytes("树Leaf\r\n".encode())
+            with legacy_open(doc) as source:
+                raw = source.read()
+            self.assertEqual(raw.decode("utf-8").encode("ascii", "ignore"), "Leaf\r\n")
+            with legacy_open(doc, "rb") as source:
+                self.assertEqual(source.read(), doc.read_bytes())
+            with legacy_open(doc, "rU") as source:
+                self.assertEqual(source.readline().decode("utf8"), "树Leaf\n")
+
+    def test_only_the_standard_legacy_builder_can_request_conversion(self):
+        fallback = b"""try:
+    from distutils.command.build_py import build_py_2to3 as conv
+except ImportError:
+    from distutils.command.build_py import build_py as conv
+"""
+        setup = b"setup(cmdclass={'build_py':conv},scripts=['tool'])"
+        site = {"lib/demo.py": b"print 2", "lib/readme.txt": b"text"}
+        files = []
+        self.assertEqual(script_paths(fallback + setup, conversions=files, site=site), ["tool"])
+        self.assertEqual(files, ["lib/demo.py"])
+        for directive in [
+            b"",
+            fallback + b"conv = other\n",
+            fallback.replace(b"ImportError", b"Exception"),
+            fallback.replace(b"distutils", b"thirdparty"),
+            fallback + b"def conv(): pass\n",
+        ]:
+            with self.subTest(directive=directive), self.assertRaisesRegex(ValueError, "backend"):
+                script_paths(directive + setup, conversions=[], site=site)
+        for large in [{"x.py": b"a" * (2**21 + 1)}, {f"{i}.py": b"a" for i in range(129)}]:
+            with self.assertRaisesRegex(ValueError, "limits"):
+                script_paths(fallback + setup, conversions=[], site=large)
+
+    def test_mypyc_requires_an_optional_build_and_complete_python_source(self):
+        config = b"""[tool.hatch.build.targets.wheel.hooks.mypyc]
+enable-by-default = false
+include = ["src/demo/main.py"]
+"""
+        files = {"pyproject.toml": config, "src/demo/__init__.py": b"", "src/demo/main.py": b"x=1"}
+        self.assertTrue(optional_mypyc(files, ["src/demo"]))
+        for old, new in [
+            (b"false", b"true"),
+            (b"main.py", b"missing.py"),
+            (b"src/demo", b"src/other"),
+        ]:
+            self.assertFalse(
+                optional_mypyc({**files, "pyproject.toml": config.replace(old, new)}, ["src/demo"])
+            )
+        del files["src/demo/main.py"]
+        self.assertFalse(optional_mypyc(files, ["src/demo"]))
+
+    def test_versioned_data_can_choose_one_already_declared_optional_backend(self):
+        root = release(
+            "tool",
+            "1",
+            ['atlas-reader>=2; extra == "backends"', 'sheet-reader; extra == "backends"'],
+        )
+        message = "No validation backend available. Install one of 'atlas-reader', 'sheet-reader', 'evil-reader'"
+
+        def retry(doc):
+            samples = {"doc.json": base64.b64encode(json.dumps(doc).encode()).decode()}
+            return declared_provider(message, root, {"tool": root}, "3.14.2", None, samples=samples)
+
+        self.assertEqual(retry({"atlas": "2.4.1"}), "atlas-reader>=2")
+        for data in [{"atlas": "path"}, {"evil": "2.4.1"}, {"atlas": "1.0", "sheet": "2.0"}, []]:
+            self.assertIsNone(retry(data))
+
+    def test_optional_formats_in_folder_and_browser_tzdata(self):
+        from py2page.stdlib import import_providers
+
+        self.assertEqual(format_hints(["write content"], ["content/note.md"]), {"markdown"})
+        self.assertEqual(format_hints(["write content"], ["content/note.txt"]), set())
+        self.assertEqual(format_hints(["write review.md"]), {"md", "markdown"})
+        self.assertEqual(import_providers({"zoneinfo"}, {}, set()), {})
+        index = {"tzdata": {"package_type": "package", "file_name": "tzdata.whl"}}
+        self.assertEqual(import_providers({"zoneinfo"}, index, set()), {"zoneinfo": "tzdata"})
+        self.assertEqual(import_providers({"zoneinfo"}, index, {"tzdata"}), {})
 
     def test_target_markers_extras_and_cycles(self):
         available = [
@@ -243,6 +654,37 @@ class ResolverTests(unittest.TestCase):
 
 
 class StaticArchiveTests(unittest.TestCase):
+    def test_optional_namespace_accelerator_requires_matching_guard(self):
+        candidate = "src/a/iface/core.py"
+        source = b"""def select():
+    catch = () if required() else (ImportError,)
+    try:
+        from a.iface import _fast
+        return _fast
+    except catch:
+        return False
+"""
+        files = {"src/a/iface/_fast.c": b"", candidate: source}
+        self.assertTrue(guarded_namespace(files, ["src/a"]))
+        for old, new in [
+            (b"ImportError", b"SystemError"),
+            (b"a.iface", b"a.other"),
+            (b"_fast", b"_else"),
+            (b"return False", b"raise"),
+        ]:
+            self.assertFalse(
+                guarded_namespace({**files, candidate: source.replace(old, new)}, ["src/a"])
+            )
+        self.assertFalse(guarded_namespace({**files, "src/native.cc": b""}, ["src/a"]))
+
+    def test_setuptools_must_supply_distutils_and_be_imported(self):
+        files = {"setuptools/_distutils/__init__.py": b"", "_distutils_hack/__init__.py": b""}
+        wheels = {"setuptools": release("setuptools", "80", files=files)}
+        modules = {"setuptools", "distutils"}
+        self.assertEqual(legacy_imports(modules, wheels, DEFAULT), (None, []))
+        self.assertEqual(legacy_imports({"distutils"}, wheels, DEFAULT)[0], "3.11")
+        self.assertEqual(legacy_imports(modules, {}, DEFAULT)[0], "3.11")
+
     def setUp(self):
         self.files = {
             "project-1/PKG-INFO": "Metadata-Version: 1.1\nName: project\nVersion: 1\n",
@@ -266,6 +708,41 @@ class StaticArchiveTests(unittest.TestCase):
         with wheel.archive() as z:
             self.assertNotIn("setup.py", z.namelist())
             self.assertIn("project-1.dist-info/licenses/LICENSE", z.namelist())
+
+    def test_only_verified_imports_use_legacy_sdist_requirements(self):
+        files = {k: v for k, v in self.files.items() if not k.endswith("requires.txt")}
+        files["project-1/requirements.txt"] = (
+            "forms>=2  # runtime\npytest\n--index-url https://example.invalid\n"
+            "bad @ file:///tmp/secret\n-e .\nextras[test]\n"
+        )
+        hints = []
+        data = repack(archive(files), "project", "1", hints=hints)
+        self.assertEqual(hints, ["forms>=2", "pytest"])
+        w = Wheel(
+            "project", "1", "project.zip", "", "a" * 64, False, data, requirements=tuple(hints)
+        )
+        self.assertEqual(source_requirements(w, {"forms", "bad", "other"}, set()), ["forms>=2"])
+        self.assertFalse(source_requirements(w, {"forms"}, {"forms"}))
+        self.assertNotIn("example.invalid", str(w.metadata()))
+
+    def test_static_backend_requires_a_retry_and_a_python_implementation(self):
+        files = {
+            "p/PKG-INFO": self.files["project-1/PKG-INFO"],
+            "p/project.egg-info/top_level.txt": "project\n",
+            "p/project/backends/fast.c": "native",
+            "p/project/__init__.py": (
+                "choices = ('fast', 'python')\ndef use():\n"
+                " for key in choices:\n  try: return select(key)\n  except ImportError: pass\n"
+            ),
+        }
+        self.assertIsNone(repack(archive(files), "project", "1", probe=True))
+        files["p/project/backends/python.py"] = "parser = str"
+        data = repack(archive(files), "project", "1", probe=True)
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            self.assertIn("project/backends/python.py", z.namelist())
+            self.assertNotIn("project/backends/fast.c", z.namelist())
+        files["p/project/__init__.py"] = files["p/project/__init__.py"].replace("pass", "raise")
+        self.assertIsNone(repack(archive(files), "project", "1", probe=True))
 
     def test_task_only_requires_parallel_sources_and_declared_layout(self):
         files = {
@@ -292,6 +769,29 @@ class StaticArchiveTests(unittest.TestCase):
             repack(archive(files), "project", "1", python_only=True)
         files["project-1/pyproject.toml"] = '[tool.scikit-build.wheel]\npackages = ["../demo"]'
         self.assertIsNone(repack(archive(files), "project", "1", python_only=True))
+
+    def test_task_only_accepts_a_matching_local_function_fallback(self):
+        path = "p/project/tools.py"
+        data = """def slow(v): return v * 2
+try:
+    from project.fast import double as scale
+except ImportError:
+    scale = slow
+"""
+        files = {
+            "p/PKG-INFO": self.files["project-1/PKG-INFO"],
+            "p/project.egg-info/top_level.txt": "project\n",
+            "p/project/fast.c": "native",
+            "p/project/__init__.py": "",
+            path: data,
+        }
+        result = repack(archive(files), "project", "1", python_only=True)
+        with zipfile.ZipFile(io.BytesIO(result)) as z:
+            self.assertEqual(z.read("project/tools.py"), data.encode())
+            self.assertNotIn("project/fast.c", z.namelist())
+        for new in ("other = slow", "scale = missing", "scale = None", "raise"):
+            modified = {**files, path: data.replace("scale = slow", new)}
+            self.assertIsNone(repack(archive(modified), "project", "1", python_only=True))
 
     def test_optional_import_guard_requires_a_real_disabled_path(self):
         path = "p/project/__init__.py"

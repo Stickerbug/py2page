@@ -6,6 +6,7 @@ package's build scripts, or probes a command from an example.
 
 import hashlib
 import io
+import json
 import shlex
 import tarfile
 from dataclasses import dataclass
@@ -170,6 +171,54 @@ ENGINES = {
             ("CSS", "CSS", "esbuild --loader=css --minify"),
         ),
     ),
+    "tailwindcss": Engine(
+        "tailwindcss",
+        "4.3.5",
+        "3e30a765102ecded1dc1bf50d95de93d94ae0807f86cda155bb2aff4945ebb8b",
+        "dist/lib.js",
+        "",
+        "LICENSE",
+        (),
+        "Official Tailwind CSS compiler. One stylesheet, bundled CSS imports and inline utility classes.",
+        (
+            "Compile one stylesheet. List utility classes with @source inline().",
+            "编译一份样式表，用 @source inline() 指定要生成的工具类。",
+        ),
+        (("Compile CSS", "编译 CSS", "tailwindcss -i - -o styles.css"),),
+    ),
+    "mmdc": Engine(
+        "mermaid",
+        "12.2.0",
+        "071914164d0f6d53e5c26a10a220230d4ae8d37ed0f2263fbf072266f0af3a0a",
+        "dist/mermaid.min.js",
+        "",
+        "LICENSE",
+        (),
+        "Official Mermaid library. One diagram to a static SVG in an isolated browser frame.",
+        (
+            "Turn a Mermaid diagram into a downloadable SVG. All rendering happens on this device.",
+            "把 Mermaid 图表转换为可下载的 SVG。渲染过程在本机完成。",
+        ),
+        (("Render diagram", "生成图表", "mmdc -i - -o diagram.svg -t default"),),
+    ),
+    "biome": Engine(
+        "@biomejs/wasm-web",
+        "2.6.12",
+        "94e1a5cb900b61a6f80e2311b6ad3bf9e72222b6b085c60776d7ab394aa9c856",
+        "biome_wasm.js",
+        "biome_wasm_bg.wasm",
+        "",
+        (),
+        "Official Biome Workspace API. Single-file format or lint, using JSON for diagnostics.",
+        (
+            "Format code or check for problems. Source files stay on this device.",
+            "格式化代码或检查问题。源文件只在本机处理。",
+        ),
+        (
+            ("Format", "格式化", "biome format --stdin-file-path=sample.ts --indent-style=space"),
+            ("Lint", "检查代码", "biome lint --stdin-file-path=sample.ts"),
+        ),
+    ),
     "ruff": Engine(
         "@astral-sh/ruff-wasm-web",
         "0.17.8",
@@ -191,8 +240,11 @@ ENGINES = {
 }
 
 SOURCES = {
+    "mmdc": "flowchart TD\n    A(Draft) --> B{Review}\n    B --> C(Revise)\n    C --> A\n    B --> D(Publish)\n",
+    "tailwindcss": '@import "tailwindcss/theme" theme(reference);\n@import "tailwindcss/utilities";\n@source inline("flex items-center justify-between italic underline");\n\n.title {\n  @apply font-bold;\n}\n',
     "jq": '[\n  {"name":"Apricot","price":6,"stock":3},\n  {"name":"Lime","price":2,"stock":0},\n  {"name":"Pear","price":4,"stock":9}\n]\n',
     "ruff": "import os\n\ndef greet( name:str )->str:\n    return 'Hello, '+name\n\nprint( greet('Mina') )\n",
+    "biome": "let total:number=0;\nfor(let i=0;i<5;i++){total+=i}\nconsole.log(total)\n",
     "ts": 'type User = { name: string }\n\nexport const greet = (user: User) => {\n  return "Hello, " + user.name\n}\n',
     "js": 'export function greet(user) {\n  return "Hello, " + (user?.name ?? "guest");\n}\n',
     "css": ".card {\n  margin: 0px 0px 0px 0px;\n  padding: 12px 24px;\n  background: #ffffff;\n}\n",
@@ -223,7 +275,46 @@ RUFF = [
     opt("--preview", "启用预览规则"),
     opt("--isolated", "忽略本地配置", fixed=True),
 ]
+BIOME_INPUT = opt("--stdin-file-path", "输入文件名", "text", fixed=True)
+BIOME_TYPES = {
+    "js",
+    "mjs",
+    "cjs",
+    "ts",
+    "cts",
+    "mts",
+    "jsx",
+    "tsx",
+    "css",
+    "json",
+    "jsonc",
+    "graphql",
+    "gql",
+}
+DOCUMENTS = {
+    "tailwindcss": ({"css"}, "styles.css"),
+    "mmdc": ({"mmd", "mermaid", "txt"}, "diagram.svg"),
+}
+DOCUMENT_PATHS = [
+    opt("--input -i", "输入文件", "file", fixed=True),
+    opt("--output -o", "输出文件", "output", fixed=True),
+]
 OPTIONS = {
+    "tailwindcss": DOCUMENT_PATHS,
+    "mmdc": [
+        *DOCUMENT_PATHS,
+        opt("--theme -t", "主题", ["default", "neutral", "dark", "forest"]),
+        opt("--width -w", "画布宽度", "number", min=160, max=4096, step=1),
+    ],
+    "biome-format": [
+        BIOME_INPUT,
+        opt("--write", "保存到同名文件", fixed=True),
+        opt("--indent-style", "缩进方式", ["tab", "space"]),
+        opt("--indent-width", "缩进宽度", "number", min=1, max=24, step=1),
+        opt("--line-width", "每行字符数", "number", min=1, max=320, step=1),
+        opt("--line-ending", "行尾", ["lf", "crlf", "cr"]),
+    ],
+    "biome-lint": [BIOME_INPUT],
     "jq": [
         opt("--raw-output -r", "字符串去掉引号"),
         opt("--compact-output -c", "紧凑输出"),
@@ -282,6 +373,10 @@ def text_input(tool, filename, sample, zh):
     suffix = path.suffix.lower().lstrip(".")
     if tool == "esbuild" and suffix not in LOADERS:
         raise ValueError("Use one JS, TS, JSX, TSX, CSS, JSON or TXT source file")
+    if tool in DOCUMENTS and suffix not in DOCUMENTS[tool][0]:
+        raise ValueError("Unsupported input format for " + tool)
+    if tool == "biome" and suffix not in BIOME_TYPES:
+        raise ValueError("Choose one JS, TS, JSX, TSX, CSS, JSON, JSONC or GraphQL file")
     if tool == "ruff" and suffix not in ("py", "pyw"):
         raise ValueError("Use one Python source file or '-' for stdin")
     if sample and sample != path.name:
@@ -318,6 +413,12 @@ def task(tool, example, index, label, sample, cfg):
             raise ValueError("Use ruff format or ruff check with '-' for stdin")
         scope = argv.pop(0)
         fields.append(dict(kind="literal", key="command", value=scope))
+    elif tool == "biome":
+        if not argv or argv[0] not in ("format", "lint"):
+            raise ValueError("Use biome format or biome lint")
+        action = argv.pop(0)
+        scope = f"biome-{action}"
+        fields.append(dict(kind="literal", key="command", value=action))
     definitions = {o["flag"]: o for o in OPTIONS[scope]}
     parts = bind(argv, definitions.values())
     positional = [p for p in parts if "value" in p]
@@ -332,8 +433,14 @@ def task(tool, example, index, label, sample, cfg):
     source = positional[0]["value"] if positional else "-"
     if positional and tool == "esbuild" and source == "-":
         raise ValueError("Omit the filename for esbuild stdin")
+    if tool in DOCUMENTS:
+        if positional:
+            raise ValueError(f"Use {tool} -i FILE -o OUTPUT")
+        inputs = [p for p in parts if p.get("flag") == "--input"]
+        if inputs:
+            source = inputs[0]["values"][0]
     named = source != "-"
-    if named:
+    if named and tool not in DOCUMENTS:
         positional[0]["field"] = text_input(tool, source, sample, zh)
     used = set()
     loader = (
@@ -351,13 +458,46 @@ def task(tool, example, index, label, sample, cfg):
             if named:
                 raise ValueError("esbuild --loader=VALUE reads stdin. Omit it for named files")
             loader = p["values"][0]
+        if tool in DOCUMENTS and flag in ("--input", "--output"):
+            if p.get("join") == "":
+                raise ValueError("Separate input and output options from the filename")
+            if flag == "--output":
+                if "stdout" in cfg:
+                    raise ValueError("Use --output or --stdout, not both")
+                dest = p["values"][0]
+                if dest != "-":
+                    output = safe_path(dest.removeprefix("./"))
+                    if (
+                        output == source.removeprefix("./")
+                        or PurePosixPath(output).suffix.lower()
+                        != PurePosixPath(DOCUMENTS[tool][1]).suffix
+                    ):
+                        raise ValueError(
+                            "Choose a separate "
+                            + PurePosixPath(DOCUMENTS[tool][1]).suffix
+                            + " output file"
+                        )
         if flag == "--outfile":
             if not named or "stdout" in cfg:
                 raise ValueError("Use --outfile=FILE with a named input and no --stdout override")
             output = safe_path(p["values"][0].removeprefix("./"))
             if source.removeprefix("./") == output:
                 raise ValueError("Choose a different output path")
+    if tool == "biome":
+        paths = [p["values"][0] for p in parts if p.get("flag") == "--stdin-file-path"]
+        if named:
+            if paths or (scope == "biome-format" and "--write" not in used):
+                raise ValueError("Use biome format --write FILE or biome lint FILE")
+            filename = source.removeprefix("./")
+        else:
+            if positional or not paths or "--write" in used:
+                raise ValueError("Use --stdin-file-path=FILE with no other input or --write")
+            filename = text_input(tool, paths[0], None, zh)["path"]
+        output = PurePosixPath(filename).name if scope == "biome-format" else "diagnostics.json"
     suffix = {
+        **{key: default for key, (_, default) in DOCUMENTS.items()},
+        "biome-format": output,
+        "biome-lint": output,
         "jq": "result.txt",
         "format": "formatted.py",
         "check": "diagnostics.json",
@@ -372,6 +512,14 @@ def task(tool, example, index, label, sample, cfg):
             priority=0,
             share="source" if tool != "esbuild" else "source-" + loader,
         )
+        if tool == "mmdc":
+            editor["label"] = "图表源码" if zh else "Diagram source"
+            if zh:
+                editor["value"] = (
+                    "flowchart TD\n    A(起草) --> B{审核}\n    B --> C(修改)\n    C --> A\n    B --> D(发布)\n"
+                )
+        if tool == "tailwindcss":
+            editor["label"] = "样式表" if zh else "Stylesheet"
         if sample:
             editor["sample"] = sample
         fields.append(editor)
@@ -435,12 +583,27 @@ def task(tool, example, index, label, sample, cfg):
             required=bool(dec["arity"] and not advanced),
             join=tool == "esbuild" or p.get("join") == "=",
         )
+        if flag == "--theme":
+            field["optionLabels"] = (
+                {"default": "默认", "neutral": "黑白", "dark": "深色", "forest": "森林"}
+                if zh
+                else {k: k.capitalize() for k in dec["choices"]}
+            )
+        if flag == "--indent-style":
+            field["optionLabels"] = (
+                {"tab": "制表符", "space": "空格"} if zh else {"tab": "Tabs", "space": "Spaces"}
+            )
+        if tool in DOCUMENTS and flag == "--input":
+            if named:
+                field.update(text_input(tool, source, sample, zh))
+            else:
+                field.update(kind="literal", stream="input")
         if "cluster" in p:
             field["cluster"] = p["cluster"]
         if kind == "output":
             field["stream"] = "output"
         for name in ("choices", "min", "max", "step", "fixed"):
-            if name in dec:
+            if name in dec and not (name == "fixed" and kind == "file"):
                 field[name] = dec[name]
         if dec["arity"] == 2:
             field["label"] += " · " + ("名称" if zh else "Name")
@@ -459,6 +622,10 @@ def task(tool, example, index, label, sample, cfg):
     if tool == "ruff" and not positional:
         fields.append(dict(kind="literal", key="stdin-marker", value="-"))
     entry = dict(kind="engine", command=tool, autoName="stdout" not in cfg and not output)
+    if tool in DOCUMENTS:
+        entry["pairedStreams"] = True
+    if tool == "biome":
+        entry["filename"] = filename
     if named and tool == "esbuild":
         entry["loader"] = loader
     return dict(
@@ -568,7 +735,7 @@ def prepare_tool(cfg, mode, *, source_options=None, output_slots=()):
         name=tool,
         language=language,
         description=cfg.get("description", engine.description[zh]),
-        title=cfg.get("title", "Ruff" if tool == "ruff" else tool),
+        title=cfg.get("title", tool.title() if tool in ("ruff", "biome") else tool),
         action=cfg.get("action"),
         timeout=timeout,
         inputLimit=1,
@@ -579,6 +746,12 @@ def prepare_tool(cfg, mode, *, source_options=None, output_slots=()):
         samples=[p.name for p in samples],
         warnings=[],
     )
+    if tool in DOCUMENTS:
+        spec["engine"]["package"] = engine.package
+        spec["engine"]["abi"] = "dom" if tool == "mmdc" else "library"
+        spec["title"] = cfg.get("title", "Mermaid" if tool == "mmdc" else "Tailwind CSS")
+        action = ("Render diagram", "生成图表") if tool == "mmdc" else ("Compile CSS", "编译 CSS")
+        spec["action"] = cfg.get("action", action[zh])
     for k in ("entry", "fields", "stdout"):
         spec[k] = tasks[0][k]
     if len(tasks) > 1:
@@ -601,6 +774,20 @@ def resources(engine):
         assets = {"module": member(engine.module)}
         if engine.wasm:
             assets["wasm"] = member(engine.wasm)
+        if engine.package == "tailwindcss":
+            # The publisher ships a self-contained CommonJS entry. Expose
+            # only the compiler and the package's four public CSS imports.
+            styles = {
+                name: member(name + ".css").decode("utf8")
+                for name in ("index", "preflight", "theme", "utilities")
+            }
+            assets["module"] = (
+                b"const module={exports:{}};\n"
+                + assets["module"]
+                + b"\nexport const compile=module.exports.compile, styles="
+                + json.dumps(styles, ensure_ascii=False).encode()
+                + b";\n"
+            )
         if engine.package == "@ffmpeg/core":
             # The pinned Emscripten build only supports fetching a URL. Supply
             # the already compiled module without relaxing connect-src.
@@ -633,7 +820,13 @@ def resources(engine):
                 if assets["module"].count(target) != 1:
                     raise ValueError("Unexpected jq wrapper")
                 assets["module"] = assets["module"].replace(target, sink + b".toString()")
-        notices = member(engine.license)
+        # @biomejs/wasm-web omits LICENSE-MIT from the npm tarball. Include
+        # the upstream text at gitHead 691c06857888c5107cf320e5441cf38f5b6ec0dc.
+        notices = (
+            (ROOT / "licenses" / "biome.txt").read_bytes()
+            if engine.package == "@biomejs/wasm-web"
+            else member(engine.license)
+        )
         if engine.package == "@imagemagick/magick-wasm":
             notices += b"\n\n" + member("NOTICE")
         return assets, notices.decode("utf8")
@@ -680,6 +873,7 @@ def engine_data(app, mode):
         notices[n] = (ROOT / base / f"{n}.txt").read_text("utf8")
     return dict(
         spec=app.spec,
+        **({"renderer": (WEB / "mermaid-frame.js").read_text("utf8")} if tool == "mmdc" else {}),
         **({"sourceZip": app.core["sourceZip"]} if tool == "git" else {}),
         stdin=app.samples.get("stdin"),
         samples=sample_assets(app.samples.get("files", {})),

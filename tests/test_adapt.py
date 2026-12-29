@@ -11,14 +11,17 @@ from py2page.adapt import (
     PossibleDestination,
     adapted,
     additional_dependency,
+    browser_dependency,
     declared_extra,
     declared_module,
     detect_destination,
+    javascript_suggestion,
+    portable_command,
     previous_python,
     suggestion,
 )
 from py2page.cli import parser, settings
-from py2page.entrypoints import converter, selected_source
+from py2page.entrypoints import converter, sample_command, selected_source
 from py2page.helpers import helper_programs
 from py2page.packages import fetch
 from py2page.resolver import Conflict, Edge
@@ -26,6 +29,42 @@ from py2page.verify import CommandError
 
 
 class AdaptationTests(unittest.TestCase):
+    def test_onnx_web_needs_a_missing_runtime_and_an_unresolved_dependency(self):
+        err = CommandError("ModuleNotFoundError: No module named 'onnxruntime'")
+        self.assertIsNone(suggestion(err, {}))
+        err.omitted = ["onnxruntime"]
+        self.assertEqual(suggestion(err, {"task_only": True})[0], "onnx_runtime")
+        self.assertIsNone(suggestion(err, {"onnx_runtime": False}))
+        self.assertIsNone(suggestion(err, {"auto_deps": False}))
+
+    def test_thread_pool_and_nested_build_require_evidence(self):
+        err = CommandError(
+            "multiprocessing/pool.py ThreadPool(2) No module named '_multiprocessing'"
+        )
+        self.assertEqual(suggestion(err, {})[0], "serial_threads")
+        self.assertIsNone(suggestion(err, {"serial_threads": False}))
+        self.assertIsNone(
+            suggestion(
+                CommandError("multiprocessing/pool.py Pool(2) No module named '_multiprocessing'"),
+                {},
+            )
+        )
+        problem = CommandError("project_wheel_metadata build/env.py No module named 'venv'")
+        self.assertEqual(suggestion(problem, {})[0], "helpers")
+        self.assertIsNone(suggestion(problem, {"helpers": False, "task_only": False}))
+
+    def test_multiple_expected_exit_codes(self):
+        args = parser().parse_args(["verify", "page.html", "--exit-code", "0,2,2"])
+        self.assertEqual(args.exit_code, (0, 2))
+        self.assertEqual(
+            parser().parse_args(["verify", "page.html", "--exit-code", "1"]).exit_code, 1
+        )
+        from py2page.verify import exit_codes
+
+        for bad in ("", "0,", "0,*", "0, 2", ",1", "1,2,0x3", "1," * 16 + "1"):
+            with self.assertRaises(ValueError):
+                exit_codes(bad)
+
     def test_retry_only_changes_known_switches(self):
         args = parser().parse_args(
             ["check", "--adapt", "--package", "demo==1", "-e", "demo --a", "--expect", "test"]
@@ -131,6 +170,98 @@ class AdaptationTests(unittest.TestCase):
 
         _, _, spec, _ = adapted(args, settings(args), attempt)
         self.assertEqual(spec["adaptation"]["changes"][0]["flag"], "--with npm-parser@2.0.1")
+
+    def test_only_api_errors_can_trigger_native_peer_retry(self):
+        config = {"npm": "example"}
+        message = "TypeError: Cannot read properties of undefined (reading 'target')"
+        err = CommandError(message)
+        err.native_peer = {"name": "compiler", "range": ">=1.0.0", "version": "2.0.0"}
+        with patch("py2page.npm.previous_peer", return_value="compiler@1.9.0") as resolve:
+            for options in (
+                {},
+                dict(config, dependencies=["compiler@latest"]),
+                dict(config, auto_deps=False),
+            ):
+                self.assertIsNone(javascript_suggestion(err, options))
+            err.diagnostics = "Cannot read file 'main.js'"
+            self.assertIsNone(javascript_suggestion(err, config))
+            resolve.assert_not_called()
+            err.diagnostics = message
+            self.assertEqual(javascript_suggestion(err, config)[0], "modules")
+            self.assertEqual(err.module_pin, "compiler@1.9.0")
+
+    def test_native_retry_requires_a_matching_publisher_and_release(self):
+        from py2page.engines import ENGINES
+        from py2page.packages import SourceLimit
+
+        version = ENGINES["biome"].version
+        cfg = {"npm": "@biomejs/biome@" + version, "example": ["biome format --write code.ts"]}
+        problem = CommandError("Cannot run a native executable")
+        problem.browser_root = ("@biomejs/biome", version)
+        self.assertEqual(portable_command(problem, cfg), ("tool", "biome"))
+        for overrides in [
+            {"npm": "wrong@" + version},
+            {"npm": "@biomejs/biome@0.1.0"},
+            {"auto_deps": False},
+            {"js_codegen": True},
+            {"dependencies": ["x"]},
+            {"example": []},
+            {"fields": {"x": {}}},
+        ]:
+            self.assertIsNone(portable_command(problem, {**cfg, **overrides}))
+        error = SourceLimit("ruff", ENGINES["ruff"].version, "size")
+        request = {"package": "ruff", "example": ["ruff check -"]}
+        self.assertEqual(portable_command(error, request), ("tool", "ruff"))
+        self.assertIsNone(portable_command(error, {**request, "package": "ruff==0.0.1"}))
+        self.assertIsNone(portable_command(error, {**request, "package": "ruff[tool]"}))
+
+    def test_only_the_named_issuer_can_switch_from_an_oversized_native_archive(self):
+        from py2page.engines import ENGINES
+        from py2page.npm import ArchiveLimit
+
+        for tool, name in (
+            ("mmdc", "@mermaid-js/mermaid-cli"),
+            ("tailwindcss", "@tailwindcss/cli"),
+        ):
+            version = ENGINES[tool].version
+            cfg = {"npm": name, "example": [tool + " -i -"]}
+            error = ArchiveLimit("size")
+            self.assertIsNone(portable_command(error, cfg))
+            error.browser_root = (name, version)
+            self.assertEqual(portable_command(error, cfg), ("tool", tool))
+            error.browser_root = (name, version + "-rc.1")
+            self.assertIsNone(portable_command(error, cfg))
+
+    def test_script_compatibility_respects_explicit_opt_out(self):
+        error = Conflict("Only Python 2", "tool", [Edge(None)])
+        self.assertIsNone(suggestion(error, {}))
+        error.legacy = True
+        self.assertEqual(suggestion(error, {})[0], "task_only")
+        self.assertIsNone(suggestion(error, {"task_only": False}))
+
+    def test_portable_retry_keeps_toml_and_expectations(self):
+        with tempfile.TemporaryDirectory() as raw:
+            cfg = Path(raw) / "page.toml"
+            cfg.write_text('npm="rollup@5.2.1"\nexample="rollup app.js"\ntitle="Bundle"')
+            args = parser().parse_args(
+                ["build", "--adapt", "-c", str(cfg), "--expect", "const answer"]
+            )
+
+            def attempt(options):
+                config = settings(options)
+                if config["npm"] == "rollup@5.2.1":
+                    e = CommandError("unsupported native Rollup build")
+                    e.browser_root = ("rollup", "5.2.1")
+                    raise e
+                self.assertEqual(config["npm"], "@rollup/wasm-node@5.2.1")
+                self.assertEqual(config["title"], "Bundle")
+                self.assertEqual(config["example"], "rollup app.js")
+                self.assertEqual(options.expect, ["const answer"])
+                self.assertTrue(options.verify)
+                return [], [], {"warnings": []}, "page"
+
+            _, _, spec, _ = adapted(args, settings(args), attempt)
+            self.assertEqual(spec["adaptation"]["attempts"], 2)
 
     def test_adapt_accepts_sample_only(self):
         args = parser().parse_args(
@@ -265,6 +396,39 @@ class AdaptationTests(unittest.TestCase):
         self.assertEqual(additional_dependency(legacy, config), "setuptools==80.9.0")
         self.assertIsNone(additional_dependency(legacy, dict(dependencies=["setuptools>=81"])))
         self.assertIsNone(additional_dependency(CommandError("No module named 'evil'"), config))
+
+    def test_git_helper_and_javascript_aliases_are_narrow_retries(self):
+        err = CommandError("unrelated", "Command not packaged for this browser: 'git'")
+        self.assertEqual(suggestion(err, {})[0], "helper_tools")
+        self.assertIsNone(suggestion(err, {"helpers": False}))
+        self.assertIsNone(suggestion(err, {"helper_tools": ["git"]}))
+        msg = "Failed to load native binding. Try package forged@1.0.0"
+        swc = {"name": "@swc/core", "version": "1.9.0", "direct": True}
+        target = "@swc/core@npm:@swc/wasm@1.9.0"
+        self.assertEqual(browser_dependency(msg, [swc]), target)
+        for invalid in [
+            {"direct": False},
+            {"name": "other"},
+            {"alias": "foo"},
+            {"version": "latest"},
+        ]:
+            self.assertIsNone(browser_dependency(msg, [{**swc, **invalid}]))
+        self.assertIsNone(
+            browser_dependency(msg + " native Rollup build", [swc, {**swc, "name": "rollup"}])
+        )
+        err.module_pin = target
+        err.wasm_adapter = True
+        self.assertEqual(javascript_suggestion(err, {})[0], "modules")
+        self.assertIsNone(javascript_suggestion(err, {"auto_deps": False}))
+        self.assertIsNone(javascript_suggestion(err, {"dependencies": ["@swc/core@1.8.0"]}))
+
+    def test_sample_inference_requires_a_unique_matching_operation(self):
+        samples = ["leaf.svg"]
+        bins = ["svg-inspect", "svg2png", "svg2pdf"]
+        self.assertEqual(sample_command(bins, samples, "shapes"), "svg-inspect")
+        self.assertIsNone(sample_command(bins + ["svg-parse"], samples, "shapes"))
+        self.assertIsNone(sample_command(bins, ["leaf.pdf"], "shapes"))
+        self.assertIsNone(sample_command(bins, samples * 2, "shapes"))
 
     def test_helper_registry(self):
         registry = {"commands": {"app": "x:app"}}

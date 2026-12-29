@@ -16,14 +16,14 @@ py2page bundle --demo pysubs2 --demo marked --tool jq --language zh --verify --t
 
 ## 先试一个小文件
 
-[下载三个文本工具（843 KiB ZIP）](try/text-tools-zh.zip?raw=1)。解压后双击 `text-tools-zh.html`，可以双向转换 YAML 和 JSON、把 Markdown 转为 HTML，或用 jq 查询 JSON。三种工具使用 JavaScript 和 WebAssembly。只有构建端需要 Python。
+[下载三个文本工具（847 KiB ZIP）](try/text-tools-zh.zip?raw=1)。解压后双击 `text-tools-zh.html`，可以双向转换 YAML 和 JSON、把 Markdown 转为 HTML，或用 jq 查询 JSON。三种工具使用 JavaScript 和 WebAssembly。只有构建端需要 Python。
 
 ~~~sh
 py2page bundle examples/javascript/convert/page.toml examples/javascript/markdown.zh.toml \
   --tool jq --language zh --compact --zip --verify --task all -o text-tools-zh.html
 ~~~
 
-[这份 HTML](cli/text-tools-zh.json) 实测 1,183,199 字节，ZIP 为 862,963 字节。6 项任务的下载结果与独立页面一致。用 `python tools/build_toolbox.py --text-only --language zh` 可复现。
+[这份 HTML](cli/text-tools-zh.json) 实测 1,188,913 字节，ZIP 为 867,730 字节。6 项任务的下载结果与独立页面一致。用 `python tools/build_toolbox.py --text-only --language zh` 可复现。
 
 ## 怎么选工具
 
@@ -82,8 +82,8 @@ py2page verify toolkit.html --all-tools --task all --json
 
 | 界面 | 单独生成的 HTML 合计 | 合并后的 HTML | 合并后的 ZIP | 结果一致 |
 | --- | ---: | ---: | ---: | ---: |
-| [中文](cli/toolbox-zh.json) | 40,298,568 | 10,155,315 | 8,081,195 | 18/18 |
-| [英文](cli/toolbox-en.json) | 40,297,679 | 10,154,390 | 8,079,589 | 18/18 |
+| [中文](cli/toolbox-zh.json) | 40,328,110 | 10,165,148 | 8,086,529 | 18/18 |
+| [英文](cli/toolbox-en.json) | 40,327,221 | 10,164,223 | 8,084,825 | 18/18 |
 
 单位为字节。两种构建都使用 Compact 模式，并为 Python 开启了启动字节码。工具共用的运行环境越大，合并节省的空间通常越多。只用其中一项时，单独的文件通常会更小。
 

@@ -1,0 +1,1036 @@
+{
+  "version": "0.26.0",
+  "phase": "pre-review",
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "outlook.jsonl": "a7a5856dd85f07e58044161f709bf189f6495208dc636c81bb5811a24ff901d6",
+    "outlook-automatic.jsonl": "726d52971e0c89d57d30146bf70cfd42853a122e74b0a7f905b6455f4aa4bc83",
+    "outlook-default.jsonl": "b5031af390cd03354254b799adab816d63b4ce0807a005b8ad814979a62824d6",
+    "outlook.csv": "3264c481556d1e76cb5adc2120a43ab6b7c77bef213910cafc11d5fd848cea18",
+    "outlook.py": "b74b117b3fd121c033d0c3a55f1b23290eaa766893bb7998091b62e0cee28ce0",
+    "release-frozen-py2page.sha256": "638705103c3a2a9499d26f0ec4baa955e6ee6071122b2d13dab768567da1b186",
+    "release-frozen-compat.sha256": "73ba7d438ecc030e78d1689ba3af67a51665590dd63b8bf94848cc36dacaeeaf",
+    "npm_outlook.jsonl": "71f31c0c6934ee3c3ba9ef41ee138a76644f37f032e6e961e1bcedac68453a55",
+    "npm_outlook-automatic.jsonl": "747050f2399a8d084ae0e9622ea042b227051f77924df99378cf7dd37fcc1386",
+    "npm_outlook-default.jsonl": "af20e7aa9582938369d5d2d43baad9097f1b333427e446a15997843854fc9fb6",
+    "npm_outlook.csv": "3d0e0420336e0143286176dfcf493dcac53562ba6d8540814403cc0b6a7befae"
+  },
+  "runs": [
+    {
+      "suite": "outlook",
+      "package": "pip-licenses",
+      "version": "6.0.2",
+      "command": "pip-licenses --format=json --with-system --packages pip-licenses",
+      "result": {
+        "stage": "pass",
+        "html": 10627110,
+        "rc": 0,
+        "bytes": 85,
+        "sha256": "b928fb551c739bbcdf475cf6f105566d37d01e11f1ed5ae9addd4c647fe7d378",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10627110,
+        "rc": 0,
+        "bytes": 85,
+        "sha256": "b928fb551c739bbcdf475cf6f105566d37d01e11f1ed5ae9addd4c647fe7d378",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "jupyter-book",
+      "version": "2.2.0",
+      "command": "jupyter-book build --html",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "myst-parser",
+      "version": "5.2.1",
+      "command": "myst-anchors chapter.md -o anchors.html",
+      "result": {
+        "stage": "pass",
+        "html": 34620112,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "762957f5b428fe011d1563833d73e2ee634a5dbf7c4c6b77f07c9e45856048c3",
+        "output": "anchors.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 34620112,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "762957f5b428fe011d1563833d73e2ee634a5dbf7c4c6b77f07c9e45856048c3",
+        "output": "anchors.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "xsdata",
+      "version": "26.12",
+      "command": "xsdata generate orchard.xsd --package orchard --structure-style single-package",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "process"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "htmlmin2",
+      "version": "0.1.13",
+      "command": "htmlmin --remove-comments --remove-empty-space card.html small.html",
+      "result": {
+        "stage": "pass",
+        "html": 10359337,
+        "rc": 0,
+        "bytes": 42,
+        "sha256": "f48043313307c997d269da3d213cce721a470c559607d4f782678cbd9e432992",
+        "output": "small.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10359337,
+        "rc": 0,
+        "bytes": 42,
+        "sha256": "f48043313307c997d269da3d213cce721a470c559607d4f782678cbd9e432992",
+        "output": "small.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "mkinit",
+      "version": "1.3.0",
+      "command": "mkinit garden --write",
+      "result": {
+        "stage": "pass",
+        "html": 10726815,
+        "rc": 0,
+        "bytes": 98,
+        "sha256": "77f658f9b720e3b97f5254f7f15dfd65fa020aaf2f760de6cc9c6670746acb8c",
+        "output": "garden/__init__.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10726815,
+        "rc": 0,
+        "bytes": 98,
+        "sha256": "77f658f9b720e3b97f5254f7f15dfd65fa020aaf2f760de6cc9c6670746acb8c",
+        "output": "garden/__init__.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "towncrier",
+      "version": "26.9.0",
+      "command": "towncrier build --draft --version 1.3.0 --date 2026-03-04",
+      "result": {
+        "stage": "pass",
+        "html": 10759884,
+        "rc": 0,
+        "bytes": 109,
+        "sha256": "366d8d07fcb58e669a67db487a7bee7da89cfdbf575e7e416b08e9faaab02cb7",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10759884,
+        "rc": 0,
+        "bytes": 109,
+        "sha256": "366d8d07fcb58e669a67db487a7bee7da89cfdbf575e7e416b08e9faaab02cb7",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "imgp",
+      "version": "3.0",
+      "command": "imgp -w -f -x 24x8 icon.png",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pypdf-cli",
+      "version": "1.0.1",
+      "command": "pypdf-cli merge first.pdf second.pdf --output joined.pdf",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "textract",
+      "version": "2.1.0",
+      "command": "textract receipt.docx --output plain.txt",
+      "result": {
+        "stage": "pass",
+        "html": 76089856,
+        "rc": 0,
+        "bytes": 19,
+        "sha256": "bb76af9c395a1868f67aa50a550ec1aef0d98163bc7655ca95c8cffee53cb85b",
+        "output": "plain.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 76089856,
+        "rc": 0,
+        "bytes": 19,
+        "sha256": "bb76af9c395a1868f67aa50a550ec1aef0d98163bc7655ca95c8cffee53cb85b",
+        "output": "plain.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "ruamel.yaml.cmd",
+      "version": "0.6.5",
+      "command": "yaml json trips.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "restructuredtext-lint",
+      "version": "2.0.2",
+      "command": "rst-lint --format json broken.rst",
+      "result": {
+        "stage": "pass",
+        "html": 11149344,
+        "rc": 2,
+        "bytes": 217,
+        "sha256": "087e8094b53f5a6d01cb9390d51d2827af8b1f2c7f18d94aeb34893f358bd712",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 11149344,
+        "rc": 2,
+        "bytes": 217,
+        "sha256": "087e8094b53f5a6d01cb9390d51d2827af8b1f2c7f18d94aeb34893f358bd712",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pylint-json2html",
+      "version": "0.5.0",
+      "command": "pylint-json2html -o report.html issues.json",
+      "result": {
+        "stage": "pass",
+        "html": 12150891,
+        "rc": 0,
+        "bytes": 2653,
+        "sha256": "c84235d15bd15cc259d5c72b7703884f62252ff22d77a253ceee26279494b07a",
+        "output": "report.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 12150891,
+        "rc": 0,
+        "bytes": 2653,
+        "sha256": "c84235d15bd15cc259d5c72b7703884f62252ff22d77a253ceee26279494b07a",
+        "output": "report.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "genbadge",
+      "version": "1.1.3",
+      "command": "genbadge tests --local -i suite.xml -o status.svg",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pdfannots",
+      "version": "0.6",
+      "command": "pdfannots notes.pdf",
+      "result": {
+        "stage": "pass",
+        "html": 22356146,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "59c6495e3b19e84f474971fb152034cc4ca343b9139ee5060f2b182f64a47ffc",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 22356146,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "59c6495e3b19e84f474971fb152034cc4ca343b9139ee5060f2b182f64a47ffc",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 22361022,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "59c6495e3b19e84f474971fb152034cc4ca343b9139ee5060f2b182f64a47ffc",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pykwalify",
+      "version": "1.8.0",
+      "command": "pykwalify -d fruit.yaml -s schema.yaml",
+      "result": {
+        "stage": "pass",
+        "html": 10844949,
+        "rc": 0,
+        "bytes": 25,
+        "sha256": "4613f28611a02375d29196e037655499ce0359fe0bef429d99175571600b4d2d",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10844949,
+        "rc": 0,
+        "bytes": 25,
+        "sha256": "4613f28611a02375d29196e037655499ce0359fe0bef429d99175571600b4d2d",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "art",
+      "version": "6.5",
+      "command": "art text PEAR standard",
+      "result": {
+        "stage": "pass",
+        "html": 11113989,
+        "rc": 0,
+        "bytes": 187,
+        "sha256": "75cae33881e1c3736e7404961290ff319a2a019d358fc1da41e08a49bfc1e853",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 11113989,
+        "rc": 0,
+        "bytes": 187,
+        "sha256": "75cae33881e1c3736e7404961290ff319a2a019d358fc1da41e08a49bfc1e853",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "datapackage",
+      "version": "1.15.4",
+      "command": "datapackage infer orchard.csv",
+      "result": {
+        "stage": "pass",
+        "html": 39910011,
+        "rc": 0,
+        "bytes": 587,
+        "sha256": "a83f1b6eafec915417b3aaf62a947ea674c095ed64edafed0613bca7e4b4f915",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 39910011,
+        "rc": 0,
+        "bytes": 587,
+        "sha256": "a83f1b6eafec915417b3aaf62a947ea674c095ed64edafed0613bca7e4b4f915",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pysass",
+      "version": "0.1.0",
+      "command": "pysass -t compressed trees.scss trees.css",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "deadcode",
+      "version": "2.7.0",
+      "command": "deadcode basket.py",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "automatic": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "default": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "openapi2jsonschema",
+      "version": "0.9.1",
+      "command": "openapi2jsonschema --strict -o schemas catalog.json",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10547847,
+        "rc": 0,
+        "bytes": 251,
+        "sha256": "438aae77f989f3e57e7c941a2127102234750f2ae2443668645e217da7a556a5",
+        "output": "schemas/basket.json",
+        "applied": [
+          "--task-only"
+        ],
+        "sourceFallbacks": [
+          "pyyaml==5.4.1"
+        ],
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pipfile-requirements",
+      "version": "0.3.0",
+      "command": "pipfile2req Pipfile",
+      "result": {
+        "stage": "pass",
+        "html": 10477290,
+        "rc": 0,
+        "bytes": 30,
+        "sha256": "f3c33f46808387299ea0ad4be8c408c313619fca6ae721856a160807244ce92e",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10477290,
+        "rc": 0,
+        "bytes": 30,
+        "sha256": "f3c33f46808387299ea0ad4be8c408c313619fca6ae721856a160807244ce92e",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 10477384,
+        "rc": 0,
+        "bytes": 30,
+        "sha256": "f3c33f46808387299ea0ad4be8c408c313619fca6ae721856a160807244ce92e",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "format-json",
+      "version": "0.1.2",
+      "command": "format-json --autofix events.json",
+      "result": {
+        "stage": "pass",
+        "html": 10324835,
+        "rc": 1,
+        "bytes": 28,
+        "sha256": "8a53c83e80895a69a292c3631374560052be3bc20983b93b83db421d5a9586f1",
+        "output": "events.json",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10324835,
+        "rc": 1,
+        "bytes": 28,
+        "sha256": "8a53c83e80895a69a292c3631374560052be3bc20983b93b83db421d5a9586f1",
+        "output": "events.json",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "pydocstringformatter",
+      "version": "1.0.1",
+      "command": "pydocstringformatter --style=pep257 orchard.py",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "automatic": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "outlook",
+      "package": "spdx-tools",
+      "version": "0.8.5",
+      "command": "pyspdxtools -i package.spdx.json -o package.spdx",
+      "result": {
+        "stage": "pass",
+        "html": 14303018,
+        "rc": 0,
+        "bytes": 597,
+        "sha256": "812153318714aecf01b54487cd6cbd92672c6924ac25cbfc8bb9125eff3bf898",
+        "output": "package.spdx",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 14303018,
+        "rc": 0,
+        "bytes": 597,
+        "sha256": "812153318714aecf01b54487cd6cbd92672c6924ac25cbfc8bb9125eff3bf898",
+        "output": "package.spdx",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "esbuild-runner",
+      "version": "2.2.2",
+      "command": "esr harvest.ts",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "jake",
+      "version": "13.0.3",
+      "command": "jake -f Jakefile.js harvest",
+      "result": {
+        "stage": "build",
+        "reason": "archive"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "archive"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "tslint",
+      "version": "6.1.3",
+      "command": "tslint -c checks.json source.ts",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "pkgroll",
+      "version": "2.29.1",
+      "command": "pkgroll",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 6761053,
+        "rc": 0,
+        "bytes": 75,
+        "sha256": "32def709a98922d9fca090b726d7c0c84a2090d80881716d0891aaec7217cb96",
+        "output": "dist/index.js",
+        "applied": [
+          "--with rollup@npm:@rollup/wasm-node@4.71.1",
+          "--with esbuild@npm:esbuild-wasm@0.28.2"
+        ]
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "minify",
+      "version": "15.3.1",
+      "command": "minify theme.css",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "brotli-cli",
+      "version": "2.1.1",
+      "command": "brotli-cli compress -q 4 report.txt",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "autoprefixer",
+      "version": "10.7.1",
+      "command": "autoprefixer --info",
+      "result": {
+        "stage": "pass",
+        "html": 610385,
+        "rc": 0,
+        "bytes": 1188,
+        "sha256": "24a732f4c9cd6e8779b1a4cf3e4855d08d69852874c700b74e54877120ea5f4e",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 610385,
+        "rc": 0,
+        "bytes": 1188,
+        "sha256": "24a732f4c9cd6e8779b1a4cf3e4855d08d69852874c700b74e54877120ea5f4e",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "depcheck",
+      "version": "1.4.7",
+      "command": "depcheck . --json",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "dependency-cruiser",
+      "version": "18.9.1",
+      "command": "depcruise --no-config --output-type dot --output-to graph.dot src",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "jscpd",
+      "version": "5.5.0",
+      "command": "jscpd src --min-lines 4 --min-tokens 20 --reporters json --output results",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "sloc",
+      "version": "0.3.2",
+      "command": "sloc --format json fruit.js",
+      "result": {
+        "stage": "pass",
+        "html": 509627,
+        "rc": 0,
+        "bytes": 1076,
+        "sha256": "bbf06f2c6002acf0fe720ae86585da0240b5240d3958158a69a2667d12bb30e9",
+        "output": "output.json"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 509627,
+        "rc": 0,
+        "bytes": 1076,
+        "sha256": "bbf06f2c6002acf0fe720ae86585da0240b5240d3958158a69a2667d12bb30e9",
+        "output": "output.json"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "ts-prune",
+      "version": "0.10.3",
+      "command": "ts-prune -p tsconfig.json",
+      "result": {
+        "stage": "download",
+        "reason": "download"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "download"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "markdown-table-cli",
+      "version": "1.0.1",
+      "command": "md-table",
+      "result": {
+        "stage": "pass",
+        "html": 472243,
+        "rc": 0,
+        "bytes": 68,
+        "sha256": "4614969800a596c58c5d80b57bc79b9ef0e719113429d334eea13fc675ab25fd",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 472243,
+        "rc": 0,
+        "bytes": 68,
+        "sha256": "4614969800a596c58c5d80b57bc79b9ef0e719113429d334eea13fc675ab25fd",
+        "output": "output.txt"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 472243,
+        "rc": 0,
+        "bytes": 68,
+        "sha256": "4614969800a596c58c5d80b57bc79b9ef0e719113429d334eea13fc675ab25fd",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "jsonlint-mod",
+      "version": "1.7.6",
+      "command": "jsonlint tree.json",
+      "result": {
+        "stage": "pass",
+        "html": 479355,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "1a7f1f0251b2f7826848e08394a0da13604c50ce7a32ad5bba422044da6c8a74",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 479355,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "1a7f1f0251b2f7826848e08394a0da13604c50ce7a32ad5bba422044da6c8a74",
+        "output": "output.txt"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 479432,
+        "rc": 0,
+        "bytes": 54,
+        "sha256": "1a7f1f0251b2f7826848e08394a0da13604c50ce7a32ad5bba422044da6c8a74",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "json-merge-cli",
+      "version": "1.0.0",
+      "command": "json-merge-cli --src base.json --dest joined.json --params.tree peach",
+      "result": {
+        "stage": "pass",
+        "html": 468498,
+        "rc": 0,
+        "bytes": 35,
+        "sha256": "8121f66d8fb56eec3b74fa47ada05ed9f76ebbe848853cbd2dacdf88a0ec69b6",
+        "output": "joined.json"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 468498,
+        "rc": 0,
+        "bytes": 35,
+        "sha256": "8121f66d8fb56eec3b74fa47ada05ed9f76ebbe848853cbd2dacdf88a0ec69b6",
+        "output": "joined.json"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "openapi-typescript-codegen",
+      "version": "0.32.0",
+      "command": "openapi --input catalog.json --output generated",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "yaml-cli",
+      "version": "1.1.8",
+      "command": "yaml get order.yaml shop.price",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "html-pdf",
+      "version": "3.0.1",
+      "command": "html-pdf guide.html guide.pdf",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "qrcode-svg",
+      "version": "1.1.0",
+      "command": "qrcode-svg -w 165 -h 165 -o code.svg 'Pear grove'",
+      "result": {
+        "stage": "pass",
+        "html": 425140,
+        "rc": 0,
+        "bytes": 34613,
+        "sha256": "453df495384b6950e7e682400edb8f22ce6e5ab79ead8a814fb04e50a723d189",
+        "output": "code.svg"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 425140,
+        "rc": 0,
+        "bytes": 34613,
+        "sha256": "453df495384b6950e7e682400edb8f22ce6e5ab79ead8a814fb04e50a723d189",
+        "output": "code.svg"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "es-check",
+      "version": "9.9.2",
+      "command": "es-check es5 modern.js",
+      "result": {
+        "stage": "pass",
+        "html": 692902,
+        "rc": 1,
+        "bytes": 1110,
+        "sha256": "37f3e1ebde060f61d02997a3c282a5fb957f94ed0d5e998fd30f40e1225935a1",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 692902,
+        "rc": 1,
+        "bytes": 1110,
+        "sha256": "37f3e1ebde060f61d02997a3c282a5fb957f94ed0d5e998fd30f40e1225935a1",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "nyc",
+      "version": "18.0.0",
+      "command": "nyc report --temp-dir data --reporter=text",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "ava",
+      "version": "8.6.1",
+      "command": "ava --serial --tap fruit.test.cjs",
+      "result": {
+        "stage": "build",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "sql-lint",
+      "version": "1.0.2",
+      "command": "sql-lint prune.sql",
+      "result": {
+        "stage": "download",
+        "reason": "download"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "download"
+      },
+      "default": {
+        "stage": "download",
+        "reason": "download"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "resume-cli",
+      "version": "3.11.0",
+      "command": "resume validate --resume resume.json",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_outlook",
+      "package": "jsdoc-to-markdown",
+      "version": "9.1.3",
+      "command": "jsdoc2md multiply.js",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    }
+  ]
+}

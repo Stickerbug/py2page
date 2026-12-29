@@ -11,7 +11,7 @@ if (bundle.catalog) {
 const spec = bundle.spec,
   zh = spec.language === "zh";
 let needsRuntime = spec.mode === "lite";
-for (const p of spec.packages) {
+for (const p of [...spec.packages, ...(spec.libraries || [])]) {
   const item = bundle.pool[p.sha256];
   bundle.assets[p.file] = item.asset;
   Object.assign(bundle.notices, item.notices);
@@ -124,6 +124,10 @@ function dialogAbout() {
                 spec.omitted.join(", "),
             ]
           : []),
+        ...(spec.libraries || []).map(
+          (item) => item.name + " " + item.version + " · " + item.file +
+            (item.url ? "\n" + item.url : "") + "\nSHA-256 " + item.sha256,
+        ),
         ...spec.packages.map(
           (w) =>
             w.name +

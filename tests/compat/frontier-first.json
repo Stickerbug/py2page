@@ -1,0 +1,1046 @@
+{
+  "version": "0.26.0",
+  "phase": "pre-review",
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "frontier.jsonl": "32b3320c79967c99850eb6b61baaea03608ae00bce7dc120792f1ed66cccd445",
+    "frontier-automatic.jsonl": "d100aa2a70c10d1de3219a71cebf190e0ea5f383cb303e8b508ae123750930ef",
+    "frontier-default.jsonl": "f952f8d8691a52b8cb7964d2cd996a46cce2bb6754fb2dc0382efe3773ffa1af",
+    "frontier.csv": "be17e6f1d9e354c1bc77fdd7491e5175397aa631f3299100637897db586680c2",
+    "frontier.py": "16fe62cac1e82aa9ee3b2c62bef8fb3204b7f1d4dc0c1122e3c323051431b397",
+    "frozen-py2page.sha256": "8ed6cba85291d13f19418e1e9afb93b493ccaf397094c2e9dc4ad4a25c780fae",
+    "frozen-compat-front.sha256": "4efc2197bd8a5da6c9f4a9a832897fb2de538217a3aa073086f88ac6b1eaad3e",
+    "npm_frontier.jsonl": "4d422b04a604fbfcb217e5dd9db73d730959f3f60b4eb8b204b0135fc5d987ae",
+    "npm_frontier-automatic.jsonl": "33b68d27fb9b39c8028e3d47a576dbaa220734d1405e09f0c01ef5922fefea8e",
+    "npm_frontier-default.jsonl": "c7f90ec4041b8724ab33d1da8dd36d10e4f683eb7ecdeb4af234f20dfa262bb2",
+    "npm_frontier.csv": "7654410c4c20589077c6c1fe18db6e019eaf2824e7837f868fe5f0d1b9834dd8"
+  },
+  "runs": [
+    {
+      "suite": "frontier",
+      "package": "geomet",
+      "version": "1.1.0",
+      "command": "geomet harbor.wkt",
+      "result": {
+        "stage": "pass",
+        "html": 10502888,
+        "rc": 0,
+        "bytes": 49,
+        "sha256": "f433e3f0d1bc94d9579e444d7d6aeaef1185767b7f94cd86b7306ba71efe4f76",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10502888,
+        "rc": 0,
+        "bytes": 49,
+        "sha256": "f433e3f0d1bc94d9579e444d7d6aeaef1185767b7f94cd86b7306ba71efe4f76",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 10502899,
+        "rc": 0,
+        "bytes": 49,
+        "sha256": "f433e3f0d1bc94d9579e444d7d6aeaef1185767b7f94cd86b7306ba71efe4f76",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "gpxcsv",
+      "version": "0.3.1",
+      "command": "gpxcsv hike.gpx -o track.csv",
+      "result": {
+        "stage": "pass",
+        "html": 13178406,
+        "rc": 0,
+        "bytes": 123,
+        "sha256": "f9668f0f200e402b5a5aaaeb0f6250376aca4d4a412f4fed9221e47bec5d0353",
+        "output": "track.csv",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 13178406,
+        "rc": 0,
+        "bytes": 123,
+        "sha256": "f9668f0f200e402b5a5aaaeb0f6250376aca4d4a412f4fed9221e47bec5d0353",
+        "output": "track.csv",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "climage",
+      "version": "0.2.2",
+      "command": "climage --unicode --truecolor --cols 24 seal.png",
+      "result": {
+        "stage": "pass",
+        "html": 11720289,
+        "rc": 0,
+        "bytes": 3957,
+        "sha256": "5d40269a3099a50d38fad4982f92af5aaeffd40d1003b6ea4f71c1245e5a1f95",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 11720289,
+        "rc": 0,
+        "bytes": 3957,
+        "sha256": "5d40269a3099a50d38fad4982f92af5aaeffd40d1003b6ea4f71c1245e5a1f95",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "inscriptis",
+      "version": "2.9.0",
+      "command": "inscript article.html -o article.txt",
+      "result": {
+        "stage": "pass",
+        "html": 13852334,
+        "rc": 0,
+        "bytes": 295,
+        "sha256": "b685c36b1c7ab522f55ba09a6a8340f661205b73f4763ffdc86a1b700c1d8a4a",
+        "output": "article.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 13852334,
+        "rc": 0,
+        "bytes": 295,
+        "sha256": "b685c36b1c7ab522f55ba09a6a8340f661205b73f4763ffdc86a1b700c1d8a4a",
+        "output": "article.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "readability-lxml",
+      "version": "0.9",
+      "command": "python -m readability story.html",
+      "result": {
+        "stage": "pass",
+        "html": 13532321,
+        "rc": 0,
+        "bytes": 408,
+        "sha256": "7250bb7f2b46e6b167f603e8ccdffe83ae1da4849378323fd69c578e1e05f6c7",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 13532321,
+        "rc": 0,
+        "bytes": 408,
+        "sha256": "7250bb7f2b46e6b167f603e8ccdffe83ae1da4849378323fd69c578e1e05f6c7",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "python-jsonpath",
+      "version": "2.4.1",
+      "command": "json path -q '$.plots[*].tree' -f garden.json -o names.json",
+      "result": {
+        "stage": "pass",
+        "html": 10401621,
+        "rc": 0,
+        "bytes": 17,
+        "sha256": "287b971e8d61086810123addafb612e3394d1a35e6e39ab14d810dfc18e46b4c",
+        "output": "names.json",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10401621,
+        "rc": 0,
+        "bytes": 17,
+        "sha256": "287b971e8d61086810123addafb612e3394d1a35e6e39ab14d810dfc18e46b4c",
+        "output": "names.json",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "jello",
+      "version": "2.2.0",
+      "command": "jello '_.plots[0].baskets + _.plots[1].baskets' -f garden.json",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "csv2table",
+      "version": "0.5.0",
+      "command": "csv2table harvest.csv",
+      "result": {
+        "stage": "pass",
+        "html": 10368145,
+        "rc": 0,
+        "bytes": 79,
+        "sha256": "13c3df731f51d2b1a52983d5975ebfd365159d626bf02ee79d93171b98c287d2",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10368145,
+        "rc": 0,
+        "bytes": 79,
+        "sha256": "13c3df731f51d2b1a52983d5975ebfd365159d626bf02ee79d93171b98c287d2",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 10368156,
+        "rc": 0,
+        "bytes": 79,
+        "sha256": "13c3df731f51d2b1a52983d5975ebfd365159d626bf02ee79d93171b98c287d2",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "goodtables",
+      "version": "2.5.4",
+      "command": "goodtables --json harvest.csv",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "nbclient",
+      "version": "0.11.0",
+      "command": "jupyter-execute --inplace rows.ipynb",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "pydoctor",
+      "version": "25.10.1",
+      "command": "pydoctor --make-intersphinx --project-name=Grove --html-output site grove.py",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "docstrfmt",
+      "version": "2.2.1",
+      "command": "docstrfmt notes.rst",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "automatic": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "default": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "pyroma",
+      "version": "5.0.1",
+      "command": "pyroma .",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "nox",
+      "version": "2026.12.24",
+      "command": "nox --list",
+      "result": {
+        "stage": "pass",
+        "html": 16167146,
+        "rc": 0,
+        "bytes": 142,
+        "sha256": "53c291871a72f82ddb575649c619e236a2a29944dc78c79a56c9279b74b3061c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 16167146,
+        "rc": 0,
+        "bytes": 142,
+        "sha256": "53c291871a72f82ddb575649c619e236a2a29944dc78c79a56c9279b74b3061c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "doit",
+      "version": "0.37.0",
+      "command": "doit list",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      },
+      "automatic": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "build",
+      "version": "1.6.1",
+      "command": "pyproject-build --wheel --no-isolation",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "docspec",
+      "version": "2.2.2",
+      "command": "docspec api.json --dump-tree",
+      "result": {
+        "stage": "pass",
+        "html": 10611123,
+        "rc": 0,
+        "bytes": 32,
+        "sha256": "4ef95775835108e26812ac62472c9e6b5b0732c124c230224f60f81d5b96101c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10611123,
+        "rc": 0,
+        "bytes": 32,
+        "sha256": "4ef95775835108e26812ac62472c9e6b5b0732c124c230224f60f81d5b96101c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "pprintpp",
+      "version": "0.4.0",
+      "command": "pypprint",
+      "result": {
+        "stage": "pass",
+        "html": 10324850,
+        "rc": 0,
+        "bytes": 42,
+        "sha256": "3cb81b31c9237bd8cea413a88600d9a407b5cfacc01b9394f3b3e78643c8ba10",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10324850,
+        "rc": 0,
+        "bytes": 42,
+        "sha256": "3cb81b31c9237bd8cea413a88600d9a407b5cfacc01b9394f3b3e78643c8ba10",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 10324850,
+        "rc": 0,
+        "bytes": 42,
+        "sha256": "3cb81b31c9237bd8cea413a88600d9a407b5cfacc01b9394f3b3e78643c8ba10",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "sqlvalidator",
+      "version": "0.0.20",
+      "command": "sqlvalidator --format sales.py",
+      "result": {
+        "stage": "pass",
+        "html": 10343858,
+        "rc": 0,
+        "bytes": 67,
+        "sha256": "dbd18d4878001d4b1f04dce1e1039d27ab10dfceba01df19271e8dc347afdacb",
+        "output": "sales.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10343858,
+        "rc": 0,
+        "bytes": 67,
+        "sha256": "dbd18d4878001d4b1f04dce1e1039d27ab10dfceba01df19271e8dc347afdacb",
+        "output": "sales.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "pyment",
+      "version": "0.3.3",
+      "command": "pyment -w baskets.py",
+      "result": {
+        "stage": "pass",
+        "html": 10340595,
+        "rc": 0,
+        "bytes": 107,
+        "sha256": "5adc50bc61db793241d4cfbaea432af9d1b627469acbb7528db446e522379afc",
+        "output": "baskets.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10340595,
+        "rc": 0,
+        "bytes": 107,
+        "sha256": "5adc50bc61db793241d4cfbaea432af9d1b627469acbb7528db446e522379afc",
+        "output": "baskets.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "mccabe",
+      "version": "0.7.0",
+      "command": "python -m mccabe --min 2 price.py",
+      "result": {
+        "stage": "pass",
+        "html": 10322577,
+        "rc": 0,
+        "bytes": 15,
+        "sha256": "7b73b6cd69cbc46e7b6676cc87889475f19eee8addcb245f726f33a2cc3fa9b1",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10322577,
+        "rc": 0,
+        "bytes": 15,
+        "sha256": "7b73b6cd69cbc46e7b6676cc87889475f19eee8addcb245f726f33a2cc3fa9b1",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "hypothesis",
+      "version": "6.179.0",
+      "command": "hypothesis write json.loads",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "simplejson",
+      "version": "4.3.0",
+      "command": "python -m simplejson.tool event.json",
+      "result": {
+        "stage": "pass",
+        "html": 10419275,
+        "rc": 0,
+        "bytes": 65,
+        "sha256": "4dbffd7ade73b69759a40b627ae7e7a029f7357464f5168fba72cb3905380b3c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10419275,
+        "rc": 0,
+        "bytes": 65,
+        "sha256": "4dbffd7ade73b69759a40b627ae7e7a029f7357464f5168fba72cb3905380b3c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "pipdeptree",
+      "version": "4.2.23",
+      "command": "pipdeptree --packages pipdeptree -o json",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "frontier",
+      "package": "ipynb-py-convert",
+      "version": "0.4.6",
+      "command": "ipynb-py-convert rows.ipynb rows.py",
+      "result": {
+        "stage": "pass",
+        "html": 10318185,
+        "rc": 0,
+        "bytes": 18,
+        "sha256": "abf93e758468df59547da3a3bdd2117dc1aafbfd45e4a7fa03fed4b4166c01f1",
+        "output": "rows.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10318185,
+        "rc": 0,
+        "bytes": 18,
+        "sha256": "abf93e758468df59547da3a3bdd2117dc1aafbfd45e4a7fa03fed4b4166c01f1",
+        "output": "rows.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "tsx",
+      "version": "4.23.16",
+      "command": "tsx weigh.ts",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "sucrase",
+      "version": "3.35.1",
+      "command": "sucrase lib -d out --transforms typescript,imports",
+      "result": {
+        "stage": "pass",
+        "html": 630803,
+        "rc": 0,
+        "bytes": 121,
+        "sha256": "9cd616118c988641c85fbfdb0aa7688650cc0089c17ecfaa30e0332ab3924b70",
+        "output": "out/harvest.js"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 630803,
+        "rc": 0,
+        "bytes": 121,
+        "sha256": "9cd616118c988641c85fbfdb0aa7688650cc0089c17ecfaa30e0332ab3924b70",
+        "output": "out/harvest.js"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "@vercel/ncc",
+      "version": "0.45.1",
+      "command": "ncc build launch.js -o dist",
+      "result": {
+        "stage": "runtime",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "pyright",
+      "version": "1.1.414",
+      "command": "pyright --outputjson price.py",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "typescript-to-lua",
+      "version": "1.37.6",
+      "command": "tstl math.ts --outDir lua --luaTarget 5.3",
+      "result": {
+        "stage": "pass",
+        "html": 5361888,
+        "rc": 0,
+        "bytes": 174,
+        "sha256": "201a44e5fc4ebe3d0afd07b900d88ebc8c78aac5500da389fc808a2a1ec860f2",
+        "output": "lua/math.lua"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 5361888,
+        "rc": 0,
+        "bytes": 174,
+        "sha256": "201a44e5fc4ebe3d0afd07b900d88ebc8c78aac5500da389fc808a2a1ec860f2",
+        "output": "lua/math.lua"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "yaml-lint",
+      "version": "1.7.0",
+      "command": "yamllint bad.yaml",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "xml2json-cli",
+      "version": "1.1.1",
+      "command": "xml2json stock.xml inventory.json",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "xlsx",
+      "version": "0.18.5",
+      "command": "xlsx harvest.xlsx",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "default": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "bibtex-tidy",
+      "version": "1.16.1",
+      "command": "bibtex-tidy refs.bib --output tidy.bib",
+      "result": {
+        "stage": "pass",
+        "html": 499208,
+        "rc": 0,
+        "bytes": 105,
+        "sha256": "cdbe50e34d0b901ca26ed67a9bd96b5e85a585289974c37b19d79a940cde54a6",
+        "output": "tidy.bib"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 499208,
+        "rc": 0,
+        "bytes": 105,
+        "sha256": "cdbe50e34d0b901ca26ed67a9bd96b5e85a585289974c37b19d79a940cde54a6",
+        "output": "tidy.bib"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "graphql-schema-linter",
+      "version": "3.0.1",
+      "command": "graphql-schema-linter --rules fields-have-descriptions --format json orchard.graphql",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "swagger2openapi",
+      "version": "7.0.8",
+      "command": "swagger2openapi orchard.json -o api.json",
+      "result": {
+        "stage": "pass",
+        "html": 1590078,
+        "rc": 0,
+        "bytes": 340,
+        "sha256": "bd58ac77697644b8857893a45762fb852808b976b184e253a7a3a9091446b990",
+        "output": "api.json"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 1590078,
+        "rc": 0,
+        "bytes": 340,
+        "sha256": "bd58ac77697644b8857893a45762fb852808b976b184e253a7a3a9091446b990",
+        "output": "api.json"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "svelte-check",
+      "version": "4.8.2",
+      "command": "svelte-check --no-tsconfig --output machine",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "nunjucks",
+      "version": "3.2.5",
+      "command": "nunjucks-precompile --name Grove fruit.njk",
+      "result": {
+        "stage": "pass",
+        "html": 478104,
+        "rc": 0,
+        "bytes": 605,
+        "sha256": "11c8481ba17bc2e5c855f757c7e0ecdbe4c55e98847451711d10571fc1b7c2f0",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 478104,
+        "rc": 0,
+        "bytes": 605,
+        "sha256": "11c8481ba17bc2e5c855f757c7e0ecdbe4c55e98847451711d10571fc1b7c2f0",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "esformatter",
+      "version": "0.11.3",
+      "command": "esformatter sum.js",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      },
+      "default": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "posthtml-cli",
+      "version": "0.10.0",
+      "command": "posthtml card.html -o out.html",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "cleaver",
+      "version": "0.8.7",
+      "command": "cleaver talk.md --output talk.html",
+      "result": {
+        "stage": "pass",
+        "html": 1727993,
+        "rc": 0,
+        "bytes": 5434,
+        "sha256": "daefdb60609c7aec1889496a0c3279b25defe8f0d1570fd83a70d28c5b4f5c81",
+        "output": "talk.html"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 1727993,
+        "rc": 0,
+        "bytes": 5434,
+        "sha256": "daefdb60609c7aec1889496a0c3279b25defe8f0d1570fd83a70d28c5b4f5c81",
+        "output": "talk.html"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "@marp-team/marp-cli",
+      "version": "4.5.1",
+      "command": "marp orchard.md -o slides.html",
+      "result": {
+        "stage": "build",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "topojson-simplify",
+      "version": "3.0.3",
+      "command": "toposimplify --planar-area 0.1 ridge.json",
+      "result": {
+        "stage": "pass",
+        "html": 444210,
+        "rc": 0,
+        "bytes": 102,
+        "sha256": "906af0d17bda056dd74f42f3b33333fb5ea14cda495140cc7000216894d36580",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 444210,
+        "rc": 0,
+        "bytes": 102,
+        "sha256": "906af0d17bda056dd74f42f3b33333fb5ea14cda495140cc7000216894d36580",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "@tmcw/togeojson-cli",
+      "version": "3.0.1",
+      "command": "togeojson hike.gpx",
+      "result": {
+        "stage": "pass",
+        "html": 454567,
+        "rc": 0,
+        "bytes": 324,
+        "sha256": "2fc85171c040ef2ff92c057c9c6197a1a202fa22401850bc011093f8aa948fd4",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 454567,
+        "rc": 0,
+        "bytes": 324,
+        "sha256": "2fc85171c040ef2ff92c057c9c6197a1a202fa22401850bc011093f8aa948fd4",
+        "output": "output.txt"
+      },
+      "default": {
+        "stage": "pass",
+        "html": 454643,
+        "rc": 0,
+        "bytes": 324,
+        "sha256": "2fc85171c040ef2ff92c057c9c6197a1a202fa22401850bc011093f8aa948fd4",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "xslt3",
+      "version": "2.7.0",
+      "command": "xslt3 -s:stock.xml -xsl:fruit.xsl -o:names.txt",
+      "result": {
+        "stage": "build",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "qrcode-terminal",
+      "version": "0.12.0",
+      "command": "qrcode-terminal",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      },
+      "default": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "@unocss/cli",
+      "version": "66.15.0",
+      "command": "unocss card.html --preset wind3 -o card.css",
+      "result": {
+        "stage": "pass",
+        "html": 1768221,
+        "rc": 0,
+        "bytes": 2263,
+        "sha256": "ea056d323153645f12864086b6b3baeca73b38fad8b0d17e47f7ef81d54e60f9",
+        "output": "card.css"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 1768221,
+        "rc": 0,
+        "bytes": 2263,
+        "sha256": "ea056d323153645f12864086b6b3baeca73b38fad8b0d17e47f7ef81d54e60f9",
+        "output": "card.css"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "jsonpath-plus",
+      "version": "11.3.1",
+      "command": "jsonpath garden.json '$.plots[*].tree'",
+      "result": {
+        "stage": "pass",
+        "html": 449573,
+        "rc": 0,
+        "bytes": 20,
+        "sha256": "eda125e6c2995345561fb70b5c920edb8b6c02da4bd3afd9a8688f940fa4f8fb",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 449573,
+        "rc": 0,
+        "bytes": 20,
+        "sha256": "eda125e6c2995345561fb70b5c920edb8b6c02da4bd3afd9a8688f940fa4f8fb",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "fast-xml-parser",
+      "version": "5.12.2",
+      "command": "fxparser stock.xml -o catalog.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_frontier",
+      "package": "json-refs",
+      "version": "3.0.15",
+      "command": "json-refs resolve grove.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    }
+  ]
+}

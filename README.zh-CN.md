@@ -6,7 +6,7 @@
 py2page build my_tool.py
 ~~~
 
-**[试用 YAML ↔ JSON 双向转换 · 281 KiB ZIP](docs/try/convert-zh.zip?raw=1)** · [下载 Python 调色板](docs/try/palette.zip?raw=1) · [实测命令](docs/compatibility.zh-CN.md) · [English](README.md)
+**[试用 YAML ↔ JSON 双向转换 · 283 KiB ZIP](docs/try/convert-zh.zip?raw=1)** · [试画流程图](docs/try/mermaid-zh.zip?raw=1) · [下载 Python 调色板](docs/try/palette.zip?raw=1) · [实测命令](docs/compatibility.zh-CN.md) · [English](README.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo.png">
@@ -53,12 +53,12 @@ py2page build --package pysubs2==1.9.1 \
 | [PyPI 软件包](examples/spreadsheet.toml) | `py2page build -c examples/spreadsheet.toml` |
 | [JavaScript、TypeScript 或 npm](docs/projects.zh-CN.md) | `py2page demo --convert --compact --language zh` |
 | [WASI](docs/inference.zh-CN.md)、[Go、Rust](docs/source.zh-CN.md)、[C 和 C++](docs/c.zh-CN.md) | `py2page build examples/wasi/inventory.go -e "inventory input/"` |
-| [内置工具](docs/gallery.zh-CN.md) | `py2page build --tool jq --compact` |
+| [Mermaid、Tailwind CSS 或 Biome](docs/web-tools.md#中文) | `py2page build --tool mmdc --language zh --compact` |
 | [多种工具合成一个文件](docs/toolbox.zh-CN.md) | `py2page bundle --demo pysubs2 --demo marked --tool jq --language zh -o toolkit.html` |
 
 构建 JS 应用需要 `python -m pip install ".[js]"` 和 Node.js 20+。编译其他语言的源码需要相应工具链。接收 HTML 的人无需安装这些工具。[Git](docs/repository.zh-CN.md)、[GitHub](docs/github.zh-CN.md) 和[媒体处理](docs/browser-media.md)有专用的浏览器工作流，支持范围各不相同。
 
-[试用五种语言合成的网页（1.48 MiB ZIP）](docs/try/mixed-zh.zip?raw=1) · [查看这份配置](examples/mixed.zh.toml)。可以用 C 画山景、Rust 画柱状图、Go 列文件清单、TypeScript 汇总发货量、JavaScript 转换 YAML。
+[试用五种语言合成的网页（1.49 MiB ZIP）](docs/try/mixed-zh.zip?raw=1) · [查看这份配置](examples/mixed.zh.toml)。可以用 C 画山景、Rust 画柱状图、Go 列文件清单、TypeScript 汇总发货量、JavaScript 转换 YAML。
 
 ## 交付前先验证
 

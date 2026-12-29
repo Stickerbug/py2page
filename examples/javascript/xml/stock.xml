@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<grove>
+  <fruit id="101">
+    <name>青柠</name>
+    <quantity>24</quantity>
+  </fruit>
+  <fruit id="102">
+    <name>蜜桃</name>
+    <quantity>18</quantity>
+  </fruit>
+</grove>

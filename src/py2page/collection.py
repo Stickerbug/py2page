@@ -46,7 +46,7 @@ def resolve_config(cfg, root):
     for name in ("script", "wasm", "help_file", "notice"):
         if cfg.get(name):
             cfg[name] = local(cfg[name])
-    for k in ("sample", "include", "dependencies", "helper_wasm", "helper_tools"):
+    for k in ("sample", "include", "dependencies", "helper_wasm", "helper_tools", "wheels"):
         if k in cfg and isinstance(cfg[k], str):
             cfg[k] = [cfg[k]]
         if k in cfg and (
@@ -151,7 +151,11 @@ def prepare_member(cfg, mode, fast_start, cores):
         return app, paths, app.spec
     cfg["fast_start"] = fast_start
     app = prepare(cfg, runtimes=cores)
-    return app, [*cfg.get("helper_wasm", []), *cfg.get("include", [])], app.spec
+    return (
+        app,
+        [*cfg.get("helper_wasm", []), *cfg.get("include", []), *cfg.get("wheels", [])],
+        app.spec,
+    )
 
 
 def collect(inputs, mode, *, fast_start=False, demos=(), tools=(), language=None):

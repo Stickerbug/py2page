@@ -46,13 +46,21 @@ def config(row, paths):
     # A repeat build doesn't need Playwright to rediscover a verified adjustment.
     for flag in run.get("applied", []):
         key, *values = shlex.split(flag)
-        if key in ("--with", "--helper-tool") and len(values) == 1:
+        if key in ("--tool", "--npm") and len(values) == 1 and run.get("replacement"):
+            for name in ("npm", "package", "fast_start"):
+                cfg.pop(name, None)
+            cfg[key[2:]] = values[0]
+        elif key in ("--with", "--helper-tool") and len(values) == 1:
             cfg.setdefault("dependencies" if key == "--with" else "helper_tools", []).extend(values)
         elif key.startswith("--output-arg=") and not values:
             cfg.setdefault("fields", {})[key.split("=", 1)[1]] = {"kind": "output"}
         elif key == "--python" and len(values) == 1:
             cfg["python"] = values[0]
-        elif key in ("--helpers", "--task-only", "--serial-threads") and not values:
+        elif (
+            key
+            in ("--helpers", "--task-only", "--serial-threads", "--serial-pool", "--onnx-runtime")
+            and not values
+        ):
             cfg[key[2:].replace("-", "_")] = True
         else:
             raise ValueError(f"Unknown adjustment {flag}")

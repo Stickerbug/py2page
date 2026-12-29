@@ -1,4 +1,4 @@
-"""Local pure wheels and RECORD-verified installed commands, without importing their code."""
+"""Local pure or browser wheels and RECORD-verified commands. No host imports."""
 
 import base64
 import hashlib
@@ -9,10 +9,14 @@ from email.parser import BytesParser
 from importlib import metadata
 from pathlib import Path, PurePosixPath
 
+from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
+from packaging.tags import parse_tag
 from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import Version
 
-from .packages import LIMIT, Wheel, validate_archive
+from .packages import LIMIT, Wheel, validate_archive, wasm_wheel
+from .runtimes import RUNTIMES
 from .sample_tree import PRIVATE
 
 
@@ -25,20 +29,28 @@ def pure(metadata_bytes):
         raise ValueError("Expected a pure Python 3 wheel. Try --package for a Pyodide build.")
 
 
-def as_wheel(name, version, filename, data, origin):
+def as_wheel(name, version, filename, data, origin, *, browser_tags=None):
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         validate_archive(z)
         names = [n for n in z.namelist() if n.count("/") == 1 and n.endswith(".dist-info/WHEEL")]
         if len(names) != 1:
             raise ValueError("Missing or ambiguous WHEEL metadata")
-        pure(z.read(names[0]))
-        if any(
-            n.lower().endswith((".so", ".dll", ".pyd", ".dylib", ".pth", ".egg-link"))
-            for n in z.namelist()
-        ):
-            raise ValueError(
-                "Installed command needs platform files or import hooks. Try --package."
-            )
+        definition = z.read(names[0])
+        if browser_tags:
+            declared = BytesParser().parsebytes(definition, headersonly=True).get_all("Tag", [])
+            if not any(parse_tag(item) & browser_tags for item in declared):
+                raise ValueError("WebAssembly wheel filename and WHEEL tags disagree")
+        else:
+            pure(definition)
+        for member in z.namelist():
+            if re.search(r"(?i)\.so(?:\.\d+)*$", member):
+                if not browser_tags:
+                    raise ValueError("A pure wheel cannot contain native libraries")
+                with z.open(member) as fh:
+                    if fh.read(8) != b"\0asm\x01\0\0\0":
+                        raise ValueError("Expected a WebAssembly module in the browser wheel")
+            elif member.lower().endswith((".dll", ".pyd", ".dylib", ".pth", ".egg-link")):
+                raise ValueError("Cannot use platform files or import hooks. Try --package.")
     wheel = Wheel(
         name, str(version), filename, origin, hashlib.sha256(data).hexdigest(), False, data
     )
@@ -55,11 +67,62 @@ def local_wheel(path):
     ):
         raise ValueError("Expected a regular wheel of at most 96 MiB")
     name, version, _, tags = parse_wheel_filename(path.name)
-    if not any(
-        t.interpreter.startswith("py3") and t.abi == "none" and t.platform == "any" for t in tags
-    ):
-        raise ValueError("Use a pure Python 3 wheel, or --package for browser-compatible artifacts")
-    return as_wheel(name, version, path.name, path.read_bytes(), "local wheel")
+    if all(
+        t.interpreter.startswith(("py2", "py3")) and t.abi == "none" and t.platform == "any"
+        for t in tags
+    ) and any(t.interpreter.startswith("py3") for t in tags):
+        return as_wheel(name, version, path.name, path.read_bytes(), "local wheel")
+    if len(tags) != 1 or not browser_abis(path.name):
+        raise ValueError("Use a pure Python 3 wheel or a wheel for a supported Pyodide ABI")
+    return as_wheel(
+        name, version, path.name, path.read_bytes(), "local browser wheel", browser_tags=tags
+    )
+
+
+def browser_abis(filename):
+    return {
+        key
+        for key, target in RUNTIMES.items()
+        if wasm_wheel([{"filename": filename}], target.python)
+    }
+
+
+def local_requirements(paths, existing, package):
+    """Preselect an ABI and supply exact pins to the ordinary dependency resolver.
+
+    A local file is deliberate input, never a hint to replace an incompatible
+    release or use a host binary. All edges still obey their version constraints.
+    """
+    if not isinstance(paths, (tuple, list)) or len(paths) > 32:
+        raise ValueError("Pass a list of at most 32 local wheel paths")
+    pins = []
+    size = sum(len(w.data) for w in existing.values())
+    for path in paths:
+        wheel = local_wheel(path)
+        if (
+            wheel.name in existing
+            or package
+            and canonicalize_name(Requirement(package).name) == wheel.name
+        ):
+            raise ValueError(
+                f"Duplicate wheel for {wheel.name}. Use a positional wheel as the main program."
+            )
+        size += len(wheel.data)
+        if size > LIMIT:
+            raise ValueError("Combined local wheels exceed 96 MiB")
+        existing[wheel.name] = wheel
+        pins.append(f"{wheel.name}=={wheel.version}")
+    compatible = set(RUNTIMES)
+    native = False
+    for wheel in existing.values():
+        allowed = SpecifierSet(wheel.metadata().get("Requires-Python", ""))
+        compatible = {v for v in compatible if allowed.contains(RUNTIMES[v].python)}
+        if wheel.url == "local browser wheel":
+            compatible &= browser_abis(wheel.filename)
+            native = True
+    if not compatible:
+        raise ValueError("The local wheels require incompatible browser Python versions or ABIs")
+    return pins, compatible, native
 
 
 def installed(command):

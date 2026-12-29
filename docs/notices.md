@@ -2,10 +2,13 @@
 
 py2page's own code is covered by the [MIT license](../LICENSE). The generated file contains additional software, and the author of each app must check its redistribution requirements.
 
+For included Python extension wheels, native text and graphics libraries, Droid Sans Fallback and DejaVu fonts, see [browser libraries, license boundaries and corresponding source](ports.md). Keep the source kit available beside distributions that require it. The included [patch](../tools/layout/wasm.patch) and rebuild instructions cover changes to the text layout library.
+
 The [C starter](try/c-starter.zip?raw=1) includes selected sources, revision information and notices for MD4C, Brotli, LodePNG, QOI, stb and the Zig toolchain libraries used by the demos. Upstream files retain their own licenses. The example compatibility header is a separate py2page file. Use `--notice FILE` for your own applications and review notices again when switching compilers.
 
 | Component | Upstream source | Included notice |
 | --- | --- | --- |
+| ONNX Runtime Web 1.31.1, optional | [Publisher's WebAssembly build](https://www.npmjs.com/package/onnxruntime-web/v/1.31.1) | [MIT and bundled notices](../src/py2page/licenses/onnxruntime-web.txt) |
 | Pyodide 314.0.8 | [Source release](https://github.com/pyodide/pyodide/tree/314.0.8) | [MPL 2.0](../src/py2page/licenses/pyodide.txt) |
 | CPython 3.14.2 | [Source release](https://github.com/python/cpython/tree/v3.14.2) | [Python licenses](../src/py2page/licenses/cpython.txt) |
 | Emscripten 5.0.3 | [Source release](https://github.com/emscripten-core/emscripten/tree/5.0.3) | [Emscripten terms](../src/py2page/licenses/emscripten.txt) |
@@ -29,6 +32,10 @@ The [runtime table](../src/py2page/runtimes.py) pins the Python interpreter, mat
 [JavaScript builds](projects.md#javascript-typescript-and-npm) use reviewed, pinned builder resources and registry archives with SHA-512 integrity. See [the compiler inputs](../src/py2page/javascript.py) and [package processing](../src/py2page/npm.py). npm packages may depend on additional software with different terms. The builder collects available license and notice files. A package's metadata alone is not a redistribution grant. Keep any required notices and corresponding source available for the versions actually shipped.
 
 The component dialog decodes compressed notices locally when opened. The Python profile includes notices for its own runtime, any embedded helper engines, packaged libraries, font and applicable decoder. The [example library](../examples/starters.zip) contains public sample documents and configurations. It does not contain the third-party packages. Check the actual app before redistributing it.
+
+The [web tools](web-tools.md) embed the [Mermaid](https://github.com/mermaid-js/mermaid), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) and [Biome](https://github.com/biomejs/biome) browser distributions. See [engine pins](../src/py2page/engines.py) and the [Biome license](../src/py2page/licenses/biome.txt). The [XML example](../examples/javascript/xml/page.toml) uses expat-wasm. Keep the component notices in the generated HTML when redistributing it.
+
+Optional standard library supplements come from the same CPython source releases as the interpreter. The [reproduction script](../tools/stdlib_parts.py) verifies upstream digests and selects the pure modules. The generated pages include the Python license. Review the license and notices for any additional local wheel before distributing it.
 
 ## Git workspace
 

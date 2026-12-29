@@ -1,0 +1,622 @@
+{
+  "version": "0.25.0",
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "forward.py": "a266a1c8a48f1ade43c713ae7a964ebbd3a1b3c1dc5befb21825c06389ac70e3",
+    "forward.csv": "f2a4e094b9fe59f85e6622d77fa296e73391fa16842145dac6b587fc89ccf163",
+    "npm_forward.csv": "72699f50750025ffde55e594877138fe9e04b3ae0408478eb369b8b2541ee557",
+    "candidate-files.sha256": "890e1f1dda49270c6654853b69068f8a80d7f84a568ecd5fcbf0b00c36b99529",
+    "forward.jsonl": "07cf7083e02789f9634b1dbe26b7c7feb2335449c7cba40c298382924fd51dd9",
+    "forward-default.jsonl": "2b6d270ef0e202bd91e75f7dbfc58c9d1a085996d3c1aa984e55a0d4dfd83499",
+    "npm_forward.jsonl": "85388b7135c81ecd80e3bd1ba09a912109f410c370eebceed709a5288394112d",
+    "npm_forward-automatic.jsonl": "a3bed5443dc65406aabc79277afe016e0ce3447a3081b7ca8b022c3a825be1e7",
+    "forward-automatic.jsonl": "d08446e30acbed76e3800111d82f2c1fbd1a94b46ee3df8791b925ac04110415"
+  },
+  "runs": [
+    {
+      "suite": "forward",
+      "package": "gpxpy",
+      "version": "1.6.2",
+      "command": "gpxinfo coast.gpx",
+      "result": {
+        "stage": "pass",
+        "html": 10371958,
+        "rc": 0,
+        "bytes": 701,
+        "sha256": "1d8850d33472b29628b766a25b27d05b347a88cb0fee8fe63bb910e9d5d5c8c1",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10371958,
+        "rc": 0,
+        "bytes": 701,
+        "sha256": "1d8850d33472b29628b766a25b27d05b347a88cb0fee8fe63bb910e9d5d5c8c1",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "pybadges",
+      "version": "3.0.1",
+      "command": "python -m pybadges --left-text=orchard --right-text=green --right-color=green",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10296236,
+        "rc": 0,
+        "bytes": 1114,
+        "sha256": "6871270e7acc6ed846549a005b300d83ae178fdd437a2a52cc3bddc93e819e25",
+        "output": "output.txt",
+        "applied": [
+          "--with setuptools==80.9.0"
+        ],
+        "python": "3.12.7",
+        "pyodide": "0.27.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "pdoc3",
+      "version": "0.11.6",
+      "command": "pdoc --html --output-dir site garden.py",
+      "result": {
+        "stage": "pass",
+        "html": 10867203,
+        "rc": 0,
+        "bytes": 7318,
+        "sha256": "aa5e0d14d49a7f3f137f832994b507672f195d95f6a5ab45b54d024e20b289fb",
+        "output": "site/garden.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10867203,
+        "rc": 0,
+        "bytes": 7318,
+        "sha256": "aa5e0d14d49a7f3f137f832994b507672f195d95f6a5ab45b54d024e20b289fb",
+        "output": "site/garden.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "junit2html",
+      "version": "31.1.4",
+      "command": "junit2html report.xml tests.html",
+      "result": {
+        "stage": "pass",
+        "html": 10528845,
+        "rc": 0,
+        "bytes": 6091,
+        "sha256": "c63646358d8f578fe42d8a06f0bc3bda0908b9e5481501886384613db6af8dab",
+        "output": "tests.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10528845,
+        "rc": 0,
+        "bytes": 6091,
+        "sha256": "c63646358d8f578fe42d8a06f0bc3bda0908b9e5481501886384613db6af8dab",
+        "output": "tests.html",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "wheel-inspect",
+      "version": "1.8.0",
+      "command": "wheel2json flower-1.2-py3-none-any.whl",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "rst-to-myst",
+      "version": "0.4.0",
+      "command": "rst2myst convert trail.rst",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "flit",
+      "version": "4.2.0",
+      "command": "flit build --format wheel --no-use-vcs",
+      "result": {
+        "stage": "pass",
+        "html": 14491978,
+        "rc": 0,
+        "bytes": 896,
+        "sha256": "53d51ee05e37450a9a8c453d51c50ff3ab46eca9d4828c165d7d1da38fb7c72a",
+        "output": "dist/shore-0.4.0-py3-none-any.whl",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 14491978,
+        "rc": 0,
+        "bytes": 896,
+        "sha256": "53d51ee05e37450a9a8c453d51c50ff3ab46eca9d4828c165d7d1da38fb7c72a",
+        "output": "dist/shore-0.4.0-py3-none-any.whl",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "ijson",
+      "version": "3.6.0",
+      "command": "python -m ijson.dump -m parse",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "csv2parquet",
+      "version": "0.0.9",
+      "command": "csv2parquet -o sales.parquet sales.csv",
+      "result": {
+        "stage": "pass",
+        "html": 34160821,
+        "rc": 0,
+        "bytes": 668,
+        "sha256": "222d8e5040f88bca0f3454e63d6e29b76ac90945b6f6ab4fd2fdeaddfd639027",
+        "output": "sales.parquet",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 34160821,
+        "rc": 0,
+        "bytes": 668,
+        "sha256": "222d8e5040f88bca0f3454e63d6e29b76ac90945b6f6ab4fd2fdeaddfd639027",
+        "output": "sales.parquet",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "json2xml",
+      "version": "8.0.0",
+      "command": "json2xml-py --no-type city.json",
+      "result": {
+        "stage": "pass",
+        "html": 10578627,
+        "rc": 0,
+        "bytes": 84,
+        "sha256": "6927fe7eb54113d5e68c02915639348b87b85cb23d6c13b14d21b329b4ccadf3",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 10578627,
+        "rc": 0,
+        "bytes": 84,
+        "sha256": "6927fe7eb54113d5e68c02915639348b87b85cb23d6c13b14d21b329b4ccadf3",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "refurb",
+      "version": "2.3.1",
+      "command": "refurb demo.py",
+      "result": {
+        "stage": "pass",
+        "html": 19232568,
+        "rc": 1,
+        "bytes": 153,
+        "sha256": "3a18a59d71bbd57ba3310161eeb8c48f8631dd226167e5782a5d557cd1ee85dc",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 19232568,
+        "rc": 1,
+        "bytes": 153,
+        "sha256": "3a18a59d71bbd57ba3310161eeb8c48f8631dd226167e5782a5d557cd1ee85dc",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "ansible-lint",
+      "version": "26.11.1",
+      "command": "ansible-lint --offline -f json play.yml",
+      "result": {
+        "stage": "runtime",
+        "reason": "process"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "nbmerge",
+      "version": "0.0.4",
+      "command": "nbmerge first.ipynb second.ipynb",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "black-macchiato",
+      "version": "1.3.0",
+      "command": "black-macchiato",
+      "result": {
+        "stage": "pass",
+        "html": 11067008,
+        "rc": 0,
+        "bytes": 18,
+        "sha256": "fe55ae19a7c730751cb952d520eb778a64cfd33ae35ccf2990302b60517c9884",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 11067008,
+        "rc": 0,
+        "bytes": 18,
+        "sha256": "fe55ae19a7c730751cb952d520eb778a64cfd33ae35ccf2990302b60517c9884",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "forward",
+      "package": "xml2rfc",
+      "version": "3.35.0",
+      "command": "xml2rfc --text --no-network --out paper.txt paper.xml",
+      "result": {
+        "stage": "pass",
+        "html": 26590231,
+        "rc": 0,
+        "bytes": 2192,
+        "sha256": "4e624a8c3615d44290b3249bd656241ec38bfd7985c150b932e77aeda98cfdfa",
+        "output": "paper.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 26590231,
+        "rc": 0,
+        "bytes": 2192,
+        "sha256": "4e624a8c3615d44290b3249bd656241ec38bfd7985c150b932e77aeda98cfdfa",
+        "output": "paper.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "typedoc",
+      "version": "0.28.20",
+      "command": "typedoc --json api.json src.ts",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "@commitlint/cli",
+      "version": "21.3.0",
+      "command": "commitlint --config rules.json --edit change.txt",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "@stoplight/spectral-cli",
+      "version": "6.17.1",
+      "command": "spectral lint --ruleset rules.yaml api.json --format json",
+      "result": {
+        "stage": "runtime",
+        "reason": "codegen"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "codegen"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "@json2csv/cli",
+      "version": "7.0.8",
+      "command": "json2csv -i stock.json -o result.csv",
+      "result": {
+        "stage": "pass",
+        "html": 470251,
+        "rc": 0,
+        "bytes": 31,
+        "sha256": "abcceeaffd92c9cffbb4abdac56a2be71d59ecf42c52429bba00e9de08a04bcb",
+        "output": "result.csv"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 470251,
+        "rc": 0,
+        "bytes": 31,
+        "sha256": "abcceeaffd92c9cffbb4abdac56a2be71d59ecf42c52429bba00e9de08a04bcb",
+        "output": "result.csv"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "babel-minify",
+      "version": "0.5.2",
+      "command": "minify hello.js --out-file packed.js",
+      "result": {
+        "stage": "pass",
+        "html": 1293825,
+        "rc": 0,
+        "bytes": 41,
+        "sha256": "1847b74f2c2ff6276d2dac4d1299d4e306894eb14485903d1886b830963e4e40",
+        "output": "packed.js"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 1293825,
+        "rc": 0,
+        "bytes": 41,
+        "sha256": "1847b74f2c2ff6276d2dac4d1299d4e306894eb14485903d1886b830963e4e40",
+        "output": "packed.js"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "csscomb",
+      "version": "4.3.0",
+      "command": "csscomb -c style.json card.css",
+      "result": {
+        "stage": "runtime",
+        "reason": "inputs"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "string-width-cli",
+      "version": "4.0.0",
+      "command": "string-width '海風 A'",
+      "result": {
+        "stage": "pass",
+        "html": 516305,
+        "rc": 0,
+        "bytes": 2,
+        "sha256": "06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 516305,
+        "rc": 0,
+        "bytes": 2,
+        "sha256": "06e9d52c1720fca412803e3b07c4b228ff113e303f4c7ab94665319d832bbfb7",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "jscodeshift",
+      "version": "17.4.1",
+      "command": "jscodeshift --run-in-band -t rename.js library.js",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "topojson-client",
+      "version": "3.1.0",
+      "command": "topo2geo trees=trees.json",
+      "result": {
+        "stage": "pass",
+        "html": 426059,
+        "rc": 0,
+        "bytes": 84,
+        "sha256": "935bc57536d68633a72752716b2d61a29624884ab80d022bf8337fc8cd2e3252",
+        "output": "trees.json"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 426059,
+        "rc": 0,
+        "bytes": 84,
+        "sha256": "935bc57536d68633a72752716b2d61a29624884ab80d022bf8337fc8cd2e3252",
+        "output": "trees.json"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "jsesc",
+      "version": "3.1.0",
+      "command": "jsesc 'Crème ♥'",
+      "result": {
+        "stage": "pass",
+        "html": 414902,
+        "rc": 0,
+        "bytes": 17,
+        "sha256": "f970650a4a04ffea7fc373ce109607d1810735039aad87f4fd04c1a8191b0280",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 414902,
+        "rc": 0,
+        "bytes": 17,
+        "sha256": "f970650a4a04ffea7fc373ce109607d1810735039aad87f4fd04c1a8191b0280",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "rehype-cli",
+      "version": "12.0.1",
+      "command": "rehype story.html -o page.html",
+      "result": {
+        "stage": "pass",
+        "html": 1152339,
+        "rc": 0,
+        "bytes": 71,
+        "sha256": "ee8c991fca8f03987ca02031f32df7c81977b3bfc28daa7fb47137e46017fab9",
+        "output": "page.html"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 1152339,
+        "rc": 0,
+        "bytes": 71,
+        "sha256": "ee8c991fca8f03987ca02031f32df7c81977b3bfc28daa7fb47137e46017fab9",
+        "output": "page.html"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "replace-in-file",
+      "version": "9.0.0",
+      "command": "replace-in-file Violet Amber colors.txt",
+      "result": {
+        "stage": "pass",
+        "html": 1374369,
+        "rc": 0,
+        "bytes": 10,
+        "sha256": "8b06f0bab68bfe7e8c1e7d28210e175f78cc4d52877fbb4be962cbbce21c0dac",
+        "output": "colors.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 1374369,
+        "rc": 0,
+        "bytes": 10,
+        "sha256": "8b06f0bab68bfe7e8c1e7d28210e175f78cc4d52877fbb4be962cbbce21c0dac",
+        "output": "colors.txt"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "gzip-size-cli",
+      "version": "5.1.0",
+      "command": "gzip-size --raw text.txt",
+      "result": {
+        "stage": "pass",
+        "html": 623228,
+        "rc": 0,
+        "bytes": 3,
+        "sha256": "7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595",
+        "output": "output.txt"
+      },
+      "automatic": {
+        "stage": "pass",
+        "html": 623228,
+        "rc": 0,
+        "bytes": 3,
+        "sha256": "7ea9844ae84eccbf55e8330640865e36c43521e45a1baec24233327aab7e6595",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "@graphql-codegen/cli",
+      "version": "8.0.0",
+      "command": "graphql-codegen --config codegen.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "exit"
+      }
+    },
+    {
+      "suite": "npm_forward",
+      "package": "docco",
+      "version": "0.9.2",
+      "command": "docco handbook.js --output pages",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      },
+      "automatic": {
+        "stage": "build",
+        "reason": "module"
+      }
+    }
+  ]
+}
