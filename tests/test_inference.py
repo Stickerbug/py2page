@@ -32,6 +32,28 @@ class InferenceTests(unittest.TestCase):
             config["example"] = list(commands)
         return prepare_tool({"wasm": self.wasm, **config}, "compact")
 
+    def test_tsc_compiler_operands_and_presets(self):
+        from unittest.mock import patch
+
+        base = {"tool": "tsc"}
+        with self.assertRaisesRegex(ValueError, "one-shot"):
+            prepare_tool(dict(base, example="tsc -w demo.ts"), "compact")
+        resources = (self.wasm.read_bytes(), "compiler notices")
+        with (
+            patch("py2page.wasi_ports.published_command", return_value=resources),
+            patch("py2page.wasi_ports.check_interface"),
+        ):
+            plain = "tsc --strict false --outDir public -t es2022 demo.ts"
+            emit = plain.replace("demo.ts", "--declaration --sourceMap demo.ts")
+            app = prepare_tool(dict(base, example=[plain, emit]), "compact")
+            first, second = app.spec["tasks"]
+            self.assertEqual([first["title"], second["title"]], ["Standard", "Type declarations"])
+            flag, folder, target, source = first["fields"]
+            self.assertEqual((flag["kind"], flag["value"]), ("select", "false"))
+            self.assertEqual((folder["kind"], folder["value"]), ("output", "public"))
+            self.assertIn("es2022", target["choices"])
+            self.assertEqual((source["kind"], source["value"]), ("file", "demo.ts"))
+
     def test_output_format_presets_keep_query_and_share_source(self):
         result = self.plan("convert -o=json -I=2 .products data.yaml", "convert -o=csv . data.yaml")
         first, second = result.spec["tasks"]

@@ -42,6 +42,22 @@ WORDS = {
     "slurp": ("Combine inputs", "合并输入"),
     "charset": ("Character set", "字符集"),
     "target": ("Target", "兼容目标"),
+    "declaration": ("Type declarations", "类型声明"),
+    "declarationMap": ("Declaration maps", "声明文件映射"),
+    "sourceMap": ("Source maps", "源码映射"),
+    "inlineSourceMap": ("Inline source maps", "内嵌源码映射"),
+    "inlineSources": ("Inline source text", "内嵌源代码"),
+    "removeComments": ("Remove comments", "移除注释"),
+    "noEmit": ("Check only", "仅检查"),
+    "noEmitOnError": ("Skip output on errors", "有错误时停止输出"),
+    "emitDeclarationOnly": ("Declarations only", "仅输出声明文件"),
+    "module": ("Module", "模块"),
+    "strict": ("Strict mode", "严格模式"),
+    "allowJs": ("Allow JavaScript", "接受 JavaScript"),
+    "checkJs": ("Check JavaScript", "检查 JavaScript"),
+    "skipLibCheck": ("Skip library checks", "跳过声明文件检查"),
+    "isolatedModules": ("Isolated modules", "独立模块"),
+    "esModuleInterop": ("ES module interop", "ES 模块互操作"),
     "legal-comments": ("License comments", "许可注释"),
     "invert": ("Invert", "反转颜色"),
     "query": ("Query", "查询表达式"),
@@ -283,9 +299,9 @@ def preset(task, others, counts, zh):
             return f"{f['label']} · {value}{f.get('unit', '')}"
     if command:
         return word(command, zh)
-    outputs = [f for f in fields if f["kind"] == "output"]
-    if outputs:
-        return title(PurePosixPath(outputs[0]["value"]).stem)
+    for f in fields:
+        if f["kind"] == "output" and counts[(f["key"], str(f["value"]))] == 1:
+            return title(PurePosixPath(f["value"]).stem)
     return "任务" if zh else "Task"
 
 

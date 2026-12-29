@@ -52,6 +52,13 @@ def bind(argv, options):
         if not option:
             raise ValueError(f"Unsupported option {flag} in this command scope")
         count = option["arity"]
+        if (
+            option.get("booleanOperand")
+            and join is None
+            and i < len(argv)
+            and argv[i] in ("true", "false")
+        ):
+            count = 1
         if join is not None and not count:
             raise ValueError(f"{flag} does not take a value")
         if option.get("optional") and join is None:

@@ -33,6 +33,13 @@ def dependency_tree(s, *_):
 
 def variants():
     yield (
+        "npm",
+        "typescript",
+        "Compare all bytes with tsc 7.1.2 for Linux x64, including the strict directive.",
+        {"adapt": True},
+        {"expect": lambda s, data, logs: data == b'"use strict";\nconst answer = 42;\n'},
+    )
+    yield (
         "audit",
         "hatchling",
         "Use the wheel tag produced for this project's Python range.",

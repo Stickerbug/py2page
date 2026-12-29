@@ -291,6 +291,7 @@ def safe_path(value):
 
 def title(key):
     label = key.lstrip("-").replace("_", " ").replace("-", " ")
+    label = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", label)
     return label[:1].upper() + label[1:]
 
 

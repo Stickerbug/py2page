@@ -232,6 +232,23 @@ class AdaptationTests(unittest.TestCase):
         from py2page.wasi_ports import WASI_PORTS
 
         for name, port in WASI_PORTS.items():
+            if port.npm:
+                error = CommandError("Unavailable native compiler", port.native_failure)
+                error.browser_root = (port.npm, port.version)
+                req = {"npm": port.npm + "@" + port.version, "example": [name + " file.ts"]}
+                self.assertEqual(portable_command(error, req), ("tool", name))
+                self.assertIsNone(portable_command(error, dict(req, npm=port.npm + "@5.9.3")))
+                unrelated = CommandError("TS2322: Type mismatch")
+                unrelated.browser_root = error.browser_root
+                self.assertIsNone(portable_command(unrelated, req))
+                self.assertIsNone(portable_command(error, dict(req, auto_deps=False)))
+                self.assertIsNone(
+                    portable_command(
+                        Conflict("missing", name, [Edge(None)]),
+                        {"package": name, "example": req["example"]},
+                    )
+                )
+                continue
             cfg = {"package": name + "==" + port.version, "example": [name + " input.csv"]}
             missing = Conflict("unsupported", name, [Edge(None)])
             self.assertEqual(portable_command(missing, cfg), ("tool", name))

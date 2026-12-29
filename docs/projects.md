@@ -101,6 +101,16 @@ py2page build --npm yamljs@0.3.0 \
 
 Two executables from one package can share a page. Here their names supply the tab labels, title and output extensions. The [configuration](../examples/javascript/convert/page.toml) contains just the package, examples and sample paths.
 
+### Compile TypeScript in a local page
+
+~~~sh
+py2page build --tool tsc -s examples/javascript/order.ts --compact --verify --expect-file order.js
+~~~
+
+This shortcut fetches the [official experimental compiler](ports.md#typescript) once at build time. Choose a target, compile and download JavaScript. Add `-e "tsc --declaration --sourceMap order.ts"` for declarations and a source map. For a folder containing `tsconfig.json` and source files, try `-e "tsc -p proj/" -s proj` instead of the single sample. Only embed files you intend to share.
+
+A pinned `--npm typescript@7.1.2 -e "tsc --target es2022 order.ts" -s examples/javascript/order.ts --adapt` build can also select this compiler after the native launcher fails. Diagnostics are downloadable, and TypeScript may emit files even when it finds errors. Watch mode, external plugins and server processes are outside this workflow.
+
 ### Packages that read a project file implicitly
 
 ~~~sh

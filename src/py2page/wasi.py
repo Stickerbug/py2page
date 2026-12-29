@@ -330,6 +330,18 @@ def plan_tasks(cfg, examples, command, options, warnings):
 def translated_group(group):
     group = re.sub(r" options$", "", group, flags=re.I)
     names = {
+        "type checking": "类型检查",
+        "language and environment": "语言与环境",
+        "command-line": "命令行",
+        "modules": "模块",
+        "javascript support": "JavaScript 支持",
+        "compiler diagnostics": "编译诊断",
+        "editor support": "编辑器支持",
+        "interop constraints": "模块互操作",
+        "output formatting": "输出格式",
+        "watch and build modes": "监听与构建模式",
+        "projects": "项目",
+        "emit": "输出",
         "general": "通用设置",
         "dialect": "语法",
         "extension": "扩展语法",
@@ -339,6 +351,8 @@ def translated_group(group):
         "output": "输出",
         "format": "格式",
     }
+    if group.lower() in names:
+        return names[group.lower()]
     prefix, _, end = group.rpartition(" ")
     return (prefix + " " + names[end.lower()]).strip() if end.lower() in names else group
 
@@ -409,6 +423,12 @@ def present(tasks, overrides, zh):
                     f["displayUnit"] = f"{f['min']}–{f['max']}"
             if f["key"] in overrides:
                 continue
+            if (
+                key(f) == "target"
+                and f.get("choices")
+                and all(re.fullmatch(r"es(?:\d+|next)", item) for item in f["choices"])
+            ):
+                f["optionLabels"] = {item: item.upper() for item in f["choices"]}
             if f["kind"] in ("file", "folder"):
                 f["priority"] = -1
             if f["kind"] == "number" and re.search(r"\b(?:pixels?|px)\b", f.get("help", ""), re.I):
@@ -429,7 +449,9 @@ def present(tasks, overrides, zh):
                 modes.add(task["id"])
     if len(tasks) == 2 and len(modes) == 1:
         base = next(t for t in tasks if t["id"] not in modes)
-        if base["id"] not in named and " · " in base["title"]:
+        if base["id"] not in named and (
+            " · " in base["title"] or re.fullmatch(r"(?:Task|任务) \d+", base["title"])
+        ):
             base["title"] = "标准" if zh else "Standard"
 
 

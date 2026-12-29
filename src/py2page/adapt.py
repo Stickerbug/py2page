@@ -397,7 +397,7 @@ def portable_command(error, config):
         tool = canonicalize_name(req.name)
         if tool == "ruff":
             version = ENGINES[tool].version
-        elif tool in WASI_PORTS:
+        elif tool in WASI_PORTS and not WASI_PORTS[tool].npm:
             version = WASI_PORTS[tool].version
         else:
             return
@@ -426,6 +426,14 @@ def portable_command(error, config):
             and "native Rollup build" in error.diagnostics
         ):
             return "npm", "@rollup/wasm-node@" + version
+        for command, port in WASI_PORTS.items():
+            if (
+                (port.npm, port.version) == (name, version)
+                and isinstance(error, CommandError)
+                and port.native_failure
+                and port.native_failure in error.diagnostics
+            ):
+                return "tool", command
         tool = {
             "esbuild": "esbuild",
             "@biomejs/biome": "biome",
@@ -505,7 +513,7 @@ def adapted(args, config, attempt):
                 changes.append(
                     {
                         "flag": f"--{key} {value}",
-                        "reason": "Use a browser build of this release. Check the supported options and results.",
+                        "reason": "Use a browser build of this release. Check the supported options and results",
                     }
                 )
                 continue

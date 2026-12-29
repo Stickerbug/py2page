@@ -4,6 +4,7 @@ An HTML page for a plain Python script includes no extra graphics stack. On the 
 
 | When the command needs… | What runs locally | Boundary |
 | --- | --- | --- |
+| tsc | [Microsoft's WASI compiler](#typescript) | One-shot offline compilation, including project folders |
 | nb-clean / csvtotable | [Rust and Go commands compiled for WASI](#offline-commands) | Local files, no Git filters or servers |
 | WeasyPrint | Its original Python HTML/CSS renderer and a PangoFT2 text stack | In-memory fonts. No host fonts or remote images. Verify page breaks and writing systems. |
 | cairocffi, including CairoSVG | Cairo 1.18.6 with pixman and PNG support | Built-in vector font only. Prefer paths for artwork with lettering. |
@@ -79,6 +80,12 @@ Use the [maintainer recipe](../tools/build_wasi_ports.py) in an isolated Linux e
 2. In a separate unpacking of the verified csvtotable Go source, run `go mod download` to fill GOMODCACHE. Use the same cache when building. Gather [the WASI license texts](workspace.md) in `wasi-licenses` with the filenames in [wasi_licenses](../tools/vendor_rg.py).
 3. In the checkout, run `python tools/build_wasi_ports.py sources --wasi-licenses wasi-licenses`. The build uses offline Cargo and Go resolution, bundles the table frontend and stores each module, its [saved help](../tools/commands) and notices separately. Use `--only nb-clean` or `--only csvtotable` to select one.
 4. Compare the uncompressed digests with the registry. To update a release, capture `nb-clean clean --help` or `csvtotable --help` from the new build, review its licenses and patch, refresh the hashes, and run `python tests/project_browser.py`. The offline tests search the downloaded table and check notebook contents after toggling a switch.
+
+### TypeScript
+
+`--tool tsc` downloads the [experimental 7.1.2 compiler](https://www.npmjs.com/package/@typescript/typescript-wasip1-wasm/v/7.1.2) on demand. The [registry](../src/py2page/wasi_ports.py) pins the npm archive, WebAssembly module, compiler notices and option sheet separately. A generated page runs without Node.js, the network or access to the builder. Its working folder contains copies of selected files. For the [two-task example](../tools/build_gallery.py), the compact page is about 13 MiB. Other tools do not embed the compiler.
+
+To refresh the [reviewed option sheet](../tools/commands/tsc.help), capture `tsc --all > all.txt` from the English Linux x64 release and use the [same source revision](https://github.com/microsoft/TypeScript/tree/715a8bf8d11b6ffac48be74167ea8caefa09e7a7). The [source archive](https://codeload.github.com/microsoft/TypeScript/tar.gz/715a8bf8d11b6ffac48be74167ea8caefa09e7a7) has SHA-256 `b99296e570919e70675a3bfbf3379fa0a69399c99ff89841e58342eeda6de5e4`. Run `python tools/typescript_options.py all.txt path/to/tsc/internal/tsoptions/declarations_generated.go`. Both inputs are checked. This step normalizes flags, joins type information and omits options for long-running services or external processes. The shipped compiler is unmodified.
 
 ## Before redistributing
 

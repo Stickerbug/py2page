@@ -412,6 +412,7 @@ def add_switches(tasks, options, overrides, warnings):
             or not flag.startswith("--")
             or flag in ("--help", "--version", "--completion", "--help-all")
             or option.get("sensitive")
+            or option.get("explicitOnly")
             or option.get("exclusive")
             or any(
                 a in seen or SENSITIVE.search(a) or SECRET.fullmatch(a) for a in option["aliases"]

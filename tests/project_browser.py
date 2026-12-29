@@ -1,6 +1,7 @@
 """Check the Python project path, folder replacement, module invocation and raw file descriptors."""
 
 import csv
+import hashlib
 import io
 import json
 import os
@@ -22,6 +23,67 @@ def run(page):
     page.locator("#run:enabled").wait_for(timeout=95000)
     assert page.locator("#save").is_visible(), page.locator("#log").text_content()
     return download(page)
+
+
+def typescript_compiler(page, tmp):
+    """Hashes from the same npm release of tsc for Linux x64, not from the browser."""
+    source = tmp / "demo.ts"
+    source.write_text("const answer: number = 42;\n", encoding="utf8")
+    path, spec = build(
+        "tsc-test",
+        "build",
+        "--tool",
+        "tsc",
+        "-e",
+        "tsc --target es2022 demo.ts",
+        "-e",
+        "tsc --target es2022 --declaration --sourceMap demo.ts",
+        "-s",
+        source,
+        "--compact",
+        "--more-options",
+        "--language",
+        "zh",
+    )
+    assert spec["engine"]["version"] == "7.1.2"
+    assert [t["title"] for t in spec["tasks"]] == ["标准", "类型声明"]
+    page.goto(path.as_uri())
+    assert run(page) == ("demo.js", b'"use strict";\nconst answer = 42;\n')
+    page.get_by_role("tab").nth(1).click()
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for(timeout=95000)
+    expected = {
+        "demo.d.ts": "f6a9745f3e361959ca9f2efabd3ce00303190ae6bb9affe2f439666fb6377598",
+        "demo.js": "eab325816f9647568dfc6c808e94f74a74e2ff36b99bbaa71119dec10d559d82",
+        "demo.js.map": "517c980ea0d7cf52f0ab6c95b40f3b070186098df40d9183e8bea7c0a8f599cd",
+    }
+    data = downloads(page, list(expected))
+    assert {k: hashlib.sha256(v).hexdigest() for k, v in data.items()} == expected
+
+    page.get_by_role("tab").first.click()
+    page.locator('select[name="--target"]').select_option("es2018")
+    sample = page.locator('#form input[type="file"]').first
+    sample.set_input_files(
+        {
+            "name": "other.ts",
+            "mimeType": "text/plain",
+            "buffer": b"const price = (x?: number) => x ?? 5;",
+        }
+    )
+    expect(page.locator(".drop strong")).to_have_text("other.ts")
+    _, compiled = run(page)
+    assert b"price" in compiled and b"??" not in compiled and b"answer" not in compiled
+    sample.set_input_files(
+        {"name": "bad.ts", "mimeType": "text/plain", "buffer": b'const price: number = "price";'}
+    )
+    expect(page.locator(".drop strong")).to_have_text("bad.ts")
+    page.locator("#run").click()
+    page.locator("#run:enabled").wait_for(timeout=95000)
+    rc, names = page.evaluate("[currentResult.rc, currentResult.files.map(f => f.name)]")
+    assert rc == 2 and set(names) == {"demo.js", "output.txt"}, (rc, names)
+    failed = downloads(page, names)
+    assert b"TS2322" in failed["output.txt"] and b"price" in failed["demo.js"]
+    print("PASS tsc compiler, native equality, multiple emit files, target and type diagnostics")
 
 
 def wasi_commands(page, tmp):
@@ -1118,6 +1180,7 @@ def main():
         inferred_options(page, Path(tmp))
         markdown_command(page, Path(tmp))
         wasi_commands(page, Path(tmp))
+        typescript_compiler(page, Path(tmp))
         print_documents(page, Path(tmp))
         onnx_runtime(page, Path(tmp))
         notebook_kernel(page, Path(tmp))

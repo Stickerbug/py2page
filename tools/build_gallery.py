@@ -32,6 +32,10 @@ PAGES = {
         "build -c examples/javascript/transpile/page.toml --language zh --action 编译代码 --expect-file compiled.js",
         "console.log",
     ),
+    "typescript-zh": (
+        "build --tool tsc -e 'tsc --target es2022 order.ts' -e 'tsc --target es2022 --declaration --sourceMap order.ts' -s examples/javascript/order.ts --language zh --more-options --expect-file order.js",
+        "console.log(subtotal(basket))",
+    ),
     "amounts": (
         "build examples/javascript/amounts.ts -e 'node amounts.ts shipments.json -o totals.json' -s examples/javascript/shipments.json --expect-file totals.json",
         '"crates": 12',
@@ -76,6 +80,7 @@ NON_PYTHON = {
     "convert-zh",
     "markdown",
     "transpile",
+    "typescript-zh",
     "amounts",
     "mermaid",
     "mermaid-zh",

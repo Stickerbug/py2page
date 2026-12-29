@@ -1,11 +1,13 @@
 """Small registry of release-specific, offline WASI command builds.
 
 The builder never runs a compiler for these tools. See tools/build_wasi_ports.py
-for verified inputs, the complete build recipe and bundled license collection.
+for source builds, or tools/typescript_options.py for the published compiler.
 """
 
 import hashlib
+import io
 import shlex
+import tarfile
 from dataclasses import dataclass
 
 import zstandard as zstd
@@ -26,9 +28,30 @@ class Command:
     sample: str
     example: tuple[str, ...]
     description: tuple[str, str]
+    # A published WASI build is fetched only for the corresponding tool.
+    npm: str = ""
+    member: str = ""
+    native_failure: str = ""
 
 
 WASI_PORTS = {
+    "tsc": Command(
+        "7.1.2",
+        "https://registry.npmjs.org/@typescript/typescript-wasip1-wasm/-/typescript-wasip1-wasm-7.1.2.tgz",
+        "fcd550f94e5b5a4a5b47b004b0620f5cdd8de4cb8fd2f1b028bb76b07bebcbcd",
+        "7ced7522c4c085a939ae98c8ebc0c5ca4b182f05f56bf33eba8f71b797c7c8ed",
+        "3a65653a861bdd2f102773297e357874bf369d07555a0c1e32171b2704260120",
+        "b1f9442377fc5592f53c805597ac3a88977946f4f8f8449c22eef710cc9ba15f",
+        "index.ts",
+        ("--target", "es2022", "{input}"),
+        (
+            "Compile TypeScript to JavaScript. Check diagnostics and download the emitted files.",
+            "把 TypeScript 编译为 JavaScript，查看类型错误并下载生成的文件。",
+        ),
+        npm="typescript",
+        member="lib/tsc.wasm",
+        native_failure="Unable to resolve @typescript/typescript-linux-wasm32",
+    ),
     "nb-clean": Command(
         "6.0.0",
         "https://static.crates.io/crates/nb-clean/nb-clean-6.0.0.crate",
@@ -79,6 +102,30 @@ def read_resource(name, port, kind):
     return data, frame
 
 
+def published_command(port):
+    """Read a pinned publisher build. Its outer digest is checked before decompression."""
+    from .packages import fetch
+
+    data = fetch(port.source, port.source_sha256)
+    limits = {port.member: 64 << 20, "LICENSE": 1 << 20, "NOTICE.txt": 1 << 20}
+    files = {}
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r|gz") as archive:
+        for item in archive:
+            path = item.name.removeprefix("package/")
+            if path in limits:
+                if not item.isfile() or path in files or not 0 < item.size <= limits[path]:
+                    raise ValueError(f"Invalid published WASI resource: {path}")
+                files[path] = archive.extractfile(item).read()
+    if files.keys() != limits.keys():
+        raise ValueError("Incomplete published WASI distribution")
+    wasm = files[port.member]
+    notices = files["LICENSE"] + b"\n\n" + files["NOTICE.txt"]
+    for value, digest in ((wasm, port.wasm), (notices, port.notices)):
+        if hashlib.sha256(value).hexdigest() != digest:
+            raise ValueError("Published WASI resource checksum mismatch")
+    return wasm, notices.decode("utf8")
+
+
 def prepare_port(cfg, mode, examples, timeout):
     from .wasi import examples_for, wasi_app
 
@@ -95,19 +142,38 @@ def prepare_port(cfg, mode, examples, timeout):
         sample = samples[0].name if samples else port.sample
         parts = [sample if item == "{input}" else item for item in port.example]
         examples = [shlex.join([name, *parts])]
+    if name == "tsc":
+        cfg.setdefault("title", "TypeScript")
+        cfg.setdefault("action", "编译" if zh else "Compile")
+        for option in options:
+            if option["arity"] == 0:
+                option.update(booleanOperand=True, suggestions=["true", "false"])
+            if option["flag"] in ("--outDir", "--outFile", "--declarationDir", "--tsBuildInfoFile"):
+                option["destination"] = True
+            if option["flag"] in ("--init", "--build", "--all", "--clean", "--force", "--dry"):
+                option["explicitOnly"] = True
     if name == "nb-clean":
         cfg["_subcommands"] = ("clean", "check")
     for item in examples_for(cfg, examples, name):
         words = shlex.split(item["command"])[1:]
+        if name == "tsc" and any(w.lower() in ("--watch", "-w", "--lsp", "--api") for w in words):
+            raise ValueError(
+                "Use a one-shot tsc compile. Watch mode and server processes cannot run in this page."
+            )
         if name == "nb-clean" and words[:1] in (["add-filter"], ["remove-filter"]):
             raise ValueError("Git filters require a local repository. Use nb-clean clean or check.")
         if name == "csvtotable" and any(
             word.partition("=")[0] in ("--serve", "-s") for word in words
         ):
             raise ValueError("A browser cannot run a local server. Supply an output HTML filename.")
-    blob, frame = read_resource(name, port, "wasm")
+    if port.member:
+        blob, license_text = published_command(port)
+        frame = None
+    else:
+        blob, frame = read_resource(name, port, "wasm")
+        license_text = read_resource(name, port, "notices")[0].decode("utf8")
     check_interface(blob)
-    notices = {name: read_resource(name, port, "notices")[0].decode("utf8")}
+    notices = {name: license_text}
     if len(blob) > 12 << 20 and "timeout" not in cfg:
         timeout = 120
     app = wasi_app(
@@ -117,8 +183,9 @@ def prepare_port(cfg, mode, examples, timeout):
     engine.update(
         version=port.version,
         sourceSha256=port.source_sha256,
-        note="Recompiled for WASI Preview 1 · " + engine["note"],
+        note=("Upstream WASI Preview 1 · " if port.member else "Recompiled for WASI Preview 1 · ")
+        + engine["note"],
     )
-    if mode == "compact":
+    if mode == "compact" and frame is not None:
         app.core["frames"] = {"wasm": frame}
     return app

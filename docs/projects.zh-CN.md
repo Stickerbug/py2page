@@ -125,6 +125,18 @@ py2page build --npm yamljs@0.3.0 \
 
 这里两条命令分别指向同一个包的不同入口。构建器根据命令名推断标题、页签和输出后缀。[配置](../examples/javascript/convert/page.toml) 只需三行。
 
+### 在本地网页中编译 TypeScript
+
+~~~sh
+py2page build --tool tsc -s examples/javascript/order.ts --compact --language zh --verify --expect-file order.js
+~~~
+
+构建机首次使用时获取[微软发布的实验性编译器](ports.md#typescript)。在网页中选择目标版本，点击“编译”即可下载 JavaScript。加上 `-e "tsc --declaration --sourceMap order.ts"` 还可生成类型声明与源映射。若 `proj` 文件夹里有 `tsconfig.json` 和源码，改用 `-e "tsc -p proj/" -s proj`。示例会写进网页，请先检查文件内容。
+
+![同一份源码的标准编译与类型声明任务](cli/typescript-zh.png)
+
+使用 `--npm typescript@7.1.2 -e "tsc --target es2022 order.ts" -s examples/javascript/order.ts --adapt` 时，如果原生启动器缺少平台程序，也可自动切换到这个版本。编译器遇到类型错误仍可能输出文件，请同时查看可下载的诊断。暂不支持监听、外部插件和常驻服务。
+
 ### 命令里没有写输入文件名
 
 ~~~sh
