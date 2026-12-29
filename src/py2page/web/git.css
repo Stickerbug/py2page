@@ -1,0 +1,70 @@
+.patch {
+  font: 13px/1.85 var(--mono);
+  padding: 14px 0;
+  tab-size: 4;
+}
+.patch > div {
+  display: grid;
+  grid-template-columns: 4em 4em minmax(0, 1fr);
+}
+.patch.merged > div {
+  grid-template-columns: 4em minmax(0, 1fr);
+}
+.patch span {
+  text-align: right;
+  padding-right: 1em;
+  user-select: none;
+  color: var(--soft);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.patch code {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0 12px;
+}
+.patch .hunk {
+  color: var(--blue);
+  background: var(--wash);
+}
+.patch .insert {
+  background: color-mix(in srgb, var(--green) 13%, transparent);
+}
+.patch .remove {
+  background: color-mix(in srgb, var(--error) 13%, transparent);
+}
+.patch .insert span {
+  color: var(--green);
+}
+.patch .remove span {
+  color: var(--error);
+}
+@media (max-width: 550px) {
+  .patch {
+    font-size: 12px;
+  }
+  .patch > div {
+    grid-template-columns: 3.3em 3.3em minmax(0, 1fr);
+  }
+  .patch span {
+    padding-right: 0.5em;
+  }
+}
+
+#form .drop {
+  min-height: 56px;
+  padding-block: 8px;
+}
+#form .drop svg:first-child {
+  width: 32px;
+  height: 36px;
+}
+#form .field {
+  gap: 5px;
+}
+#form #fields {
+  gap: 12px;
+}
+#form .actions {
+  padding-top: 14px;
+}

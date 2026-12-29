@@ -1,0 +1,31 @@
+package,version,command,repository
+cssutils,2.15.0,cssparse theme.css,https://pypi.org/project/cssutils
+rcssmin,1.3.0,python -m rcssmin,https://pypi.org/project/rcssmin
+rjsmin,1.3.0,python -m rjsmin,https://pypi.org/project/rjsmin
+sqlacodegen,5.0.2,sqlacodegen sqlite:///winter.sqlite --generator tables,https://pypi.org/project/sqlacodegen
+cookiecutter,2.7.1,cookiecutter --no-input template/,https://pypi.org/project/cookiecutter
+darglint2,1.8.2,darglint2 module.py,https://pypi.org/project/darglint2
+griffe,2.5.0,griffe dump --search . module,https://pypi.org/project/griffe
+pylama,8.4.1,pylama module.py,https://pypi.org/project/pylama
+unimport,1.5.0,unimport --remove module.py,https://pypi.org/project/unimport
+xenon,0.9.3,xenon -a A module.py,https://pypi.org/project/xenon
+nbqa,1.10.0,nbqa black report.ipynb,https://pypi.org/project/nbqa
+pkginfo,2.0,pkginfo --field name flower-1.2-py3-none-any.whl,https://pypi.org/project/pkginfo
+check-wheel-contents,0.6.3,check-wheel-contents flower-1.2-py3-none-any.whl,https://pypi.org/project/check-wheel-contents
+pysrt,1.1.2,srt shift 2s movie.srt,https://pypi.org/project/pysrt
+ttconv,1.2.3,tt convert -i movie.srt -o movie.vtt,https://pypi.org/project/ttconv
+picosvg,0.23.0,picosvg icon.svg,https://pypi.org/project/picosvg
+epub2txt,0.1.6,epub2txt story.epub,https://pypi.org/project/epub2txt
+jieba,0.42.1,python -m jieba -d / story.txt,https://pypi.org/project/jieba
+zhconv,1.4.3,python -m zhconv zh-hans,https://pypi.org/project/zhconv
+ydiff,1.5,ydiff --color=never change.diff,https://pypi.org/project/ydiff
+prance,26.7.19.0,prance validate spec.json,https://pypi.org/project/prance
+tldextract,5.4.0,tldextract --suffix_list_url file:///work/suffixes.dat https://store.example.co.uk,https://pypi.org/project/tldextract
+pyshacl,0.40.2,pyshacl -s rules.ttl data.ttl,https://pypi.org/project/pyshacl
+json-schema-for-humans,2.1.2,generate-schema-doc schema.json schema.html,https://pypi.org/project/json-schema-for-humans
+nbdime,4.0.4,nbdiff before.ipynb after.ipynb,https://pypi.org/project/nbdime
+nb-clean,6.0.0,nb-clean clean report.ipynb,https://pypi.org/project/nb-clean
+rst2txt,1.3.0,rst2txt intro.rst,https://pypi.org/project/rst2txt
+html5print,0.1.2,html5-print -s4 -,https://pypi.org/project/html5print
+xlrd,2.0.2,runxlrd.py names demo.xls,https://pypi.org/project/xlrd
+icalendar,7.3.3,icalendar events.ics,https://pypi.org/project/icalendar

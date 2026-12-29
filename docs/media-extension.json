@@ -1,0 +1,27 @@
+{
+  "chromium": "158.0.8127.0",
+  "real_sites": false,
+  "installed": false,
+  "host_permission": "simulated Chrome API",
+  "page": "actual packaged files, offline HTTPS fixture with manifest CSP and CORS",
+  "optional_host": "https://files.school.test",
+  "requests": [
+    "/lesson",
+    "/bay-720.webm",
+    "/lesson",
+    "/sample.vtt",
+    "/private",
+    "/external",
+    "/sample.mp4"
+  ],
+  "credentials_sent": false,
+  "deny_and_revoke_blocked": true,
+  "canceled_before_grant": true,
+  "video_and_caption_bytes_match": true,
+  "layout_widths": [
+    320,
+    390,
+    1366
+  ],
+  "standalone_file_offline": true
+}

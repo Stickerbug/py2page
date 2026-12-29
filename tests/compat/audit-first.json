@@ -1,0 +1,680 @@
+{
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "audit.py": "351fb82da3d874eb1b99502105203436715fa6002cd106af7bf4dcc23bbb9fb7",
+    "audit.csv": "2fbe37e8327e3f616ad6707fd9d78bf9b39f27cce01396ed5d4ffdbb079ba58b",
+    "npm_audit.csv": "0a7f5c59b61782eb454a7d528dd2aeaad7e797edd5b12b85b03b140371cf9c1d",
+    "run.py": "009f0589fe8198b08e0255193c947992321e0641ee051a98c3a123265c2872a9",
+    "final-src.sha256": "93e5a103e3258f512eb6aeb7e1b9c275db0e6d0f3d289dc5f01b40279b7b6686",
+    "final-audit.jsonl": "fe21062203831f715a59489fa69f5d44f12df935a2c211b12ba6d94488489630",
+    "final-npm_audit.jsonl": "816adb4d72e7672e532a80a539fce6fec3600bbb93b06c88942a27dd6edfa764"
+  },
+  "runs": [
+    {
+      "suite": "audit",
+      "package": "pip",
+      "version": "26.3.1",
+      "command": "pip hash payload.txt",
+      "result": {
+        "stage": "pass",
+        "html": 13035605,
+        "rc": 0,
+        "bytes": 92,
+        "sha256": "3dd5c55c9aa12f1792673ff92f3045be7ef163191fd43b1db33a1215cb79f351",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "httpie",
+      "version": "3.2.4",
+      "command": "http --offline --print=b POST https://example.invalid/orders item=birch qty:=4",
+      "result": {
+        "stage": "runtime",
+        "reason": "usage"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "awscli",
+      "version": "1.46.3",
+      "command": "aws dynamodb get-item --generate-cli-skeleton input",
+      "result": {
+        "stage": "pass",
+        "html": 37467221,
+        "rc": 0,
+        "bytes": 679,
+        "sha256": "d137c53bb18a61d08daab1d63ced1fb0176e90a2392a7decd5ccf3807bec672b",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "hatch",
+      "version": "1.18.2",
+      "command": "hatch version",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "hatchling",
+      "version": "1.33.0",
+      "command": "hatchling build -t wheel",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "robotframework",
+      "version": "7.5.1",
+      "command": "robot --log NONE --report NONE trees.robot",
+      "result": {
+        "stage": "pass",
+        "html": 11506652,
+        "rc": 0,
+        "bytes": 1331,
+        "sha256": "c9746c2109e150ae6d191f203da46e8702240074f1ddf3af22b7d09e8a7986f1",
+        "output": "output.xml",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "alembic",
+      "version": "1.20.1",
+      "command": "alembic history",
+      "result": {
+        "stage": "pass",
+        "html": 13573701,
+        "rc": 0,
+        "bytes": 36,
+        "sha256": "98af30c1f3770d002e098f03b5672a728f55600372f5937d8acc5ec8bb875bb8",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "proselint",
+      "version": "0.16.0",
+      "command": "proselint check note.md",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "rst2ansi",
+      "version": "0.1.5",
+      "command": "rst2ansi trail.rst",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "md2pdf",
+      "version": "5.0.0",
+      "command": "md2pdf -i card.md -o card.pdf",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "fissix",
+      "version": "26.10.29",
+      "command": "python -m fissix -w old.py",
+      "result": {
+        "stage": "pass",
+        "html": 10680470,
+        "rc": 0,
+        "bytes": 10,
+        "sha256": "58a44735ffdfa6b14977516ad6e6e642d477999cd361537028f2d6b99e07ad68",
+        "output": "old.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "vtt-to-srt",
+      "version": "0.7.1",
+      "command": "vtt_to_srt.py leaves.vtt",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "fiona",
+      "version": "1.10.1",
+      "command": "fio bounds square.geojson",
+      "result": {
+        "stage": "runtime",
+        "reason": "usage"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "docxcompose",
+      "version": "2.2.0",
+      "command": "docxcompose cover.docx report.docx -o merged.docx",
+      "result": {
+        "stage": "pass",
+        "html": 28271988,
+        "rc": 0,
+        "bytes": 36598,
+        "sha256": "a1f6946d9e58ecdfeba0abcf92eedd67973e24ec9488c41daf0211a6f8d14a81",
+        "output": "merged.docx",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "docxtpl",
+      "version": "0.20.2",
+      "command": "python -m docxtpl card.docx order.json receipt.docx",
+      "result": {
+        "stage": "pass",
+        "html": 13920250,
+        "rc": 0,
+        "bytes": 36626,
+        "sha256": "903f3d206f7dfc04637284405e699178087ccf74b4325b3e4b62faa81e28edb7",
+        "output": "receipt.docx",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "cfn-flip",
+      "version": "1.3.0",
+      "command": "cfn-flip stack.yml",
+      "result": {
+        "stage": "pass",
+        "html": 10747425,
+        "rc": 0,
+        "bytes": 128,
+        "sha256": "2995005ad003ea44a2a4e4ae7790a3f22e442285b8287351b32ed8ec49ffd121",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "ansi2txt",
+      "version": "0.2.0",
+      "command": "ansi2txt",
+      "result": {
+        "stage": "pass",
+        "html": 10443460,
+        "rc": 0,
+        "bytes": 11,
+        "sha256": "c729bb3343301048ccc509be0bdcc5580be302f269b7ed0f0125432025dfd0cd",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "fire",
+      "version": "0.7.1",
+      "command": "python -m fire math factorial 6",
+      "result": {
+        "stage": "pass",
+        "html": 10549871,
+        "rc": 0,
+        "bytes": 4,
+        "sha256": "140154083d726867f5e43282aeaf021f9300ec6287d4d2c874493ee655a766e7",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "yte",
+      "version": "1.9.5",
+      "command": "yte",
+      "result": {
+        "stage": "pass",
+        "html": 10590346,
+        "rc": 0,
+        "bytes": 10,
+        "sha256": "c9740078a57a6993c16db9ce65b8ded0ce4ad58ed23123a17ecac095dce44e77",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "geojson-rewind",
+      "version": "1.2.1",
+      "command": "rewind west.geojson",
+      "result": {
+        "stage": "pass",
+        "html": 10405925,
+        "rc": 0,
+        "bytes": 145,
+        "sha256": "eafa8e38dbfd8c3a8428f8fe2881f516c5a0c512b3ac85b832ba73e634b7fc2a",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "cmakelang",
+      "version": "0.6.13",
+      "command": "cmake-format CMakeLists.txt",
+      "result": {
+        "stage": "pass",
+        "html": 10656816,
+        "rc": 0,
+        "bytes": 25,
+        "sha256": "fc915b1d821b0cdf13e161371590a2c1b1c95a661026319f7397ff38b1e11bc6",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "json-merge-patch",
+      "version": "0.3.0",
+      "command": "json-merge-patch merge record.json patch.json",
+      "result": {
+        "stage": "pass",
+        "html": 10406439,
+        "rc": 0,
+        "bytes": 27,
+        "sha256": "54a5071411a0f2f7af738a2576be1d036799e1f5d3545575b68202040ff2899a",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "cffconvert",
+      "version": "2.0.0",
+      "command": "cffconvert -i CITATION.cff -f bibtex",
+      "result": {
+        "stage": "pass",
+        "html": 13325277,
+        "rc": 0,
+        "bytes": 103,
+        "sha256": "b295f974ebe4ed940f8f6ed495c23482982246fdab1ebc7ae3a5cd60d684980a",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "astunparse",
+      "version": "1.6.3",
+      "command": "python -m astunparse test.py",
+      "result": {
+        "stage": "pass",
+        "html": 10616171,
+        "rc": 0,
+        "bytes": 33,
+        "sha256": "32f001bb64f7149d8a269675c060fc63d3214c076f31db39625b36a27605f324",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "filetype",
+      "version": "1.2.0",
+      "command": "filetype --file badge.png",
+      "result": {
+        "stage": "pass",
+        "html": 10424315,
+        "rc": 0,
+        "bytes": 27,
+        "sha256": "8bac61ef12f43412db1925b2f8f3b8f2aedcbfeb9ef3f91142ea2551e7c27449",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "pypinyin",
+      "version": "0.56.0",
+      "command": "pypinyin --style NORMAL 音乐",
+      "result": {
+        "stage": "pass",
+        "html": 11520067,
+        "rc": 0,
+        "bytes": 8,
+        "sha256": "211e658a5560d257bf6f9866e27e9c49f36e17dbe424b163878c124fd36c9683",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "typer",
+      "version": "0.30.3",
+      "command": "typer greet.py run Lena",
+      "result": {
+        "stage": "pass",
+        "html": 15198819,
+        "rc": 0,
+        "bytes": 8,
+        "sha256": "dbba54f5a6246a4cd50aff7c692409e9e1b230709dee366e8be7d3e4a0b8efb3",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "sixer",
+      "version": "1.6.1",
+      "command": "sixer xrange -w old.py",
+      "result": {
+        "stage": "pass",
+        "html": 10437038,
+        "rc": 0,
+        "bytes": 62,
+        "sha256": "6e0e54bfbcd10e74c058a1fd0685e20f1bc02768e920c8dbccf5811a681e3000",
+        "output": "old.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "openapi-python-client",
+      "version": "0.30.0",
+      "command": "openapi-python-client generate --path api.json --meta none",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "audit",
+      "package": "pyfiglet",
+      "version": "1.0.4",
+      "command": "pyfiglet -f banner HI",
+      "result": {
+        "stage": "pass",
+        "html": 12728865,
+        "rc": 0,
+        "bytes": 105,
+        "sha256": "47e447a946ea08b1c87a5aa11b4d7bb8b470e0a50176b16388a2af3bac6ae8ec",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "ts-node",
+      "version": "10.9.2",
+      "command": "ts-node --transpile-only --compiler-options '{\"module\":\"CommonJS\"}' answer.ts",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "webpack-cli",
+      "version": "8.0.0",
+      "command": "webpack-cli --entry ./index.js --output-filename bundle.js --mode development",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "@11ty/eleventy",
+      "version": "3.2.0",
+      "command": "eleventy --input=pages --output=site",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "openapi-typescript",
+      "version": "7.13.0",
+      "command": "openapi-typescript api.json -o client.ts",
+      "result": {
+        "stage": "build",
+        "reason": "archive"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "json-schema-to-typescript",
+      "version": "17.0.2",
+      "command": "json2ts -i user.json -o user.ts",
+      "result": {
+        "stage": "pass",
+        "html": 2839599,
+        "rc": 0,
+        "bytes": 307,
+        "sha256": "4c0f0a0b484fbaedfaa0cfe09b4b40a01b89a6de9ac1ce3bdbd593e9b45a941b",
+        "output": "user.ts"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "@apidevtools/swagger-cli",
+      "version": "4.0.4",
+      "command": "swagger-cli bundle api.json -o packed.json",
+      "result": {
+        "stage": "pass",
+        "html": 711894,
+        "rc": 0,
+        "bytes": 481,
+        "sha256": "814a28f0c07a7e96b1de7bfc82ff516e87b1e89b321ae0e2c7e053ba9747cdb1",
+        "output": "packed.json"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "prettyjson",
+      "version": "1.2.5",
+      "command": "prettyjson invoice.json",
+      "result": {
+        "stage": "pass",
+        "html": 433117,
+        "rc": 0,
+        "bytes": 23,
+        "sha256": "ba6733735875db2a58b2d6cf0633e975ed15e19c499c39fb1c8bac0b3678dcdf",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "sharp-cli",
+      "version": "6.1.2",
+      "command": "sharp -i icon.png -o small.png resize 24",
+      "result": {
+        "stage": "runtime",
+        "reason": "binary"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "topojson-server",
+      "version": "3.0.1",
+      "command": "geo2topo park.geojson",
+      "result": {
+        "stage": "pass",
+        "html": 436061,
+        "rc": 0,
+        "bytes": 160,
+        "sha256": "0943030c35a831a9c81a1073bef656432fceeba8dc3385a5b473e6ba659437ba",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "mapshaper",
+      "version": "0.8.38",
+      "command": "mapshaper points.geojson -o points.csv",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "@formatjs/cli",
+      "version": "6.24.8",
+      "command": "formatjs compile messages.json --out-file compiled.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "codegen"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "marked-man",
+      "version": "2.1.1",
+      "command": "marked-man guide.md",
+      "result": {
+        "stage": "pass",
+        "html": 552342,
+        "rc": 0,
+        "bytes": 104,
+        "sha256": "6affb3ea0ec7d63af5e301bb723923cfc4b7c1b413680b3300fc6f0113f63edb",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "cpy-cli",
+      "version": "7.0.0",
+      "command": "cpy colors.txt archive",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "vitest",
+      "version": "5.1.2",
+      "command": "vitest run score.test.js",
+      "result": {
+        "stage": "content",
+        "reason": "binary"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "mjml",
+      "version": "5.4.1",
+      "command": "mjml message.mjml -o message.html",
+      "result": {
+        "stage": "pass",
+        "html": 3306974,
+        "rc": 0,
+        "bytes": 3747,
+        "sha256": "6c9198d55c2ec3bf28284916550df9e169fed7d7525f39d49e862b5dfda3d6bd",
+        "output": "message.html"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "boxen-cli",
+      "version": "4.0.0",
+      "command": "boxen Birch",
+      "result": {
+        "stage": "pass",
+        "html": 604281,
+        "rc": 0,
+        "bytes": 56,
+        "sha256": "85481cd692e9f429182df2044865c4f1ae9fb29784e7b971657675cec18c4d1e",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "prettier-package-json",
+      "version": "2.8.0",
+      "command": "prettier-package-json package.json",
+      "result": {
+        "stage": "pass",
+        "html": 603120,
+        "rc": 0,
+        "bytes": 94,
+        "sha256": "dd5b9935a922758c4fbd2b79b09f8d3398b147067d56b328118b589efc655b96",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "html-validate",
+      "version": "11.30.0",
+      "command": "html-validate broken.html",
+      "result": {
+        "stage": "runtime",
+        "reason": "codegen"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "typescript-json-schema",
+      "version": "0.68.0",
+      "command": "typescript-json-schema record.ts Invoice",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_audit",
+      "package": "sass-migrator",
+      "version": "2.7.0",
+      "command": "sass-migrator division main.scss",
+      "result": {
+        "stage": "pass",
+        "html": 805437,
+        "rc": 0,
+        "bytes": 79,
+        "sha256": "e03fc54817ebd29ba1e3b2fd24d760d17024bb340130927b1ca021e8cc56266e",
+        "output": "main.scss"
+      }
+    }
+  ]
+}

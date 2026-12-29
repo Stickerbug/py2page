@@ -1,0 +1,265 @@
+{
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "unseen.py": "ec336f9f404910481efc6c189035861c01cc0f2cf19845f7c4ae2cf121ddd01b",
+    "unseen.csv": "698e9fb6e376cbf0ccffa762ee4a0ab9c143add33fbff41701ba1a3b670c1280",
+    "npm_unseen.csv": "5e1f4f7d01f8c16b2cfdae573383ee73a6797765af5a30a545f0eb1d5a6b343a",
+    "ship-files.sha256": "341c19644a68e38aca0257e12c9300ad42da1fb89bdf4b5dc7bedc45bdeb120d",
+    "unseen.jsonl": "e81f7485e6633eb0ad1cdc2ddaf345eb3bf51267872d6c2b254572aac33c6248",
+    "npm_unseen.jsonl": "9586cfb54a41ddbbf7c134784d345194fbd5d382afb1cba4dde9336421003d74"
+  },
+  "runs": [
+    {
+      "suite": "unseen",
+      "package": "unidecode",
+      "version": "1.4.0",
+      "command": "unidecode notes.txt",
+      "result": {
+        "stage": "pass",
+        "html": 10599840,
+        "rc": 0,
+        "bytes": 21,
+        "sha256": "451fc7ff85126e8a9e0da4f66bca898d8763139260170e4983af5e35cb0c0a0e",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "rich",
+      "version": "15.0.0",
+      "command": "python -m rich.markdown report.md",
+      "result": {
+        "stage": "pass",
+        "html": 12455952,
+        "rc": 0,
+        "bytes": 163,
+        "sha256": "f71782ec940cd8605f52c07a2e44de3e0569a758369cfaab71482ea63201b3e2",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "jtbl",
+      "version": "1.6.0",
+      "command": "jtbl",
+      "result": {
+        "stage": "pass",
+        "html": 10368320,
+        "rc": 0,
+        "bytes": 64,
+        "sha256": "2eaf09e8ed1335791a0863ab73180fe2dc43e7cd15aa9b7b725ecfa2021e220a",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "sqlitebiter",
+      "version": "0.36.3",
+      "command": "sqlitebiter -o market.sqlite file prices.csv",
+      "result": {
+        "stage": "pass",
+        "html": 15794304,
+        "rc": 0,
+        "bytes": 12288,
+        "sha256": "fe7d480e615eda93c7bea4113a28ea2afc40c89afb5b7c61f28305dc436587e6",
+        "output": "market.sqlite",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "pyang",
+      "version": "2.7.1",
+      "command": "pyang -f tree orchard.yang",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "xdoctest",
+      "version": "1.3.2",
+      "command": "xdoctest arithmetic.py all",
+      "result": {
+        "stage": "pass",
+        "html": 10507141,
+        "rc": 0,
+        "bytes": 535,
+        "sha256": "26d15f169adf6f218159e73fb1a19d56aced94dfbd901a799de2ad223ec85f7c",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "py2puml",
+      "version": "0.11.0",
+      "command": "py2puml --path orchard",
+      "result": {
+        "stage": "pass",
+        "html": 10346586,
+        "rc": 0,
+        "bytes": 155,
+        "sha256": "2b5a17b34b2b2f8589dddc5c941c718b19ba44d89c6af8403dfb4dc0a4ce2be8",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "snakefmt",
+      "version": "2.1.2",
+      "command": "snakefmt Snakefile",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "pyinstrument",
+      "version": "5.1.4",
+      "command": "pyinstrument -r json measure.py",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "unseen",
+      "package": "rasterio",
+      "version": "1.5.2",
+      "command": "rio info icon.png",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "rtlcss",
+      "version": "4.6.0",
+      "command": "rtlcss card.css flipped.css",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "buble",
+      "version": "0.20.0",
+      "command": "buble calc.js -o out.js",
+      "result": {
+        "stage": "pass",
+        "html": 583021,
+        "rc": 0,
+        "bytes": 69,
+        "sha256": "7cb0d558d37972bdac74e52ecbd9fc71a54a73961591727198cbef6c85b2c06f",
+        "output": "out.js"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "jsdoc",
+      "version": "4.0.5",
+      "command": "jsdoc -X math.js",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "d3-geo-projection",
+      "version": "4.0.1",
+      "command": "geo2svg cities.geojson",
+      "result": {
+        "stage": "pass",
+        "html": 467099,
+        "rc": 0,
+        "bytes": 461,
+        "sha256": "bab2f06309489c2f45eab1f9784730a004cf92bf8103f13726da3c94f50ca356",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "style-dictionary",
+      "version": "5.8.1",
+      "command": "style-dictionary build --config config.json",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "@redocly/cli",
+      "version": "2.99.0",
+      "command": "redocly bundle api.json --output joined.json",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "@mermaid-js/mermaid-cli",
+      "version": "12.2.0",
+      "command": "mmdc -i route.mmd -o route.svg",
+      "result": {
+        "stage": "build",
+        "reason": "build"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "diff2html-cli",
+      "version": "6.2.6",
+      "command": "diff2html -i stdin -F review.html",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "pretty-ms-cli",
+      "version": "3.0.0",
+      "command": "pretty-ms 3661000",
+      "result": {
+        "stage": "pass",
+        "html": 493407,
+        "rc": 0,
+        "bytes": 9,
+        "sha256": "ee3d6817f5ec4f13d056bde0b80e899b27d8a271724e74544dbf5ad72260cd5a",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_unseen",
+      "package": "tablemark-cli",
+      "version": "4.0.0",
+      "command": "tablemark",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    }
+  ]
+}

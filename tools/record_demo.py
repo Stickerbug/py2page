@@ -2,10 +2,10 @@
 
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -24,7 +24,7 @@ OVERLAY = """
   header.style.cssText = "position:absolute;left:0;right:0;height:64px;display:flex;" +
     "align-items:center;justify-content:space-between;background:#19202e;color:#fff;" +
     "padding:0 30px;font:600 21px var(--mono);top:" + y + "px";
-  header.innerHTML = '<span><b style="color:#87e6c0">❯</b> py2page demo --open</span>' +
+  header.innerHTML = '<span><b style="color:#87e6c0">❯</b> py2page demo --compact --fast-start --open</span>' +
     '<span id="caption" style="color:#d5dcea;font:17px var(--mono)">palette.py ' +
     '<b style="color:#87e6c0">→</b> palette.html</span>';
   const cursor = document.createElement('aside');
@@ -114,7 +114,10 @@ def record(page, work):
 
 
 def main():
-    subprocess.run([sys.executable, "-m", "py2page", "demo", "-o", PAGE], check=True)
+    subprocess.run(
+        [sys.executable, "-m", "py2page", "demo", "--compact", "--fast-start", "--zip", "-o", PAGE],
+        check=True,
+    )
     issues = []
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv("CHROME") or None)
@@ -150,8 +153,7 @@ def main():
         )
     archive = DOCS / "try/palette.zip"
     archive.parent.mkdir(exist_ok=True)
-    with zipfile.ZipFile(archive, "w") as out:
-        out.writestr(zipfile.ZipInfo(PAGE.name), PAGE.read_bytes(), zipfile.ZIP_DEFLATED)
+    shutil.copyfile(PAGE.with_suffix(".zip"), archive)
     for path in [DOCS / "demo.gif", DOCS / "demo.png", archive]:
         print(f"{path.name} · {path.stat().st_size:,} bytes")
 

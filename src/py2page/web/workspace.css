@@ -1,0 +1,193 @@
+.folder-drop > svg:first-child,
+.match-path svg {
+  color: var(--blue);
+}
+.folder-drop .meta {
+  min-width: 0;
+}
+.folder-note {
+  font-size: 0.78rem;
+  min-height: 22px;
+}
+.folder-note button {
+  padding: 0 3px;
+  color: var(--blue);
+}
+.workspace-list {
+  padding: 9px var(--pad) 18px;
+}
+.file-row,
+.match-path {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.86rem;
+}
+.file-row {
+  border-bottom: 1px solid var(--line);
+  padding: 13px 0;
+}
+.file-row > span,
+.match-path strong {
+  overflow-wrap: anywhere;
+}
+.file-row > svg {
+  color: var(--muted);
+}
+.file-row small,
+.match-count {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.file-row small {
+  font-size: 0.8rem;
+}
+.match-count {
+  border-radius: 6px;
+  font-size: 0.8rem;
+  padding: 3px 9px;
+  color: var(--blue);
+  background: var(--wash);
+}
+.match-group {
+  margin: 12px 0 20px;
+}
+.match-path {
+  margin-bottom: 7px;
+  font-weight: 550;
+}
+.match-line {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  line-height: 1.7;
+  padding: 3px 0;
+  font: 13px/1.65 var(--mono);
+}
+.match-line > span {
+  text-align: right;
+  font-size: 0.8rem;
+}
+.match-line code {
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+.match-line mark {
+  background: #ffebaa;
+  color: #5e4000;
+  border-radius: 3px;
+}
+.dark .match-line mark {
+  background: #624a20;
+  color: #ffebaa;
+}
+.match-group + .match-group {
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.workspace-list.results {
+  padding-top: 13px;
+}
+
+#form #fields:has([name="directory"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 12px;
+}
+#fields > .field,
+#fields > .field-group {
+  grid-column: 1/-1;
+}
+#fields:has([name="directory"]) > .field:has(> .check:only-child) {
+  grid-column: auto;
+}
+.folder-drop {
+  min-height: 72px;
+  padding: 13px 16px;
+}
+#fields .filelabel .quiet,
+.folder-note .quiet {
+  min-height: 24px;
+  padding-inline: 0;
+}
+#fields .filelabel .quiet {
+  color: var(--blue);
+}
+#form .actions {
+  padding-top: 18px;
+}
+#form details {
+  margin-top: 13px;
+}
+#form #fields .field {
+  gap: 6px;
+}
+#form .body {
+  padding-block: 19px;
+}
+#advanced #extra {
+  gap: 13px;
+}
+#filelist {
+  min-width: 0;
+}
+#status .identity {
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .top .row {
+    height: 60px;
+  }
+  main:has(#tasks:not([hidden])) .heading {
+    margin: clamp(18px, 3vh, 34px) 0 8px;
+  }
+  #subtitle {
+    margin-top: 6px;
+  }
+  .bar {
+    min-height: 54px;
+  }
+  #tasks {
+    margin-bottom: 18px;
+  }
+  #tabs button {
+    min-height: 41px;
+  }
+  #preview:not(.full) {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+  }
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  main:has(#tasks:not([hidden])) .heading {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    margin-top: 16px;
+  }
+  #title {
+    font-size: 30px;
+  }
+  #subtitle {
+    font-size: 0.92rem;
+  }
+  #form #fields:has([name="directory"]) {
+    gap: 12px;
+  }
+  #tasks {
+    margin-bottom: 14px;
+  }
+  #form .body {
+    padding-block: 16px;
+  }
+}
+@media (max-width: 470px) {
+  #fields .field .check {
+    font-size: 0.8rem;
+  }
+  .folder-note {
+    font-size: 0.74rem;
+  }
+}

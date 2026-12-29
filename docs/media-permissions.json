@@ -1,0 +1,38 @@
+{
+  "chromium": "158.0.8127.0",
+  "session": {
+    "origins": [
+      "https://portal.school.test",
+      "https://files.school.test"
+    ],
+    "fixture": "loopback HTTPS, synthetic HttpOnly SameSite=Strict",
+    "real_sites": false,
+    "file_session_disabled": true,
+    "anonymous_by_default": true,
+    "one_run_consent": true,
+    "preflights_before_signed_page_and_video": true,
+    "signed_download_matches_source": true,
+    "refused_preflights": [
+      "denied",
+      "missing Allow-Credentials",
+      "missing Allow-Headers"
+    ],
+    "gets_after_refused_preflight": 0,
+    "unconfigured_site_requests": 0
+  },
+  "folder": {
+    "file_offline_requests": 0,
+    "picker": "simulated cancel, denial and selection",
+    "writes": "Chromium origin private file system",
+    "hash_match": true,
+    "skip_existing": true,
+    "numbered_copy": true,
+    "reuses_handle": true,
+    "disconnect_prompts_again": true,
+    "late_picker_result_ignored": true,
+    "mobile_widths": [
+      390,
+      320
+    ]
+  }
+}

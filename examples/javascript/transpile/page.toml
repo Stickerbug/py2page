@@ -1,0 +1,7 @@
+npm = "@swc/cli@0.8.2"
+dependencies = ["@swc/core@npm:@swc/wasm@1.16.32"]
+example = "swc --filename greet.ts"
+stdin = true
+sample = "greet.ts"
+stdout = "compiled.js"
+title = "TypeScript → JavaScript"

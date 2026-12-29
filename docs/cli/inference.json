@@ -1,0 +1,168 @@
+{
+  "offline": true,
+  "protocol": "file:",
+  "chromium": "158.0.8127.0",
+  "comparison": "bytes",
+  "issues": [],
+  "tools": {
+    "qrcode": {
+      "bytes": 1180220,
+      "sha256": "1165ec0b9698d37a0377c1f6c1b20704b29c53574bae0be9ec6e117c9350ed0c",
+      "wasm_sha256": "393f07f247711d857e586c52a2176552e4371c1d2aab4b757b5015c5ee053b87",
+      "help": true,
+      "tabs": [
+        "标准",
+        "反转黑白"
+      ],
+      "checks": [
+        {
+          "command": "qrcode -s 320 -o card 'https://example.org'",
+          "file": "card.png",
+          "bytes": 557,
+          "sha256": "c26ab4d8de896387766782d1bf51fb52fa3e1c98ea2759c98619c9581efdcb70"
+        },
+        {
+          "command": "qrcode -s 256 -o card 本机生成",
+          "file": "card.png",
+          "bytes": 403,
+          "sha256": "3275d6418d9423bdbf218506876df52b98d9a685ba3e2e0663b44b88527f3c0d"
+        },
+        {
+          "command": "qrcode -i -s 640 -o inverted 'https://example.org'",
+          "file": "inverted.png",
+          "bytes": 790,
+          "sha256": "01d45b186e79267ef235bc5a6818e0ab75d420b4e7605b60de7de9f21436abe1"
+        }
+      ]
+    },
+    "gojq": {
+      "bytes": 2841175,
+      "sha256": "e86450fb43ea1f2b72e0d193333b6019bd8e98eacf45daf8b74be405acf2f20d",
+      "wasm_sha256": "fd45f5c1ba63c4a6145f17b0ce6e020a1164cd51fffb4fa2856f13d3e30815c8",
+      "help": true,
+      "tabs": [
+        "原文输出",
+        "YAML",
+        "紧凑输出",
+        "合并输入"
+      ],
+      "checks": [
+        {
+          "command": "gojq -r '.[] | select(.stock < 10) | .name' stock.json",
+          "file": "output.txt",
+          "bytes": 24,
+          "sha256": "4da972f1fba19e635c6560963caaac83447b949ab8a56c956fd42152034ba83a"
+        },
+        {
+          "command": "gojq --yaml-output 'sort_by(.price)' stock.json",
+          "file": "output.yaml",
+          "bytes": 178,
+          "sha256": "ab999e12b72f8a0649b583bf5f33b5972ba56aa6b90cd75ebd7a9bed27fc85f5"
+        },
+        {
+          "command": "gojq -c 'map(.price) | add' stock.json",
+          "file": "output.txt",
+          "bytes": 3,
+          "sha256": "d93844f8f37e55564be3f194656bf33b5d0fb5e589a0fe17eb7c2d4e8593ec9c"
+        },
+        {
+          "command": "gojq -s 'add' stock.json extra.json",
+          "file": "output.txt",
+          "bytes": 350,
+          "sha256": "c191856e2bc683d80430a3e603d80a408b25fdb23bb7392eb1d7cb1f0a903e07"
+        }
+      ]
+    },
+    "tomlv": {
+      "bytes": 1516261,
+      "sha256": "b2f77ed05aa24888f82843cd0d9c77c79a6b98fe7178808eca170d549fcbabc0",
+      "wasm_sha256": "5d2cda9c5349f5cba73f26e9dcaa5b76b4c14e46bf550dd040a14c4f1be07231",
+      "help": false,
+      "tabs": [
+        "JSON",
+        "数据类型"
+      ],
+      "checks": [
+        {
+          "command": "tomlv -json store.toml",
+          "file": "output.json",
+          "bytes": 223,
+          "sha256": "ab6a6a6653711e211cbcf045e66f64492d158944e15c854373724f9a79db3f17"
+        },
+        {
+          "command": "tomlv -types store.toml",
+          "file": "output.txt",
+          "bytes": 233,
+          "sha256": "735fa383af55157d55891f95b5873a7ff263a14f9659055bd0efcea2c5e1c0db"
+        }
+      ]
+    },
+    "esbuild": {
+      "bytes": 5122360,
+      "sha256": "95ca6472f22f8264a3d1fa88ac064eb04d2ca36356d9c0a2e29c5242b8cdfeb4",
+      "wasm_sha256": "fdc9a0871e04c89a2fb0c994f39d22c68d9d1a3dea7cf262578e7bdca2b9eb76",
+      "help": false,
+      "tabs": [
+        "JS",
+        "CSS"
+      ],
+      "checks": [
+        {
+          "command": "esbuild card.js --minify --target=es2018 --format=esm --charset=utf8 --legal-comments=none --outfile=compact.js",
+          "file": "compact.js",
+          "bytes": 118,
+          "sha256": "f077d0972ad3c77458e05b67ba1f1243f13c2e8f7883402c09859c4945a2a27e"
+        },
+        {
+          "command": "esbuild card.css --minify --outfile=compact.css",
+          "file": "compact.css",
+          "bytes": 153,
+          "sha256": "a43664cfecc12b57c4b2a916f1db06bff43f7c18865337d874335c7c2286ce4b"
+        }
+      ]
+    },
+    "yq": {
+      "bytes": 6567547,
+      "sha256": "575af7b66b988c35df4638c7ecc91c273fb6de0a7177ef6558c84f3857cf445f",
+      "wasm_sha256": "8c887ca52a06a673eae9e0f95c2edcf3e6cb0c57fe922c5fb64b29c0efb4f016",
+      "help": false,
+      "tabs": [
+        "JSON",
+        "CSV",
+        "TSV"
+      ],
+      "checks": [
+        {
+          "command": "yq -o=json '.products' store.yaml",
+          "file": "output.json",
+          "bytes": 587,
+          "sha256": "ff32f944fbe70fa18962e8435a8634844b9f603e722685942053e08eb894d581"
+        },
+        {
+          "command": "yq -o=csv '.products' store.yaml",
+          "file": "output.csv",
+          "bytes": 190,
+          "sha256": "5be06208b550f7342002e3f97f921680cb3588e1a4bec7b08bc589b217d3b613"
+        },
+        {
+          "command": "yq -o=tsv '.products' store.yaml",
+          "file": "output.tsv",
+          "bytes": 190,
+          "sha256": "c67e16d8f11a9bbe7c3a786c28f6ef2344c6997207068ef3167b16acda028abd"
+        },
+        {
+          "command": "yq -o=tsv '.products' store.yaml",
+          "file": "output.tsv",
+          "bytes": 20,
+          "sha256": "5c6ca30f0f5bfb52d82ea91c21fbbc3d0b452a5b27047ef6e6ea3b98356b4a68"
+        },
+        {
+          "command": "yq -o=json '.products' store.yaml",
+          "file": "output.json",
+          "bytes": 49,
+          "sha256": "a47b6ad082ac4136ae43d9404d2157b08ed989bf899be4eea82081379782e9e6"
+        }
+      ]
+    }
+  }
+}

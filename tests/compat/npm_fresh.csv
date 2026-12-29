@@ -1,0 +1,11 @@
+package,version,command,repository
+standard,17.1.2,standard --fix order.js,https://www.npmjs.com/package/standard
+@tailwindcss/cli,4.3.5,tailwindcss -i style.css -o out.css,https://www.npmjs.com/package/@tailwindcss/cli
+vite,8.4.6,vite build,https://www.npmjs.com/package/vite
+markdown-toc,1.2.0,markdown-toc guide.md,https://www.npmjs.com/package/markdown-toc
+katex,0.19.4,katex,https://www.npmjs.com/package/katex
+purgecss,9.1.0,purgecss --css page.css --content index.html,https://www.npmjs.com/package/purgecss
+image-size,2.4.0,image-size logo.png,https://www.npmjs.com/package/image-size
+pixelmatch,8.0.0,pixelmatch left.png right.png difference.png,https://www.npmjs.com/package/pixelmatch
+cowsay,1.6.0,cowsay Juniper,https://www.npmjs.com/package/cowsay
+quicktype,27.0.0,quicktype --lang typescript --just-types order.json,https://www.npmjs.com/package/quicktype

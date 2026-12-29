@@ -1,0 +1,112 @@
+{
+  "builder": "py2page 0.24.0",
+  "native_git": "2.56.1",
+  "unit_tests_passed": 77,
+  "artifacts": {
+    "zh": {
+      "bytes": 322581,
+      "zip_bytes": 182065,
+      "sha256": "0d5614841da6e9ce04a9c23479af3c0b5351e67a6f76e2f3e1c44cdebaaa12dd"
+    },
+    "en": {
+      "bytes": 322581,
+      "zip_bytes": 182037,
+      "sha256": "c0cd4f3bcd460533f0a6be03440e17957ad45ef45e714ec82022c520b96f869e"
+    }
+  },
+  "public_read_final_html": {
+    "html_sha256": "0d5614841da6e9ce04a9c23479af3c0b5351e67a6f76e2f3e1c44cdebaaa12dd",
+    "requests": [
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife",
+        "*"
+      ],
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife/git/ref/heads/main",
+        "*"
+      ],
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife/git/commits/d0dd1f61b33d64e29d8bc1372a94ef6a2fee76a9",
+        "*"
+      ],
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife/git/trees/d7cee29eaada459ba458a63ad983a89915c6a10a?recursive=1",
+        "*"
+      ],
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife/git/blobs/9b8528455cf79bca41ac100bcb531fcbf580985e",
+        "*"
+      ],
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife/git/blobs/a83618bcf17b4e8e643de75d09adc0e892043020",
+        "*"
+      ],
+      [
+        200,
+        "https://api.github.com/repos/octocat/Spoon-Knife/git/blobs/f4790267d0d362a90d6799759ece092616c40779",
+        "*"
+      ]
+    ],
+    "listing": "100644 blob f4790267d0d362a90d6799759ece092616c40779\tREADME.md\n100644 blob a83618bcf17b4e8e643de75d09adc0e892043020\tindex.html\n100644 blob 9b8528455cf79bca41ac100bcb531fcbf580985e\tstyles.css\n",
+    "tree": "d7cee29eaada459ba458a63ad983a89915c6a10a",
+    "commit": "d0dd1f61b33d64e29d8bc1372a94ef6a2fee76a9",
+    "repo": "octocat/Spoon-Knife",
+    "native_git_fsck": "passed",
+    "native_exported_tree_equals_github_tree": true,
+    "credentials": false
+  },
+  "additional_read_during_development": "octocat/Hello-World: 5 anonymous HTTP 200 responses. README blob ID matched native export.",
+  "real_github_writes": false,
+  "private_repository_or_real_token_tested": false,
+  "offline": {
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "network_requests": [],
+    "checks": [
+      "file:// startup of github, git-repo and gh",
+      "offline ZIP restore across languages using public files fetched by the Chinese page",
+      "two local edits, offline commit, branch review, 375px dark layout"
+    ]
+  },
+  "write_tests": {
+    "chromium": "158.0.8127.0",
+    "origin": "loopback only, Git Data API fixture using native Git",
+    "checks": [
+      "No requests on open, reject truncated trees and corrupt blobs, cancel then retry",
+      "Two offline commits and a ZIP round trip preserve pending edits, executable files and the remote anchor",
+      "Offline review shows committed versions and deletions, excluding later edits",
+      "Cancel sends nothing. Unexpected server tree refused. One native commit contains only the five reviewed changes",
+      "Check leaves the snapshot alone, refresh downloads only the changed selected blob",
+      "Concurrent writer wins. Stale publication rejected before uploading. New branch preserves both versions",
+      "Unselected path protected, renamed local copy committed. Native git fsck, CORS preflights and 360 px dark layout"
+    ],
+    "issues": []
+  },
+  "regressions": {
+    "git_checks": [
+      "only selected file committed, object ID, status and git fsck",
+      "init, export and re-open ZIP",
+      "checkout and non-fast-forward merge, both parents, files and clean index",
+      "360 px layout",
+      "working tree import with nested paths and excluded .env",
+      "clone example fills repository before any network request",
+      "clone from native git http-backend",
+      "fetch updates tracking ref only, pull fast forwards",
+      "cancel sends nothing, push updates native repository and fsck passes",
+      "non-fast-forward push and pull rejected, both heads preserved",
+      "file page reports missing server CORS without POST",
+      "packaged extension assets with simulated grant, denial and revoke on same-origin fixture"
+    ],
+    "gh_profiles": 12,
+    "loopback_api_reads": 10,
+    "loopback_api_writes": 9
+  }
+}

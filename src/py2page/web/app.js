@@ -1,33 +1,90 @@
-let standby, expiry;
+let standby, expiry, compiled, scheduled;
+const conserve = navigator.deviceMemory <= 2 || navigator.connection?.saveData;
 function dispose(worker) {
   worker.terminate();
-  URL.revokeObjectURL(worker.sourceURL);
+  if (worker.sourceURL) URL.revokeObjectURL(worker.sourceURL);
 }
-function prepareWorker() {
-  const url = URL.createObjectURL(new Blob([bundle.worker], { type: "text/javascript" }));
-  const worker = new Worker(url);
+function prepareWorker(deferred = false) {
+  const url =
+    bundle.worker && URL.createObjectURL(new Blob([bundle.worker], { type: "text/javascript" }));
+  const worker = new Worker(url || "worker.js");
   worker.sourceURL = url;
-  worker.postMessage({ assets: bundle.assets });
+  worker.prepared = false;
+  if (!deferred) sendRuntime(worker);
   return worker;
 }
-function warm() {
-  if (job || standby || document.hidden) return;
+function sendRuntime(worker, preload = true) {
+  // Dedicated worker messages can carry a Module even from file:// in Chromium.
+  // A one-shot listener prevents later application messages from writing the cache.
+  const remember = ({ data }) => {
+    if (!data?.prepared || (standby !== worker && job?.worker !== worker)) return;
+    if (data.expanded) bundle.assets = data.expanded;
+    if (data.compiled) compiled = data.compiled;
+    worker.prepared = true;
+  };
+  worker.addEventListener("message", remember, { once: true });
+  worker.addEventListener("messageerror", () => worker.removeEventListener("message", remember), {
+    once: true,
+  });
   try {
-    standby = prepareWorker();
-    const discard = () => {
-      if (standby) dispose(standby);
-      standby = null;
+    // Once a worker returns a compiled engine, avoid cloning the compressed
+    // binary into every subsequent worker. Keep the original for fallback.
+    const assets = compiled && spec.engine ? { ...bundle.assets, wasm: undefined } : bundle.assets;
+    worker.postMessage({
+      assets,
+      packages: spec.packages,
+      runner: bundle.runner,
+      preload,
+      cache: !conserve,
+      compiled,
+    });
+  } catch (error) {
+    if (!compiled) {
+      dispose(worker);
+      throw error;
+    }
+    compiled = null;
+    worker.postMessage({
+      assets: bundle.assets,
+      packages: spec.packages,
+      runner: bundle.runner,
+      preload,
+      cache: !conserve,
+    });
+  }
+}
+function discardStandby() {
+  clearTimeout(scheduled);
+  clearTimeout(expiry);
+  if (standby) dispose(standby);
+  standby = null;
+}
+function warm() {
+  if (needsRuntime || job || standby || document.hidden) return;
+  if (spec.media && mediaMode !== "sample") return;
+  try {
+    const worker = (standby = prepareWorker());
+    worker.onerror = () => {
+      if (standby === worker) discardStandby();
     };
-    standby.onerror = discard;
-    expiry = setTimeout(discard, 90000);
+    expiry = setTimeout(discardStandby, 60000);
   } catch {
     // Running on demand will show the actual platform error.
   }
 }
+function scheduleWarm(delay = 200) {
+  clearTimeout(scheduled);
+  if (!conserve && !document.hidden) scheduled = setTimeout(warm, delay);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) discardStandby();
+  else scheduleWarm();
+});
+window.addEventListener("pagehide", discardStandby);
 function busy(value) {
   $("run").disabled = value;
   $("run").replaceChildren(
-    value ? el("span", "spin") : labels.run,
+    value ? el("span", "spin") : tasks[activeTask]?.runLabel || labels.run,
     value ? t("Preparing…", "正在准备…") : icon("right", 19),
   );
   $("cancel").hidden = !value;
@@ -35,12 +92,21 @@ function busy(value) {
 }
 function stop() {
   clearTimeout(timer);
-  if (job) dispose(job);
+  clearTimeout(scheduled);
+  if (job) {
+    job.controller.abort();
+    if (job.worker) dispose(job.worker);
+  }
   job = null;
   busy(false);
 }
 function hasImageResult() {
-  return !fileFields.length && currentResult?.files.length === 1 && $("canvas").querySelector("img");
+  return (
+    !spec.fileTool &&
+    !fileFields.length &&
+    currentResult?.files.length === 1 &&
+    $("canvas").querySelector("img")
+  );
 }
 function markPrevious(note) {
   $("save").hidden = true;
@@ -49,9 +115,12 @@ function markPrevious(note) {
   metadata(current.file.name, note, "file");
   $("log").textContent = "";
 }
-function dirty(event) {
+function dirty(event, changed) {
   stop();
+  syncFields(changed);
   notify();
+  // An audio or quality change should not restart playback of the same source.
+  if (spec.media && mediaInputUnchanged()) return;
   // Keep a single image in view while editing, but never offer a stale download.
   if (event?.type === "input" && hasImageResult()) {
     markPrevious(t("Run again to update", "重新运行以更新"));
@@ -61,32 +130,40 @@ function dirty(event) {
   }
   showCommand();
 }
-function reset() {
+function reset(restore = false) {
   raw = false;
   files.clear();
   controls.clear();
   $("advanced").open = false;
   $("fields").replaceChildren();
   $("extra").replaceChildren();
-  const order = (f) => (["file", "stdin", "textarea"].includes(f.kind) ? 0 : 1);
-  const sorted = [...spec.fields].sort((a, b) => order(a) - order(b));
-  sorted.forEach(addControl);
-  if (!$("fields").childElementCount && !$("extra").childElementCount) {
+  if (spec.media) mediaControls(restore);
+  if (typeof resetFolder === "function") resetFolder(restore);
+  drawFields(restore);
+  if (spec.fileTool) setupFileFields();
+  if (!spec.media && !$("fields").childElementCount && !$("extra").childElementCount) {
     $("fields").append(el("p", "muted", t("No input required.", "无需输入，可直接运行。")));
   }
   dirty();
 }
 function fail(error, logs = "") {
   stop();
-  const text = String(error || labels.error);
+  let text = String(error || labels.error);
+  let code;
+  if (spec.media) {
+    code = text.match(/^Error: media:(.*)$/)?.[1];
+    if (code || text.startsWith("Error:") || text.includes("Traceback")) text = mediaMessage(code);
+    logs = "";
+  }
   clearResult();
   $("log").textContent = logs + "\n" + text;
   const message = text.trim().split("\n").pop().slice(0, 400);
   notify(message);
   $("status").hidden = true;
   center("info", t("Couldn’t finish", "运行未完成"), labels.error);
+  if (spec.media) mediaRecovery(code);
 }
-function run(auto = false) {
+async function run(auto = false) {
   if (job || !$("form").reportValidity()) return;
   let request;
   try {
@@ -99,7 +176,13 @@ function run(auto = false) {
   busy(true);
   $("live").textContent = t("Starting…", "启动中…");
   const box = el("div", "center");
-  const progress = el("span", "muted", t("Starting the app locally…", "正在本地启动应用…"));
+  const progress = el(
+    "span",
+    "muted",
+    needsRuntime
+      ? t("Loading Python from jsDelivr…", "正在从 jsDelivr 加载 Python…")
+      : t("Starting the app locally…", "正在本地启动应用…"),
+  );
   box.append(el("span", "spin"), progress);
   if (hasImageResult()) {
     markPrevious(t("Updating…", "正在更新…"));
@@ -108,15 +191,48 @@ function run(auto = false) {
     $("status").hidden = true;
     $("canvas").replaceChildren(box);
   }
+  const task = { controller: new AbortController(), worker: null };
+  job = task;
   try {
     clearTimeout(expiry);
-    const worker = (job = standby || prepareWorker());
+    clearTimeout(scheduled);
+    timer = setTimeout(
+      () => fail(t("Time limit reached. Try a smaller file.", "运行超时，请尝试较小的文件。")),
+      spec.timeout * 1000,
+    );
+    if (needsRuntime) {
+      await fetchRuntime(task.controller.signal);
+      if (job !== task) return;
+      progress.textContent = t("Starting the app locally…", "正在本地启动应用…");
+    }
+    if (spec.media?.extension && request.media.link) {
+      progress.textContent = t("Checking site permission…", "正在确认站点授权…");
+      const granted = await authorizeSite();
+      if (job !== task) return;
+      if (!granted) {
+        dirty();
+        notify(mediaMessage("permission"));
+        return;
+      }
+    }
+    // Media workers inspect the input before requesting the (much larger) Python runtime.
+    const worker = (task.worker = standby || prepareWorker(!!spec.media));
     standby = null;
     worker.onmessage = ({ data }) => {
-      if (worker !== job) return;
+      if (task !== job || data.prepared) return;
       if (data.phase) {
-        progress.textContent = t("Running…", "运行中…");
-        $("run").lastChild.textContent = progress.textContent;
+        if (data.phase === "runtime" && spec.media) {
+          try {
+            sendRuntime(worker, false);
+          } catch (e) {
+            fail(e.message);
+            return;
+          }
+        }
+        progress.textContent = spec.media ? mediaProgress(data) : t("Running…", "运行中…");
+        $("run").lastChild.textContent = spec.media
+          ? progress.textContent.split(" · ")[0]
+          : progress.textContent;
         return;
       }
       if (data.error) {
@@ -126,9 +242,10 @@ function run(auto = false) {
       stop();
       clearResult();
       showOutput({ ...data, auto });
+      scheduleWarm();
     };
     worker.onerror = (e) => {
-      if (worker === job)
+      if (task === job)
         fail(
           e.message ||
             t(
@@ -137,18 +254,15 @@ function run(auto = false) {
             ),
         );
     };
-    timer = setTimeout(
-      () => fail(t("Time limit reached. Try a smaller file.", "运行超时，请尝试较小的文件。")),
-      spec.timeout * 1000,
-    );
     worker.postMessage({
       ...request,
-      runner: bundle.runner,
       sources: bundle.sources,
-      packages: spec.packages,
+      helpers: spec.helpers,
+      toolAssets: bundle.toolAssets,
+      helperSource: spec.helpers && new Blob([bundle.worker], { type: "text/javascript" }),
     });
   } catch (e) {
-    fail(e.message);
+    if (task === job) fail(e.message);
   }
 }
 
@@ -159,16 +273,27 @@ function expand() {
     full ? "shrink" : "expand",
     full ? t("Restore size", "恢复大小") : t("Expand preview", "放大预览"),
   );
-  for (const selector of [".top", ".heading", "#form", "footer"])
+  for (const selector of [".top", ".heading", "#tasks", "#form", "footer"])
     document.querySelector(selector).inert = full;
   $("expand").focus({ preventScroll: true });
 }
 document.documentElement.lang = spec.language;
 document.title = $("title").textContent = spec.title;
 $("subtitle").textContent = spec.description;
-$("brand").textContent = spec.brand;
-$("attribution").textContent =
-  spec.packages.length && !spec.sources.length
+if (spec.engine?.jsCodegen) {
+  const note = document.createElement("p");
+  note.className = "muted";
+  note.id = "code-warning";
+  note.textContent = t(
+    "This tool can run JavaScript from your input. Only use files and templates you trust.",
+    "此工具可以执行输入中的 JavaScript。请只使用可信的文件和模板。",
+  );
+  $("message").before(note);
+}
+setupHeader();
+$("attribution").textContent = spec.engine
+  ? spec.engine.label || spec.name + " " + spec.engine.version
+  : spec.packages.length && !spec.sources.length
     ? spec.name + " " + spec.packages[0].version
     : t("About this app", "关于此应用");
 for (const item of document.querySelectorAll("[data-label]"))
@@ -186,7 +311,10 @@ $("theme").onclick = () => {
 };
 $("about").onclick = dialogAbout;
 $("close").onclick = () => $("dialog").close();
-$("reset").onclick = reset;
+$("reset").onclick = () => {
+  reset();
+  warm();
+};
 $("save").onclick = () => {
   const file = current.file.name;
   $("live").textContent = t("Downloading ", "正在下载 ") + file;
@@ -231,7 +359,13 @@ $("copy").onclick = async () => {
 $("form").addEventListener(
   "invalid",
   (e) => {
-    if ($("advanced").contains(e.target)) $("advanced").open = true;
+    if ($("advanced").contains(e.target)) {
+      $("find-options").value = "";
+      filterOptions();
+      $("advanced").open = true;
+      const section = e.target.closest(".option-section");
+      if (section) section.open = true;
+    }
   },
   true,
 );
@@ -245,9 +379,36 @@ $("cancel").onclick = () => {
   $("run").focus();
 };
 theme();
-reset();
-if (spec.autorun) run(true);
-else setTimeout(warm, 100);
-$("fields").addEventListener("input", warm);
-$("fields").addEventListener("change", warm);
-$("fields").addEventListener("drop", warm);
+async function start() {
+  // Only inflate samples from the chosen app. Leave small, uncompressed apps synchronous.
+  const packed = Object.entries(bundle.samples || {}).filter(([, item]) => item?.codec === "gzip");
+  let failed = false;
+  if (packed.length) {
+    $("form").inert = true;
+    busy(true);
+    $("cancel").hidden = true;
+    for (const [name, item] of packed) {
+      try {
+        const stream = new Blob([decode(item.data)])
+          .stream()
+          .pipeThrough(new DecompressionStream("gzip"));
+        bundle.samples[name] = new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch {
+        delete bundle.samples[name];
+        failed = true;
+      }
+    }
+    $("form").inert = false;
+    busy(false);
+  }
+  setupTasks();
+  reset();
+  if (failed)
+    notify(t("Could not open a sample. Choose your own file.", "示例解压失败，请选择本机文件。"));
+  else if (spec.autorun) run(true);
+  else scheduleWarm(spec.media ? 550 : 100);
+}
+start();
+$("form").addEventListener("input", warm);
+$("form").addEventListener("change", warm);
+$("form").addEventListener("drop", warm);

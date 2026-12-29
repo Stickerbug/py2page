@@ -1,0 +1,8 @@
+# The virtual filesystem has no host owners. Keep -n enabled in both directions.
+[fields."-n"]
+kind = "literal"
+
+[fields."-q"]
+min = 0
+max = 11
+step = 1

@@ -1,0 +1,14 @@
+tool = "api"
+title = "Commit history"
+api_base = "https://api.github.com"
+
+[[requests]]
+title = "Recent commits"
+method = "GET"
+path = "repos/{owner}/{project}/commits"
+fields = [
+  {key="owner", label="Owner", value="octocat"},
+  {key="project", label="Repository", value="Hello-World"},
+  {key="sha", label="Branch or tag", required=false},
+  {key="per_page", label="Results", kind="select", choices=["5","10","25"], value="10"}
+]

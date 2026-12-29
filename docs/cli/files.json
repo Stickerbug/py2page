@@ -1,0 +1,156 @@
+{
+  "offline": true,
+  "protocol": "file:",
+  "issues": [],
+  "tools": {
+    "sqlite3": {
+      "bytes": 858267,
+      "sha256": "e1961777aff8ae9c97f463af596d90fff2eb52d652f62eeb84e52a6620a06182",
+      "downloads": [
+        {
+          "name": "results.csv",
+          "bytes": 158,
+          "sha256": "537eb49080c000bec88f6426c20202ada1a8ec1d6b1364f31237999a19459398"
+        },
+        {
+          "name": "results.csv",
+          "bytes": 105,
+          "sha256": "510eaa838d48669259d3d4c819e0c86784c0825cd84f355f4ddcc5dcb7536930"
+        },
+        {
+          "name": "results.csv",
+          "bytes": 43,
+          "sha256": "31307bf81d87b6d6ffc0a16a357976cef6d1227c4e710e82d807efb71ed6ed6e"
+        },
+        {
+          "name": "results.json",
+          "bytes": 56,
+          "sha256": "a1fc448e220c5050617b1c941f01428198d8d7f0e0f3e65cda5b157940a894ad"
+        },
+        {
+          "name": "results.csv",
+          "bytes": 105,
+          "sha256": "510eaa838d48669259d3d4c819e0c86784c0825cd84f355f4ddcc5dcb7536930"
+        }
+      ],
+      "engine": {
+        "label": "SQLite 3.55.0",
+        "package": "@sqlite.org/sqlite-wasm",
+        "version": "3.55.0-build1",
+        "url": "https://registry.npmjs.org/@sqlite.org/sqlite-wasm/-/sqlite-wasm-3.55.0-build1.tgz",
+        "sha256": "cb8a26df81c9f9673922d58c09af23454ca6c38a4f0910db09ce38d5f3c1cacb",
+        "note": "SQLite WASM API. One read-only query per run. CSV or JSON export. No shell dot commands."
+      }
+    },
+    "magick": {
+      "bytes": 5910066,
+      "sha256": "4965839583e18b8bd57095755595b31320e9e5e312f8469f4fbec3fbb823e9fd",
+      "downloads": [
+        {
+          "name": "coast.webp",
+          "bytes": 10518,
+          "sha256": "0e8bc03063bd76d8c31ed9940837c73ba173a338680168a9040a4465d81394df"
+        },
+        {
+          "name": "coast-gray.png",
+          "bytes": 17744,
+          "sha256": "09819af9efb0358c467548b2642b24f096e2bdf3c62f418513b7b902a6170b06"
+        },
+        {
+          "name": "coast-rotated.png",
+          "bytes": 44566,
+          "sha256": "8e8f6772826eb085dcbb77f11d403d3330ecdae46c007dce48e9f5d050d03d03"
+        },
+        {
+          "name": "图片.png",
+          "bytes": 17793,
+          "sha256": "8e295d83bbd8dd8b53b0aad3e13d61024d9a7a75457974f53ef2649c9ff8eb5e"
+        }
+      ],
+      "engine": {
+        "label": "ImageMagick 7.1.2-37",
+        "package": "@imagemagick/magick-wasm",
+        "version": "0.0.47",
+        "url": "https://registry.npmjs.org/@imagemagick/magick-wasm/-/magick-wasm-0.0.47.tgz",
+        "sha256": "46b03925fc4ecffb4cffe3691c3cfbc42ae3b92111ff27dd9ed8a54991601e42",
+        "note": "ImageMagick 7.1.2-37 Q8. The adapter applies the selected operations through the WASM API."
+      }
+    },
+    "pandoc": {
+      "bytes": 16326907,
+      "sha256": "a13aabc8ac66ee70f8374437d98158fe6433a21bbee5afd99006dcbff3d27095",
+      "downloads": [
+        {
+          "name": "notes.docx",
+          "bytes": 11179,
+          "sha256": "a114116790540484868c7129f8bcd8ec7872be86faf0122fbb9e2b092b531cf1"
+        },
+        {
+          "name": "roundtrip.md",
+          "bytes": 694,
+          "sha256": "97e47ceb8bbe7b361a167f686380747bf3239208df93ca862d1758d18533765f"
+        },
+        {
+          "name": "中文.html",
+          "bytes": 4442,
+          "sha256": "3e0e040dcdd5d197918814b32f7898930543eeaee5918105157d1da6ed6ea30d"
+        },
+        {
+          "name": "中文.docx",
+          "bytes": 10454,
+          "sha256": "d4c6458486d6232c8ffdaf19121b8c3b78759903035ae39d38b559095c26b853"
+        }
+      ],
+      "engine": {
+        "label": "Pandoc 3.14",
+        "package": "pandoc-wasm",
+        "version": "1.2.0",
+        "url": "https://registry.npmjs.org/pandoc-wasm/-/pandoc-wasm-1.2.0.tgz",
+        "sha256": "854727ed0cf00ea47fd611019faa340a9fe730eb3cc786e0faa20b3a22c754c8",
+        "note": "Pandoc 3.14 conversion API. The adapter links an embedded WASI shim and a precompiled module."
+      }
+    },
+    "ffmpeg": {
+      "bytes": 12379505,
+      "sha256": "975dff837ada5dabd463f081a0049258f51a214733021062e0ff2921c176d7a1",
+      "downloads": [
+        {
+          "name": "frame.png",
+          "bytes": 113458,
+          "sha256": "4cf8fb1510c3192feea15038bf7160d2df6b872529f91a1891a6d99208234632"
+        },
+        {
+          "name": "frame.png",
+          "bytes": 108253,
+          "sha256": "a80327cb6cfb5e3cd3019ede91d313564b3bd50e30458618d4a86854dda54e05"
+        },
+        {
+          "name": "audio.wav",
+          "bytes": 192302,
+          "sha256": "3150cb82f9c2ccee99ccf824adfef58a63e47eb9cdc890607142409e4a6f7cf5"
+        },
+        {
+          "name": "clip.mp4",
+          "bytes": 117662,
+          "sha256": "2abc5b0b4e74f5aab3f66d8bc898ba82c2fa07d2a053d41d08f276a4602d39f6"
+        },
+        {
+          "name": "smaller.mp4",
+          "bytes": 42263,
+          "sha256": "c4c838746d4fe1b93686acd98ec904c37d6f60c1b6612d2f51ca03c886283a49"
+        }
+      ],
+      "engine": {
+        "label": "FFmpeg 9.0.2",
+        "package": "@ffmpeg/core",
+        "version": "0.13.0",
+        "url": "https://registry.npmjs.org/@ffmpeg/core/-/core-0.13.0.tgz",
+        "sha256": "bd323200d47bfee231ccee538481890088c5b45a1826103069133cc3be4ae0d7",
+        "note": "Single-thread FFmpeg CLI. Local files only. The loader instantiates an embedded WebAssembly module."
+      },
+      "mean_absolute_channel_error": 0.748
+    }
+  },
+  "chromium": "158.0.8127.0",
+  "sqlite": "3.53.1"
+}

@@ -1,0 +1,10 @@
+[project]
+name = "folder-report"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[project.scripts]
+folder-report = "folder_report.cli:main"
+
+[tool.setuptools.package-data]
+folder_report = ["columns.json"]

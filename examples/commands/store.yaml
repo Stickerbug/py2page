@@ -1,0 +1,7 @@
+products:
+  - {name: Travel journal, category: Stationery, price: 24, stock: 18}
+  - {name: Canvas bag, category: Travel, price: 32, stock: 7}
+  - {name: Postcard set, category: Stationery, price: 12, stock: 14}
+  - {name: Water bottle, category: Travel, price: 28, stock: 9}
+  - {name: Folding map, category: Travel, price: 10, stock: 25}
+  - {name: Pencil case, category: Stationery, price: 16, stock: 12}

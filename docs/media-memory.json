@@ -1,0 +1,20 @@
+{
+  "chromium": "158.0.8127.0",
+  "input_bytes": 23103348,
+  "input_sha256": "870e495fe6972a70f0fa39404e9d15768cb52124a65048ddf76c74bb4766acf3",
+  "metric": "Wasm linear memory capacity in bytes before execution and before result transfer, not total memory",
+  "results": [
+    {
+      "page": "py2page-0.7.0-media-offline.html",
+      "before": 45350912,
+      "after": 73072640,
+      "download_matches": true
+    },
+    {
+      "page": "py2page-0.8.0-media-offline.html",
+      "before": 45350912,
+      "after": 45350912,
+      "download_matches": true
+    }
+  ]
+}

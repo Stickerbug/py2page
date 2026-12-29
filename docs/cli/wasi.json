@@ -1,0 +1,52 @@
+{
+  "chromium": "158.0.8127.0",
+  "offline": true,
+  "requests": 0,
+  "tools": {
+    "gofmt": {
+      "bytes": 1543200,
+      "module_sha256": "0ce5d93bdfd721d0979f2ae86c420fca6d7f190f4b3522be9f07e405652540a4",
+      "comparison": "bytes",
+      "checks": [
+        {
+          "argv": [
+            "gofmt",
+            "-s"
+          ],
+          "sha256": "c656e7fc6effb4b092e16bdacde91e659f67ec08eca21dae67f55f483898d799"
+        },
+        {
+          "argv": [
+            "gofmt"
+          ],
+          "sha256": "88177b84f8aeb573e66b6769509729598879ec36468d6df86b89bd70b30afcfc"
+        }
+      ]
+    },
+    "shfmt": {
+      "bytes": 1847337,
+      "module_sha256": "2fc6074b39873c38b12efc0838feffc1f61bacfdc4c553dbb4fadeaaddf638f4",
+      "comparison": "bytes",
+      "checks": [
+        {
+          "argv": [
+            "shfmt",
+            "-i",
+            "2",
+            "-ci"
+          ],
+          "sha256": "398a7a23af7561f4965bb41398c8a0d5921647b38309aba44294001258ac2d10"
+        },
+        {
+          "argv": [
+            "shfmt",
+            "-i",
+            "4",
+            "-ci"
+          ],
+          "sha256": "2d392ab7ddbb3e6c9ef195670220e3b349e6a25f41cb1bf793bf060252d54725"
+        }
+      ]
+    }
+  }
+}

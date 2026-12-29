@@ -1,0 +1,10 @@
+name = "Harbour"
+currency = "EUR"
+open = true
+
+[delivery]
+days = 3
+zones = ["Coast", "City"]
+
+[contact]
+languages = ["English", "中文"]

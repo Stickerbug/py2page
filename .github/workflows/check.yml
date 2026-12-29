@@ -8,6 +8,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -15,13 +18,52 @@ jobs:
           cache-dependency-path: pyproject.toml
       - run: python -m pip install ".[test]"
       - run: python -m unittest discover -s tests
+      - name: Compile small Go and Rust commands to WASI
+        run: |
+          rustup target add wasm32-wasip1
+          py2page check examples/wasi/inventory.go -e "inventory input/" --offline-build --compile
+          py2page check examples/commands/bars.rs -e "bars week.csv --output chart.svg" --offline-build --compile
+      - name: Compile the C example on manual runs
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python -m pip install ".[c]"
+          py2page check -c examples/commands/horizon.toml --compile
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser.py
+      - run: python tests/delivery.py
+      - run: python tests/task_browser.py
+      - run: python tests/project_browser.py
+      - run: python tests/helper_browser.py
+      - run: python tests/javascript_browser.py
+      - run: python tests/toolbox_browser.py
+      - run: py2page verify build/folder-report.html --expect-file summary.csv --expect coast/market.csv --json
+      - name: Exercise the offline SQLite app
+        run: python tests/file_browser.py sqlite3
+      - name: Compare offline patches and merges with native Git
+        run: python tests/complex_browser.py git
+      - name: Verify Git and REST clients with disposable local servers
+        run: |
+          python tests/repository_browser.py
+          python tests/api_browser.py
+          python tests/github_browser.py
+      - name: Compare folder search with native ripgrep
+        run: |
+          command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
+          python tests/workspace_browser.py
       - uses: actions/upload-artifact@v4
         with:
-          name: offline-examples
+          name: browser-examples
           path: |
             build/*.html
             build/*.png
+            build/*.zip
             build/verification.json
+            build/delivery.json
+            build/workspace/ripgrep.html
+            build/workspace/report.json
+            build/complex/git.html
+            build/complex/git.json
+            build/repositories/report.json
+            build/repositories/api.json
+            build/github/report.json
           retention-days: 7

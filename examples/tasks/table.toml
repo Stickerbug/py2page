@@ -1,0 +1,8 @@
+script = "table.py"
+title = "CSV toolkit"
+sample = "orders.csv"
+examples = [
+  "table.py orders.csv -o sorted.csv sort --column Sales --order descending",
+  "table.py orders.csv -o selected.csv filter --column Region --equals West",
+  "table.py orders.csv -o totals.csv summary --group-by Region --column Sales",
+]

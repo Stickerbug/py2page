@@ -1,0 +1,304 @@
+{
+  "command": "py2page bundle examples/mixed.toml --compact --language en --verify --task all --zip -o mixed-en.html",
+  "file": "mixed-en.html",
+  "sha256": "a3c49533ba33cd7495de4525383982510bc0807576cca9a50a452ab72ab85a61",
+  "bytes": 2059004,
+  "archiveBytes": 1555531,
+  "compiler": {
+    "horizon": {
+      "language": "C",
+      "driver": "cc",
+      "binary": "horizon",
+      "entry": "horizon.c",
+      "target": "wasm32-wasi",
+      "compiled": true,
+      "on_path": true,
+      "offline_build": false,
+      "requires_trust": false,
+      "source_options": 7,
+      "backend": "zig",
+      "source_files": 1,
+      "definitions": 0,
+      "output_slots": [],
+      "module_bytes": 17440,
+      "imports": [
+        "args_get",
+        "args_sizes_get",
+        "fd_close",
+        "fd_fdstat_get",
+        "fd_fdstat_set_flags",
+        "fd_prestat_dir_name",
+        "fd_prestat_get",
+        "fd_read",
+        "fd_seek",
+        "fd_write",
+        "path_open",
+        "proc_exit"
+      ]
+    },
+    "chart": {
+      "language": "Rust",
+      "driver": "rustc",
+      "binary": "bars",
+      "entry": "bars.rs",
+      "target": "wasm32-wasip1",
+      "compiled": true,
+      "on_path": true,
+      "offline_build": true,
+      "requires_trust": false,
+      "source_options": 0,
+      "module_bytes": 82639,
+      "imports": [
+        "args_get",
+        "args_sizes_get",
+        "clock_time_get",
+        "environ_get",
+        "environ_sizes_get",
+        "fd_close",
+        "fd_fdstat_get",
+        "fd_filestat_get",
+        "fd_prestat_dir_name",
+        "fd_prestat_get",
+        "fd_read",
+        "fd_write",
+        "path_open",
+        "proc_exit"
+      ]
+    },
+    "inventory": {
+      "language": "Go",
+      "driver": "go",
+      "binary": "inventory",
+      "entry": "inventory.go",
+      "target": "wasip1/wasm",
+      "compiled": true,
+      "on_path": true,
+      "offline_build": true,
+      "requires_trust": false,
+      "source_options": 0,
+      "module_bytes": 4546778,
+      "imports": [
+        "args_get",
+        "args_sizes_get",
+        "clock_time_get",
+        "environ_get",
+        "environ_sizes_get",
+        "fd_close",
+        "fd_fdstat_get",
+        "fd_fdstat_set_flags",
+        "fd_filestat_get",
+        "fd_prestat_dir_name",
+        "fd_prestat_get",
+        "fd_read",
+        "fd_readdir",
+        "fd_write",
+        "path_create_directory",
+        "path_filestat_get",
+        "path_open",
+        "path_remove_directory",
+        "path_unlink_file",
+        "poll_oneoff",
+        "proc_exit",
+        "random_get",
+        "sched_yield"
+      ]
+    },
+    "totals": {
+      "language": "TypeScript",
+      "compiled": true,
+      "target": "Web Worker",
+      "binary": "amounts.ts"
+    },
+    "convert": {
+      "language": "JavaScript",
+      "compiled": true,
+      "target": "Web Worker",
+      "binary": "yaml2json"
+    }
+  },
+  "comparison": {
+    "horizon": "c.json/horizon",
+    "chart": "source.json/bars",
+    "totals": "Node.js 24",
+    "inventory": "native Go 1.27.5",
+    "convert": "standalone yamljs 0.3.0"
+  },
+  "verification": {
+    "status": "executed",
+    "chromium": "158.0.8127.0",
+    "offline": true,
+    "requests": 0,
+    "tools": [
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "landscape.bmp",
+                "bytes": 1555254,
+                "sha256": "7cd1db035ecf9ef12446712e37c6f7e36a0277378e5a4a1630bdc521feb2f3cf",
+                "matched": true
+              }
+            ],
+            "tool": "horizon"
+          }
+        ],
+        "task": "all",
+        "tool": "horizon"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "chart.svg",
+                "bytes": 1649,
+                "sha256": "19a4081a94875cc4505821455db0035161f7a74655edce838296f056a8139a59",
+                "matched": true
+              }
+            ],
+            "tool": "chart"
+          }
+        ],
+        "task": "all",
+        "tool": "chart"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result/copies/hello.sh",
+                "bytes": 72,
+                "sha256": "fc02ebc927d188ae2343cb988e150c59f94f23b81819d56c53356df24fefad44",
+                "matched": true
+              },
+              {
+                "path": "result/copies/second.sh",
+                "bytes": 65,
+                "sha256": "7ec652579fe6ac66910f14d24352646eae195f07ffc1d6c136b04d87fce547e2",
+                "matched": true
+              },
+              {
+                "path": "result/manifest.json",
+                "bytes": 101,
+                "sha256": "523d5db3e95ba0abc5b27b977807957404632877b37abfdec7c89b6c8a489a6f",
+                "matched": true
+              },
+              {
+                "path": "summary.txt",
+                "bytes": 8,
+                "sha256": "c7ec7e95e485b6df0b537a5dd5622af3610d75bd0b793eb34379fed812968c9e",
+                "matched": true
+              }
+            ],
+            "tool": "inventory"
+          }
+        ],
+        "task": "all",
+        "tool": "inventory"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "totals.json",
+                "bytes": 147,
+                "sha256": "90681be5cf039adfe4aa0ee1d905a7fd7b474f39d1d3aabeca18408321daddc3",
+                "matched": true
+              }
+            ],
+            "tool": "totals"
+          }
+        ],
+        "task": "all",
+        "tool": "totals"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "output.json",
+                "bytes": 47,
+                "sha256": "a581a978ce301163328dc876c6acfc81724c4eb079f1de1d55983eb4ec6b64a1",
+                "matched": true
+              }
+            ],
+            "tool": "convert"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "output.yaml",
+                "bytes": 35,
+                "sha256": "3f0b2dc975e5cd8147707cfd46cb7226d730a98db3c364cb9537e3b8c1bedce3",
+                "matched": true
+              }
+            ],
+            "tool": "convert"
+          }
+        ],
+        "task": "all",
+        "tool": "convert"
+      }
+    ]
+  }
+}

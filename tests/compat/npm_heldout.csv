@@ -1,0 +1,31 @@
+package,version,command,repository
+json-diff,1.0.6,json-diff before.json after.json,https://www.npmjs.com/package/json-diff
+json2yaml,1.1.0,json2yaml city.json,https://github.com/coolaj86/json2yaml
+yaml2json,1.0.2,yaml2json city.yml,https://github.com/coolaj86/yaml2json
+ndjson-cli,0.3.1,ndjson-cat before.json after.json,https://www.npmjs.com/package/ndjson-cli
+csv2json,2.0.2,csv2json table.csv,https://github.com/julien-f/csv2json
+base64-url-cli,2.1.0,base64url encode Orchard,https://github.com/saibotsivad/base64-url-cli
+punycode-cli,1.0.2,punycode,https://github.com/bambooCZ/punycode-cli
+chalk-cli,6.0.0,chalk --stdin red bold,https://github.com/chalk/chalk-cli
+pino-pretty,13.2.0,pino-pretty --colorize false,https://www.npmjs.com/package/pino-pretty
+figlet-cli,0.3.0,figlet Oak,https://github.com/patorjk/figlet-cli
+sort-package-json,4.2.1,sort-package-json package.json,https://www.npmjs.com/package/sort-package-json
+tree-cli,0.6.7,tree -l 2,https://github.com/MrRaindrop/tree-cli
+coffee-script,1.12.7,coffee -cp math.coffee,https://github.com/jashkenas/coffeescript
+livescript,1.6.0,lsc -cp math.ls,https://github.com/gkz/LiveScript
+postcss-cli,12.0.0,postcss colors.css -o result.css,https://github.com/postcss/postcss-cli
+@babel/cli,8.1.8,babel math.js -o compiled.js,https://github.com/babel/babel
+@shikijs/cli,4.8.2,shiki math.js,https://github.com/shikijs/shiki
+eslint,10.17.0,eslint --no-config-lookup --rule 'no-debugger:error' suspect.js,https://github.com/eslint/eslint
+ajv-cli,5.0.0,ajv validate -s schema.json -d bad.json,https://github.com/ajv-validator/ajv-cli
+jshint,2.13.6,jshint suspect.js,https://github.com/jshint/jshint
+remark-cli,12.0.1,remark note.md,https://github.com/remarkjs/remark.git#main
+stylelint,18.3.0,stylelint --config stylelint.json colors.css,https://github.com/stylelint/stylelint
+cspell,10.7.0,cspell --no-summary note.txt,https://github.com/streetsidesoftware/cspell
+markdownlint-cli,0.50.1,markdownlint note.md,https://github.com/igorshubovych/markdownlint-cli
+markdownlint-cli2,0.25.0,markdownlint-cli2 note.md,https://github.com/DavidAnson/markdownlint-cli2
+pug-cli,1.0.0-alpha6,pug page.pug,https://github.com/pugjs/pug-cli
+nunjucks-cli,1.0.0,nunjucks page.tpl city.json,https://github.com/jeremyben/nunjucks-cli
+esbuild,0.28.2,esbuild app.ts --minify --outfile=compiled.js,https://github.com/evanw/esbuild
+madge,8.0.0,madge --json main.js,https://github.com/pahen/madge
+shx,0.4.0,shx cat first.txt second.txt,https://github.com/shelljs/shx

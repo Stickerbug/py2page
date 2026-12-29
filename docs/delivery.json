@@ -1,0 +1,19 @@
+{
+  "chromium": "158.0.8127.0",
+  "issues": [],
+  "lite": 263210,
+  "runtime_files": 5,
+  "rejected_corrupt_file": true,
+  "repeat_requests": 0,
+  "compact": 6182381,
+  "archive": 4955708,
+  "bundle": 7031611,
+  "tools": [
+    "palette",
+    "subtitles",
+    "spreadsheet",
+    "qr",
+    "sql",
+    "black"
+  ]
+}

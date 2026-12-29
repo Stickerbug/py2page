@@ -105,7 +105,7 @@ def qr(page, data):
 
 def sql(page, data):
     assert b"SELECT p.name" in data and b"\nFROM products" in data and b"LIMIT 10" in data
-    page.get_by_text("Edit text").click()
+    page.get_by_role("button", name="Expand editor").click()
     page.locator("dialog textarea").fill("SELECT name FROM cities")
     page.get_by_text("Apply changes").click()
     page.locator('[name="-k"]').select_option("lower")

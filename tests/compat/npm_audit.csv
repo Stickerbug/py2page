@@ -1,0 +1,21 @@
+package,version,command,repository
+ts-node,10.9.2,"ts-node --transpile-only --compiler-options '{""module"":""CommonJS""}' answer.ts",https://www.npmjs.com/package/ts-node
+webpack-cli,8.0.0,webpack-cli --entry ./index.js --output-filename bundle.js --mode development,https://www.npmjs.com/package/webpack-cli
+@11ty/eleventy,3.2.0,eleventy --input=pages --output=site,https://www.npmjs.com/package/@11ty/eleventy
+openapi-typescript,7.13.0,openapi-typescript api.json -o client.ts,https://www.npmjs.com/package/openapi-typescript
+json-schema-to-typescript,17.0.2,json2ts -i user.json -o user.ts,https://www.npmjs.com/package/json-schema-to-typescript
+@apidevtools/swagger-cli,4.0.4,swagger-cli bundle api.json -o packed.json,https://www.npmjs.com/package/@apidevtools/swagger-cli
+prettyjson,1.2.5,prettyjson invoice.json,https://www.npmjs.com/package/prettyjson
+sharp-cli,6.1.2,sharp -i icon.png -o small.png resize 24,https://www.npmjs.com/package/sharp-cli
+topojson-server,3.0.1,geo2topo park.geojson,https://www.npmjs.com/package/topojson-server
+mapshaper,0.8.38,mapshaper points.geojson -o points.csv,https://www.npmjs.com/package/mapshaper
+@formatjs/cli,6.24.8,formatjs compile messages.json --out-file compiled.json,https://www.npmjs.com/package/@formatjs/cli
+marked-man,2.1.1,marked-man guide.md,https://www.npmjs.com/package/marked-man
+cpy-cli,7.0.0,cpy colors.txt archive,https://www.npmjs.com/package/cpy-cli
+vitest,5.1.2,vitest run score.test.js,https://www.npmjs.com/package/vitest
+mjml,5.4.1,mjml message.mjml -o message.html,https://www.npmjs.com/package/mjml
+boxen-cli,4.0.0,boxen Birch,https://www.npmjs.com/package/boxen-cli
+prettier-package-json,2.8.0,prettier-package-json package.json,https://www.npmjs.com/package/prettier-package-json
+html-validate,11.30.0,html-validate broken.html,https://www.npmjs.com/package/html-validate
+typescript-json-schema,0.68.0,typescript-json-schema record.ts Invoice,https://www.npmjs.com/package/typescript-json-schema
+sass-migrator,2.7.0,sass-migrator division main.scss,https://www.npmjs.com/package/sass-migrator

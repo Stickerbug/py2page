@@ -1,0 +1,285 @@
+"""Fast offline checks for command binding and task inference."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from py2page.analyze import analyze, make_fields
+from py2page.build import prepare, render_apps
+from py2page.cli import parser, plan
+from py2page.tasks import organize
+
+LOCK = {"pyodide-lock.json": b'{"info":{"python":"3.14.2"},"packages":{}}'}
+
+
+def binding(source, *args):
+    info = analyze(source.encode(), local=True)
+    fields = make_fields(info, list(args), {}, {}, local=True)
+    organize([dict(fields=fields)], {}, "en")
+    return {f["key"]: f for f in fields}
+
+
+class Tasks(unittest.TestCase):
+    def test_flags_module_and_implicit_file_switch(self):
+        text = b"""
+from absl import flags as f
+from absl.flags import DEFINE_integer as count
+f.DEFINE_string('filename', '', 'Input file', short_name='f')
+f.DEFINE_boolean('silent', True, 'Quiet')
+count('depth', 2, 'Levels')
+f.DEFINE_enum('profile','light',['light','dark'], 'Style')
+unrelated.DEFINE_string('other','','Do not use')
+"""
+        info = analyze(text, local=False)
+        files = {"report.txt": "data"}
+        fields = make_fields(info, [], files, {}, local=False, more_options=True)
+        kinds = {f["key"]: f["kind"] for f in fields}
+        self.assertEqual(
+            kinds,
+            {
+                "--filename": "file",
+                "--nosilent": "bool",
+                "--depth": "number",
+                "--profile": "select",
+            },
+        )
+        self.assertEqual(fields[-1]["sample"], "report.txt")
+        fields = make_fields(info, ["-f", "report.txt", "--silent=false"], files, {}, local=False)
+        self.assertEqual(fields[0]["flag"], "-f")
+        self.assertEqual(fields[1]["choices"], ["false", "true"])
+        self.assertTrue(fields[1]["join"])
+        self.assertFalse(analyze(b"flags.DEFINE_integer('foo',0,'x')", local=False).args)
+
+    def test_positional_dispatch_table(self):
+        source = """
+def render():
+    p.add_argument("infile")
+    p.add_argument("--theme", choices=["light","dark"])
+def browse():
+    q.add_argument("--all",action="store_true")
+def main():
+    p.add_argument('action',choices=['render','list'])
+    args,rest=p.parse_known_args()
+    handlers={'render':render,'list':browse}
+    return handlers[args.action](rest)
+"""
+        info = analyze(source.encode(), local=True)
+        self.assertEqual(set(info.commands), {"render", "list"})
+        fields = make_fields(
+            info, ["render", "data.csv"], {"data.csv": "x"}, {}, local=True, more_options=True
+        )
+        self.assertEqual(
+            [(f["key"], f["kind"]) for f in fields],
+            [("$command", "literal"), ("--theme", "select"), ("infile", "file")],
+        )
+        self.assertNotIn("--all", str(fields))
+        missing = source.replace("'list':browse", "'open':browse")
+        self.assertFalse(analyze(missing.encode(), local=True).commands)
+
+    def test_optparse_switch_and_file(self):
+        fields = binding(
+            """
+raise AssertionError("untrusted")
+media=optparse.OptionGroup(parser, 'Video')
+media.add_option('--no-playlist', action='store_true',dest='noplaylist')
+media.add_option('--load-info-json', dest='load_info_filename')
+media.add_option('-f','--format')
+""",
+            "--no-playlist",
+            "https://example.invalid/demo",
+            "--load-info-json",
+            "session.json",
+            "--format",
+            "best[height<=720]",
+        )
+        self.assertEqual(fields["--no-playlist"]["kind"], "bool")
+        self.assertEqual(fields["--no-playlist"]["group"], "Video")
+        self.assertEqual(fields["arg1"]["label"], "URL")
+        self.assertFalse(fields["arg1"]["advanced"])
+        self.assertEqual(fields["--load-info-json"]["kind"], "file")
+        f = fields["--format"]
+        self.assertEqual(f["prefix"] + f["value"] + f["suffix"], "best[height<=720]")
+
+    def test_click_and_typer(self):
+        fields = binding(
+            """
+import click
+@click.command()
+@click.argument("filename")
+@click.option("--mode", type=click.Choice(["text", "csv"]))
+@click.option("--trim", is_flag=True)
+def main(filename,mode,trim): pass
+""",
+            "--mode",
+            "csv",
+            "--trim",
+            "orders.csv",
+        )
+        self.assertEqual(fields["--mode"]["choices"], ["text", "csv"])
+        self.assertEqual(fields["--trim"]["kind"], "bool")
+        self.assertEqual(fields["filename"]["kind"], "file")
+        fields = binding(
+            """
+import typer
+@app.command()
+def convert(path: Path, mode: Annotated[Literal["one","two"],typer.Option()]="two",
+            count: int=typer.Option(2), fast: bool=False): pass
+""",
+            "--mode",
+            "two",
+            "--fast",
+            "orders.csv",
+            "--count",
+            "3",
+        )
+        self.assertEqual([f["kind"] for f in fields.values()], ["select", "bool", "file", "number"])
+
+    def test_conditions_and_conflicts(self):
+        fields = binding(
+            """
+p.add_argument("--extract-audio", action="store_true")
+p.add_argument("--audio-format")
+""",
+            "--extract-audio",
+            "--audio-format",
+            "wav",
+        )
+        self.assertEqual(fields["--audio-format"]["when"], {"--extract-audio": True})
+        source = """
+group = p.add_mutually_exclusive_group(required=True)
+group.add_argument("--light",action="store_true")
+group.add_argument("--dark",action="store_true")
+"""
+        both = binding(source)
+        self.assertEqual(both["--light"]["exclusive"], both["--dark"]["exclusive"])
+        self.assertTrue(both["--dark"]["mustChoose"])
+        with self.assertRaisesRegex(ValueError, "exclusive"):
+            binding(source, "--light", "--dark")
+
+    def test_task_specific_samples_and_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "main.py"
+            p.write_text("""
+sub = parser.add_subparsers()
+left = sub.add_parser("count", help="Count words")
+left.add_argument("file")
+left.add_argument("--mode", type=int)
+right = sub.add_parser("list")
+right.add_argument("file")
+right.add_argument("--mode", choices=["one","all"])
+""")
+            samples = [Path(tmp) / name for name in ("first.csv", "other.csv")]
+            for f in samples:
+                f.write_text("some data")
+            cfg = dict(
+                script=p,
+                examples=[
+                    "main.py count first.csv --mode 2",
+                    {"command": "main.py list other.csv --mode one", "name": "List files"},
+                ],
+                sample=samples,
+            )
+            spec = prepare(cfg, core=LOCK).spec
+            a, b = spec["tasks"]
+            self.assertEqual([a["title"], b["title"]], ["Count", "List files"])
+            self.assertEqual(a["description"], "Count words")
+            self.assertEqual(a["fields"][-1]["kind"], "number")
+            self.assertEqual(b["fields"][-1]["kind"], "select")
+            self.assertNotIn("share", a["fields"][1])
+            for cfg2 in (
+                dict(fields={"--bogus": {}}),
+                dict(examples=["main.py count first.csv", "main.py count first.csv"]),
+                dict(examples=["main.py", "main.py ; echo x"]),
+            ):
+                with self.assertRaises(ValueError):
+                    prepare({**cfg, **cfg2}, core=LOCK)
+
+    @patch("py2page.build.runtime", return_value=LOCK)
+    def test_cli_repetition_one_payload(self, fetch):
+        script = Path(__file__).resolve().parents[1] / "examples/tasks/table.py"
+        apps, _, spec = plan(
+            parser().parse_args(
+                [
+                    "check",
+                    str(script),
+                    "-e",
+                    "table.py rows.csv -o sorted.csv sort --column Sales --order descending",
+                    "-e",
+                    "python table.py rows.csv -o selected.csv filter --column Region --equals West",
+                ]
+            )
+        )
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(len(apps), 1)
+        a, b = spec["tasks"]
+        self.assertEqual(a["fields"][0]["share"], b["fields"][0]["share"])
+        self.assertEqual([a["title"], b["title"]], ["Sort", "Filter"])
+        self.assertEqual(a["fields"][2]["kind"], "literal")
+        page = render_apps(apps, "offline")
+        payload = json.loads(page.split('id="bundle">', 1)[1].split("</script>", 1)[0])
+        self.assertNotIn("catalog", payload)
+        self.assertEqual(list(payload["sources"]), ["table.py"])
+        self.assertEqual(spec["schema"], 2)
+
+    def test_getopt_numeric_switch_and_attached_value(self):
+        source = """
+import getopt
+raise RuntimeError("must not execute")
+formats = list(sorted({"pdf":1, "csv":2}.keys()))
+opts, files = getopt.gnu_getopt(args, "1f:s:", ["header","format=","sep="])
+for key, value in opts:
+    if key in ("-1","--header"): header = True
+    elif key in ("-f","--format"):
+        if value not in formats:
+            raise ValueError()
+    elif key in ("-s","--sep"): sep = value
+"""
+        fields = binding(source, "-1", "-fcsv", "-s,", "data.txt")
+        self.assertEqual(fields["-1"]["kind"], "bool")
+        self.assertEqual(fields["-f"]["choices"], ["csv", "pdf"])
+        self.assertEqual(fields["-s"]["suggest"], "separator")
+        self.assertTrue(fields["-s"]["attached"])
+        self.assertEqual(fields["arg1"]["kind"], "file")
+        self.assertEqual(binding("", "-1")["arg1"]["kind"], "number")
+        self.assertEqual(binding("", "--", "-1")["arg1"]["kind"], "number")
+
+    def test_file_direction_and_text(self):
+        source = """
+parser.add_option("-f", "--file", dest="filename", metavar="OUTPUT_FILE")
+parser.add_option("-o", "--output-format")
+parser.add_option("-w", "--width", type="int")
+"""
+        fields = binding(source, "hello", "-f", "out.html", "-o", "html", "-w80")
+        self.assertEqual([f["kind"] for f in fields.values()], ["text", "output", "text", "number"])
+        self.assertEqual(fields["-w"]["value"], "80")
+        for source in (
+            "p.add_argument('report', type=argparse.FileType('wb'))",
+            "@click.argument('report',type=click.File(mode='w'))\ndef export(report): pass",
+        ):
+            self.assertEqual(binding(source, "report.txt")["report"]["kind"], "output")
+
+    def test_format_and_output_stay_together(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "convert.py"
+            script.write_text("p.add_argument('-f','--format')")
+            cfg = dict(
+                script=script,
+                examples=[
+                    "convert.py -f github -o result.md data.csv",
+                    "convert.py -f html -o result.html data.csv",
+                ],
+            )
+            tasks = prepare(cfg, core=LOCK).spec["tasks"]
+            self.assertEqual([t["title"] for t in tasks], ["Markdown", "HTML"])
+            self.assertTrue(all(t["fields"][0]["fixed"] for t in tasks))
+            cfg["fields"] = {"-f": {"label": "Override format"}}
+            custom = prepare(cfg, core=LOCK).spec["tasks"]
+            self.assertFalse(any(t["fields"][0].get("fixed") for t in custom))
+
+    def test_repeated_flags_preserve_order(self):
+        fields = binding("", "--tag", "red", "--tag=blue", "--", "-odd.csv")
+        self.assertEqual(list(fields), ["--tag", "--tag:2", "--", "arg1"])
+        self.assertEqual(fields["--tag:2"]["flag"], "--tag")
+        self.assertTrue(fields["--tag:2"]["join"])

@@ -1,0 +1,421 @@
+{
+  "offline": true,
+  "tools": {
+    "horizon": {
+      "bytes": 221658,
+      "sha256": "322bcb6b2b62a89245041b65c4b2c7cb01e8c2cc3ff3eb0009ec3954e3ef124d",
+      "wasm_sha256": "84538cdc02721459e69ae40152b64e96aeb90ee42ea25200d867e96d65a8849f",
+      "compiler": {
+        "language": "C",
+        "driver": "cc",
+        "binary": "horizon",
+        "entry": "horizon.c",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 7,
+        "backend": "zig",
+        "source_files": 1,
+        "definitions": 0,
+        "output_slots": [],
+        "module_bytes": 17440,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "horizon --sky '#233875' --horizon '#ff9863' --seed 42 -rs -o landscape.bmp",
+          "file": "landscape.bmp",
+          "bytes": 1555254,
+          "sha256": "7cd1db035ecf9ef12446712e37c6f7e36a0277378e5a4a1630bdc521feb2f3cf"
+        },
+        {
+          "command": "horizon --sky '#233875' --horizon '#ff9863' --seed 123 -s -o landscape.bmp",
+          "file": "landscape.bmp",
+          "bytes": 1555254,
+          "sha256": "b40f49a4a67eb0439cf21eac3c1357b4cf8a695e4c66940a0705a09703d3ee1b"
+        }
+      ]
+    },
+    "md2html": {
+      "bytes": 295929,
+      "sha256": "1c0a97b43ef4141720f392257540fc5728d8ea3d78a141402b7a506b5e7bf8c7",
+      "wasm_sha256": "6ca63ee614281af4ea0d8024f384352914ce33b08173dfe914dea5548e9be049",
+      "compiler": {
+        "language": "C",
+        "driver": "cc",
+        "binary": "md2html",
+        "entry": "md2html/md2html.c",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 28,
+        "backend": "zig",
+        "source_files": 5,
+        "definitions": 3,
+        "output_slots": [],
+        "module_bytes": 139638,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "md2html -f --github --html-title=岛屿手记 -o journal.html journal.md",
+          "file": "journal.html",
+          "bytes": 794,
+          "sha256": "a198d5c79899cf5fc236761d4b40f3ada01ba4382b8b480b0a38420b7ad402f8"
+        },
+        {
+          "command": "md2html -f --github --html-title=岛屿手记 -o journal.html --fno-html journal.md",
+          "file": "other.html",
+          "bytes": 275,
+          "sha256": "d0f1c28aa81afc96236e91c86a5c23ea222a149298dc4904aa0f67c02113aa35"
+        }
+      ]
+    },
+    "brotli": {
+      "bytes": 563923,
+      "sha256": "af1e3c6769cb84b192a562cb1319fc15f25dde5162137da49eb1173d00f04968",
+      "wasm_sha256": "b9a295230b6fe79fc9b7d8121f534300bd89ed05435cdc819480cf71779e0566",
+      "compiler": {
+        "language": "C",
+        "driver": "cc",
+        "binary": "brotli",
+        "entry": "brotli.c",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 18,
+        "backend": "zig",
+        "source_files": 32,
+        "definitions": 0,
+        "output_slots": [],
+        "module_bytes": 779385,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_filestat_get",
+          "path_filestat_set_times",
+          "path_open",
+          "path_unlink_file",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "brotli -n -q 5 -o journal.md.br journal.md",
+          "file": "journal.md.br",
+          "bytes": 314,
+          "sha256": "e01d4cd8baae260a09642cf7c36b6483be4cd684aba71a75b717e08e66818e63"
+        },
+        {
+          "command": "brotli -dn -o journal.md journal.md.br",
+          "file": "journal.md",
+          "bytes": 373,
+          "sha256": "4c0bf1f30ecf440dbd713417fc9cb667416c1d58e399770b1cd5af317cee5d49"
+        },
+        {
+          "command": "brotli -n -q 8 -o journal.md.br journal.md",
+          "file": "order.csv.br",
+          "bytes": 29,
+          "sha256": "e9058ac75632fb8ab47de5d813ca9026976b27dda3621a2116b6820043b2ffda"
+        },
+        {
+          "command": "brotli -dn -o journal.md journal.md.br",
+          "file": "order.csv",
+          "bytes": 5100,
+          "sha256": "fa9396bbca53192a1841e293a36071bbb41b4aac582310212eb449d275a3053c"
+        }
+      ]
+    },
+    "qoiconv": {
+      "bytes": 574076,
+      "sha256": "8cf0c97795caee71a2296144264dc413c0453b7d50698322ee1229c8308fbcbd",
+      "wasm_sha256": "d6f2e3cc4825e05b914312012343f4ed54ae52a180734ae15c344e66ad70957a",
+      "compiler": {
+        "language": "C",
+        "driver": "cc",
+        "binary": "qoiconv",
+        "entry": "qoiconv.c",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 0,
+        "backend": "zig",
+        "source_files": 1,
+        "definitions": 0,
+        "output_slots": [
+          2
+        ],
+        "module_bytes": 56246,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "qoiconv dusk.png result.qoi",
+          "file": "result.qoi",
+          "bytes": 169595,
+          "sha256": "91d3192445277c9a8d7bd3bfcab92d3172b308f5166a5adc8e965a8b5c43d74f"
+        },
+        {
+          "command": "qoiconv dusk.qoi result.png",
+          "file": "result.png",
+          "bytes": 195993,
+          "sha256": "c9e2e9999c3b442979b0af38e44b006b40cefeec552bbe8dfc881232bc32968b"
+        }
+      ]
+    },
+    "example_bmp2png": {
+      "bytes": 513612,
+      "sha256": "9f750fceb9a9952e6f8270b4eaaefb0c470b67ddf177d9417d70d5d647fa0fcc",
+      "wasm_sha256": "96387e8aead23736143c2add40124c4f384c0da3b1852bb9054d81cdc1713fc8",
+      "compiler": {
+        "language": "C++",
+        "driver": "c++",
+        "binary": "example_bmp2png",
+        "entry": "examples/example_bmp2png.cpp",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 0,
+        "backend": "zig",
+        "source_files": 3,
+        "definitions": 0,
+        "output_slots": [
+          2
+        ],
+        "module_bytes": 253315,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "example_bmp2png dusk.bmp dusk.png",
+          "file": "dusk.png",
+          "bytes": 136139,
+          "sha256": "27a623533dfd966eaa8384e0eaf8cf79a87dd829ec420890a8c2d5273f5c6367"
+        },
+        {
+          "command": "example_bmp2png dusk.bmp dusk.png",
+          "file": "dusk.png",
+          "bytes": 136139,
+          "sha256": "27a623533dfd966eaa8384e0eaf8cf79a87dd829ec420890a8c2d5273f5c6367"
+        }
+      ]
+    },
+    "example_png2bmp": {
+      "bytes": 499734,
+      "sha256": "bc805fcc3cbf63713cba6fff6d7952078ad542631e771b6ba2ef588c7b1fb92c",
+      "wasm_sha256": "e3773dc647eceab201b9400a52d318e4c98e5c02981f93dcb781672ba762df35",
+      "compiler": {
+        "language": "C++",
+        "driver": "c++",
+        "binary": "example_png2bmp",
+        "entry": "examples/example_png2bmp.cpp",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 0,
+        "backend": "zig",
+        "source_files": 3,
+        "definitions": 0,
+        "output_slots": [
+          2
+        ],
+        "module_bytes": 248224,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "example_png2bmp dusk.png dusk.bmp",
+          "file": "dusk.bmp",
+          "bytes": 1555254,
+          "sha256": "7cd1db035ecf9ef12446712e37c6f7e36a0277378e5a4a1630bdc521feb2f3cf"
+        }
+      ]
+    },
+    "example_reencode": {
+      "bytes": 510997,
+      "sha256": "3e4c6c0a0cebf384220aeb6c494a13e08ab9948496754979a801af9a86e35dfe",
+      "wasm_sha256": "15d2d7f9e01674d5da957d987489afbd94eca6b55e128effb0d701abfbffd7b4",
+      "compiler": {
+        "language": "C++",
+        "driver": "c++",
+        "binary": "example_reencode",
+        "entry": "examples/example_reencode.cpp",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 0,
+        "backend": "zig",
+        "source_files": 3,
+        "definitions": 0,
+        "output_slots": [
+          2
+        ],
+        "module_bytes": 272028,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "example_reencode dusk.png new.png",
+          "file": "new.png",
+          "bytes": 136139,
+          "sha256": "27a623533dfd966eaa8384e0eaf8cf79a87dd829ec420890a8c2d5273f5c6367"
+        }
+      ]
+    },
+    "example_gzip": {
+      "bytes": 307021,
+      "sha256": "a6bf66cf26bb670766814e09ad40e566aaed2e77b1699d085e7827152246c8c1",
+      "wasm_sha256": "5e387273a547c2a7f81ba268f5384320eb2b103098d987eb15366db3d91c964e",
+      "compiler": {
+        "language": "C++",
+        "driver": "c++",
+        "binary": "example_gzip",
+        "entry": "examples/example_gzip.cpp",
+        "target": "wasm32-wasi",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": false,
+        "requires_trust": false,
+        "source_options": 0,
+        "backend": "zig",
+        "source_files": 3,
+        "definitions": 0,
+        "output_slots": [],
+        "module_bytes": 218984,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_seek",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      },
+      "checks": [
+        {
+          "command": "example_gzip journal.md",
+          "file": "journal.md.gz",
+          "bytes": 328,
+          "sha256": "6077e26ba45090227a47a423fae3ff5ebdeaa975e09267db076e0f0eead85280"
+        }
+      ]
+    }
+  },
+  "chromium": "158.0.8127.0"
+}

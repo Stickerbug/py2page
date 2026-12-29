@@ -1,79 +1,77 @@
 # py2page
 
-**Turn a Python CLI into one offline HTML file.** Anyone can double-click it and run your tool in a browser. No Python install, server or file uploads.
+**Turn a command-line tool into one HTML file.** Share it with someone who has a browser. They can double-click the file, change inputs and download the result offline. No Python install or server required.
 
-**[Download demo](docs/try/palette.zip?raw=1)** · [Quick start](#quick-start) · [palette.py](examples/palette.py) · [中文](README.zh-CN.md)
+~~~sh
+py2page build my_tool.py
+~~~
 
-<p>
+**[Try YAML ↔ JSON · 281 KiB ZIP](docs/try/convert.zip?raw=1)** · [Try the Python demo](docs/try/palette.zip?raw=1) · [Tested commands](docs/compatibility.md) · [简体中文](README.zh-CN.md)
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo.png">
-  <img src="docs/demo.gif" width="960" alt="The generated page runs palette.py offline. Changing orange to blue redraws the landscape and the user downloads palette.svg.">
+  <img src="docs/demo.gif" width="960" alt="The generated form runs palette.py offline. A blue swatch changes the landscape, then Download saves the SVG.">
 </picture>
-</p>
 
-Unzip the 6.2 MiB demo and open **palette.html** in Chrome or Edge. Pick a color, click **Create palette**, then **Download**. [Offline recording](tools/record_demo.py) with waits shortened. [Still image](docs/demo.png).
+Unzip a demo and open the HTML in Chrome or Edge. The [recording](tools/record_demo.py) shows [palette.py](examples/palette.py) running in offline Chromium with waits shortened.
 
 ## Quick start
 
-With [uv](https://docs.astral.sh/uv/) and Git, try the demo from any empty folder.
-
-~~~sh
-uvx --from git+https://github.com/Stickerbug/py2page py2page demo --open
-~~~
-
-Or install from the repository root in a Python 3.11+ virtual environment.
+In a checkout with Python 3.11 or newer, install the builder and create the demo.
 
 ~~~sh
 python -m pip install .
-py2page demo --open
+py2page demo --compact --fast-start --open
 ~~~
 
-The first build downloads Python for the browser. After that, **share just the HTML**. If a browser doesn't open, double-click `palette.html` in the current directory.
+The first build fetches the browser runtime. Send **just `palette.html`**. To start from a [script that reads YAML](examples/restock.py), try `py2page build examples/restock.py -s examples/commands/store.yaml`. Change the stock threshold and download `restock.csv`.
 
-### Start with a script
+Find a [tested starter](docs/compatibility.md) with `py2page demo --list csv`. Run `py2page demo pysubs2 --open` for a subtitle converter, or `py2page demo pysubs2 --export captions` to get the editable configuration and sample.
+
+## Already have a command?
+
+Use a working invocation as the starting form. The file becomes replaceable, `1s` becomes a number in seconds and `vtt` becomes a format menu.
 
 ~~~sh
-py2page build examples/palette.py --open
+py2page build --package pysubs2==1.9.1 \
+  -e "pysubs2 --shift 1s --to vtt coast.srt" \
+  -s examples/coast.srt -o captions.html
 ~~~
 
-Run this from the repository root after installation, or replace `examples/palette.py` with your own script. py2page reads ordinary `argparse` calls to create the form. [This script](examples/palette.py) uses only the standard library. The [demo configuration](examples/palette.toml) adds custom labels and runs the first example on open.
-
-### Start with a command you already use
-
-~~~sh
-py2page build --package pysubs2==1.9.1 --example "pysubs2 --shift 1s --to vtt coast.srt" --sample examples/coast.srt --open
-~~~
-
-`coast.srt` becomes a replaceable file. `--shift 1s` becomes a number in seconds. `--to vtt` becomes a format menu. Omit `--sample` to start with an empty file picker.
-
-## Examples
-
-Click a screenshot to see its configuration. Run `py2page build -c examples/subtitles.toml --open` to try the subtitle converter.
+Repeat `-e` to add tasks to the same page. Use `--more-options` to offer extra settings or `--compact` for a smaller offline file. [Try three CSV tasks](docs/tasks.md) with `py2page demo --tasks --open`.
 
 <p>
-  <a href="examples/subtitles.toml"><img width="49%" src="docs/subtitles.png" alt="pysubs2 converting SRT captions to WebVTT"></a>
-  <a href="examples/spreadsheet.toml"><img width="49%" src="docs/spreadsheet.png" alt="xlsx2csv turning a workbook into a CSV table"></a>
+  <a href="examples/subtitles.toml"><img width="49%" src="docs/subtitles.png" alt="Shift and convert SRT captions"></a>
+  <a href="examples/spreadsheet.toml"><img width="49%" src="docs/spreadsheet.png" alt="Choose a worksheet and download CSV"></a>
 </p>
 
-| Try it from the repo root | Verified output |
+## Pick a starting point
+
+| Start with | Build from the checkout |
 | --- | --- |
-| `py2page build examples/palette.py` | SVG identical to local Python |
-| `py2page build -c examples/subtitles.toml` | Shifted WebVTT captions with pysubs2 1.9.1 |
-| `py2page build -c examples/spreadsheet.toml` | One worksheet as CSV with xlsx2csv 0.8.8 |
-| `py2page build -c examples/qr.toml` | [SVG QR code](docs/qr.png) with segno 1.6.6 |
-| `py2page build -c examples/sql.toml` | Reformatted SQL with sqlparse 0.6.1 |
-| `py2page build -c examples/black.toml` | A formatted copy of a Python file with Black 26.12.0 |
+| [A project with modules, assets and folders](examples/folder-report) | `py2page build -c examples/folder-report/page.toml` |
+| [A PyPI tool](examples/spreadsheet.toml) | `py2page build -c examples/spreadsheet.toml` |
+| [JavaScript, TypeScript or npm](docs/projects.md#javascript-typescript-and-npm) | `py2page demo --convert --compact` |
+| [WASI](docs/inference.md), [Go or Rust](docs/source.md), [C or C++](docs/c.md) | `py2page build examples/wasi/inventory.go -e "inventory input/"` |
+| [Built-in tools](docs/gallery.md) | `py2page build --tool jq --compact` |
+| [Several tools in one file](docs/toolbox.md) | `py2page bundle --demo pysubs2 --demo marked --tool jq -o toolkit.html` |
 
-[Browser test results](docs/verification.json) cover these tasks on Linux Chromium with networking disabled and real downloads over `file://`. The examples are about 8–9 MiB each. Startup takes several seconds and varies by device. [Narrow layouts](docs/mobile.png) were tested in Chromium. Real phones, Safari and Firefox are unverified.
+JavaScript builds need `python -m pip install ".[js]"` and Node.js 20+ on the builder. Compiled languages require a compatible toolchain. [Git](docs/repository.md), [GitHub](docs/github.md) and [media](docs/browser-media.md) have dedicated browser workflows with their own limits.
 
-## Will my tool work?
+[Try one HTML with five languages (1.48 MiB ZIP)](docs/try/mixed-en.zip?raw=1) · [See the single configuration](examples/mixed.toml). Draw a landscape with C, plot a CSV with Rust, inventory a folder with Go, total shipments with TypeScript or convert YAML with JavaScript.
 
-Run `py2page check examples/palette.py` to inspect the entry point and dependencies without running the script. Add `--json` for automation. Confirm the output by running your own example in the browser.
+## Test the result
 
-- Small file and text tools using the standard library, pure Python wheels or compatible [Pyodide](https://pyodide.org/) packages are good candidates.
-- For Click, Typer and custom parsers, supply `--example`. Use `--include helper.py` for a sibling module and `--with package==version` for extra dependencies.
-- External executables, process pools, desktop windows, network services and native libraries without WebAssembly builds are outside this version.
+`check` inspects the project. Add `--verify` to run a trusted example in offline Chromium and check the actual download.
 
-**Share only public inputs.** Source, command arguments and explicit samples are embedded. Review the code and its licenses before distributing an app. Open HTML only from authors you trust.
+~~~sh
+python -m pip install ".[verify]"
+python -m playwright install chromium
+py2page build -c examples/subtitles.toml --verify --expect-file coast.vtt --expect "00:00:02.000"
+~~~
 
-[Guide and limits](docs/guide.md) · [Design](docs/design.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [Third-party notices](docs/notices.md)
+`--adapt` runs a Python or JavaScript example and can retry common dependency, runtime and output-path problems. [See which commands passed directly](docs/compatibility.md), which required changes and which failed. A pass covers that task, version and input only.
+
+Use public sample data. The page contains the program, arguments, bundled dependencies and samples. Review redistribution rights and run HTML only from authors you trust. Native executables, desktop interfaces and network services often need a different approach.
+
+[Recipes](docs/projects.md) · [Guide](docs/guide.md) · [Gallery](docs/gallery.md) · [CI and agents](docs/automation.md) · [Design](docs/design.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE) · [Notices](docs/notices.md)

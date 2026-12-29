@@ -4,7 +4,7 @@
   "protocol": "file:",
   "cases": {
     "subtitles": {
-      "bytes": 8687168,
+      "bytes": 8717938,
       "file": "coast.vtt",
       "sha256": "1fc8f375500f15aa0996f70347147138f6477a59fa446b777ae63b445499aa30",
       "packages": {
@@ -12,7 +12,7 @@
       }
     },
     "spreadsheet": {
-      "bytes": 8657860,
+      "bytes": 8688586,
       "file": "inventory.csv",
       "sha256": "0b8bc19ff43056fc9b972430998279d1fa43d0526bea6a02d56b18b65d98e9fe",
       "packages": {
@@ -20,7 +20,7 @@
       }
     },
     "qr": {
-      "bytes": 8726490,
+      "bytes": 8746850,
       "file": "qr.svg",
       "sha256": "26fe3537a55f47033599134a615425aaf4fdd44e4d8e9ee7c8958016aedaa35a",
       "packages": {
@@ -28,7 +28,7 @@
       }
     },
     "sql": {
-      "bytes": 8691458,
+      "bytes": 8722304,
       "file": "formatted.sql",
       "sha256": "6e4599ce3dc429261ce53e4528d8b9796e7a3f4d8a0221f434d6ff18cba7a535",
       "packages": {
@@ -36,7 +36,7 @@
       }
     },
     "black": {
-      "bytes": 9405748,
+      "bytes": 9413747,
       "file": "snippet.py",
       "sha256": "3415f1cb9419643dfefef96ed214f337d2d951e8334666b7519d823f78228543",
       "packages": {
@@ -50,7 +50,7 @@
       }
     },
     "palette": {
-      "bytes": 8628061,
+      "bytes": 8648339,
       "file": "palette.svg",
       "sha256": "6975fdcd996f10fd864fba22070ccb131fe8fa0804177b06e5826905c287898f",
       "packages": {}

@@ -1,0 +1,104 @@
+"""Optional smoke test of the standalone, bilingual report."""
+
+import argparse
+import os
+import tomllib
+from pathlib import Path
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+
+def verify(browser, path, width, locale, scheme, save):
+    page = browser.new_page(
+        offline=True,
+        viewport={"width": width, "height": 873},
+        locale=locale,
+        color_scheme=scheme,
+        service_workers="block",
+    )
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on(
+        "request",
+        lambda req: (
+            errors.append(req.url[:70]) if req.url.startswith(("http:", "https:")) else None
+        ),
+    )
+    page.goto(path.as_uri())
+    page.set_default_timeout(4000)
+    assert page.locator("details").count() == 40, errors
+    if save:
+        save.mkdir(exist_ok=True, parents=True)
+        page.screenshot(path=save / f"report-{width}.png")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.locator("#more").click()
+    assert page.locator("details").count() == 80
+    page.locator("#query").fill("pysubs2")
+    assert page.locator("details").count() == 1
+    page.locator("summary").click()
+    page.locator(".body pre").first.wait_for()
+    assert "pysubs2" in page.locator(".body pre").last.text_content()
+    assert "py2page build" in page.locator(".body").text_content()
+    # Exercise both clipboard responses without touching the tester's clipboard.
+    page.evaluate("""() => Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async text => { window.copied = text; } }
+    })""")
+    copy = page.locator(".command button").first
+    copy.click()
+    assert page.evaluate("window.copied").endswith(" --open")
+    page.evaluate("() => {navigator.clipboard.writeText = async () => {throw Error('denied')}}")
+    copy.click()
+    assert page.evaluate("getSelection().toString()") == page.evaluate("window.copied")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    with page.expect_download() as download:
+        page.locator(".starter button").click()
+    assert download.value.suggested_filename == "python-pysubs2.zip"
+    with ZipFile(download.value.path()) as archive:
+        cfg = tomllib.loads(archive.read("python-pysubs2/page.toml").decode())
+        assert cfg["package"].startswith("pysubs2==")
+        assert b"-->" in archive.read("python-pysubs2/" + cfg["sample"][0])
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    page.locator("#lang").click()
+    assert page.locator("html").get_attribute("lang") != locale
+    page.get_by_text("py2page demo python-pysubs2", exact=False).wait_for()
+    page.locator("#family").select_option("npm")
+    assert page.locator("#empty").is_visible()
+    page.locator("#query").fill("")
+    page.locator("#filter").select_option("failed")
+    assert page.locator("details").count()
+    page.locator("#sample").select_option("fail")
+    assert page.locator("details").count()
+    page.locator("#early").click()
+    page.locator("#more").click()
+    assert page.locator("details").count() == 80
+    page.locator("#more").click()
+    assert page.locator("details").count() == 100
+    assert "53 / 100" in page.locator("#summary").text_content()
+    page.locator("#audit").click()
+    assert page.locator("details").count() == 30
+    if page.evaluate("data.automatic"):
+        page.locator("#filter").select_option("failed")
+        page.locator("summary").first.click()
+        page.locator(".body").first.wait_for()
+        assert "--adapt " in page.locator(".body").first.text_content()
+        assert "--settings" not in page.locator(".body").first.text_content()
+        page.locator("#filter").select_option("")
+    page.locator("#key button").first.click()
+    assert page.locator("#filter").input_value() == "direct"
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), errors
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("html", type=Path)
+    p.add_argument("--save", type=Path)
+    args = p.parse_args()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
+        for dims in [(1250, "en", "light"), (390, "zh-CN", "dark"), (320, "en", "light")]:
+            verify(browser, args.html.resolve(), *dims, args.save)
+            print("PASS", *dims)
+        browser.close()

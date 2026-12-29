@@ -1,0 +1,394 @@
+{
+  "chromium": "158.0.8127.0",
+  "settings": {
+    "fast_start": true,
+    "timeout": 180
+  },
+  "sourceSHA256": {
+    "fresh.py": "bd7671b32c507f30d7af195ce1753d87434fb3fbeb2fc3b4b827ddebf90a1181",
+    "fresh.csv": "a28a2724d1b25f23365963e4eb5c486dda2b7a1d4c1f50169b2e3763e966b449",
+    "npm_fresh.csv": "29e14073e75806d0207ac3f21eaf27c957d3aae5355f634ee8291ebfae738966",
+    "initial-fresh.jsonl": "4e12279df741c2eab8d6089f92af103b23b2d46453efda440ae52b9652d40095",
+    "initial-npm_fresh.jsonl": "c49583a06564989665289ce619d6ef53783e2c617db23195461104469cc9a4fb"
+  },
+  "runs": [
+    {
+      "suite": "fresh",
+      "package": "numpy",
+      "version": "2.4.6",
+      "command": "f2py -h sum.pyf sum.f90",
+      "result": {
+        "stage": "pass",
+        "html": 14364772,
+        "rc": 0,
+        "bytes": 329,
+        "sha256": "e9239fa2db1dfd18a25a9231314092593e09faee9d71ad380b3c5fcc9da79d60",
+        "output": "sum.pyf",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "flask",
+      "version": "3.1.3",
+      "command": "flask --app app routes",
+      "result": {
+        "stage": "pass",
+        "html": 11214626,
+        "rc": 0,
+        "bytes": 172,
+        "sha256": "8338fa70b0d0f7998f263015bc3a553d72ff4c4b5b227a1063105cc06c3fa1ff",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "ipython",
+      "version": "9.19.1",
+      "command": "ipython --quick --no-banner tally.py",
+      "result": {
+        "stage": "pass",
+        "html": 15599682,
+        "rc": 0,
+        "bytes": 3,
+        "sha256": "4c82a221b575ce7fe118b2e8cdf0764bf4ef570a3017e80b6d3438af9095f376",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "tabulate",
+      "version": "0.10.0",
+      "command": "tabulate --header --format github sales.tsv",
+      "result": {
+        "stage": "pass",
+        "html": 10452709,
+        "rc": 0,
+        "bytes": 88,
+        "sha256": "fc3c9a220420d35909fccfd221751d9ddea9cd81566f4e1759560714a99b5043",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "natsort",
+      "version": "8.4.0",
+      "command": "natsort",
+      "result": {
+        "stage": "pass",
+        "html": 10438491,
+        "rc": 0,
+        "bytes": 10,
+        "sha256": "b0f3c8aca7728968354bfa53fb5e1ff24ac07e51aed4e762de158643e4b759b3",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "genson",
+      "version": "1.4.0",
+      "command": "genson orders.json",
+      "result": {
+        "stage": "pass",
+        "html": 10430066,
+        "rc": 0,
+        "bytes": 133,
+        "sha256": "b4c01aad509cfa105ae9920686792780bdb6568d269ea57eee6c7d23b5d026fe",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "invoke",
+      "version": "3.0.3",
+      "command": "invoke --list",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "twine",
+      "version": "7.0.0",
+      "command": "twine check flower-1.2-py3-none-any.whl",
+      "result": {
+        "stage": "pass",
+        "html": 15138079,
+        "rc": 0,
+        "bytes": 221,
+        "sha256": "cd7f80ac2fa08d67f482d2b7223c94b4072e0d2fff25d6b66891db90598159c7",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "pybtex",
+      "version": "0.26.1",
+      "command": "pybtex references.aux",
+      "result": {
+        "stage": "runtime",
+        "reason": "process"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "docstr-coverage",
+      "version": "2.3.2",
+      "command": "docstr-coverage --fail-under 0 area.py",
+      "result": {
+        "stage": "pass",
+        "html": 10831254,
+        "rc": 0,
+        "bytes": 472,
+        "sha256": "2d66d17d9c0d648f53b5863cf6b4921a453585a4444a1b8b023a5c3772d0fc15",
+        "output": "diagnostics.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "pipreqs",
+      "version": "0.6.0",
+      "command": "pipreqs --print --mode no-pin --use-local src/",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "poetry",
+      "version": "2.5.4",
+      "command": "poetry check",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "tox",
+      "version": "4.71.1",
+      "command": "tox list",
+      "result": {
+        "stage": "runtime",
+        "reason": "module"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "libcst",
+      "version": "1.10.0",
+      "command": "python -m libcst.tool print guess.py",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "cfn-lint",
+      "version": "1.64.0",
+      "command": "cfn-lint stack.yaml",
+      "result": {
+        "stage": "build",
+        "reason": "package"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "cython",
+      "version": "3.3.2",
+      "command": "cython -3 area.pyx -o area.c",
+      "result": {
+        "stage": "pass",
+        "html": 12164621,
+        "rc": 0,
+        "bytes": 310740,
+        "sha256": "ce6377544c5427de8562d908cf043806054465ff5b4bdecf0b01b87dbfafa9e8",
+        "output": "area.c",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "commitizen",
+      "version": "4.21.2",
+      "command": "cz check --commit-msg-file change.txt",
+      "result": {
+        "stage": "runtime",
+        "reason": "process"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "bump-my-version",
+      "version": "1.9.1",
+      "command": "bump-my-version show current_version",
+      "result": {
+        "stage": "pass",
+        "html": 16581503,
+        "rc": 0,
+        "bytes": 6,
+        "sha256": "d82f34ae9aa41bc4a0cb529a1ac0898fed09d6b479fb1cc44cb66c34f15ee84d",
+        "output": "output.txt",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "csv2sqlite",
+      "version": "0.3.0",
+      "command": "csv2sqlite sales.csv store.sqlite sales",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "fresh",
+      "package": "jsonschema-gentypes",
+      "version": "2.13.0",
+      "command": "jsonschema-gentypes --json-schema report.json --python report.py",
+      "result": {
+        "stage": "pass",
+        "html": 11768057,
+        "rc": 0,
+        "bytes": 164,
+        "sha256": "8dc8dc0bfd635fb15be6b4c96a38fe53e0dd3012672c9bb449280cffdaf0ae7b",
+        "output": "report.py",
+        "python": "3.14.2",
+        "pyodide": "314.0.8"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "standard",
+      "version": "17.1.2",
+      "command": "standard --fix order.js",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "@tailwindcss/cli",
+      "version": "4.3.5",
+      "command": "tailwindcss -i style.css -o out.css",
+      "result": {
+        "stage": "runtime",
+        "reason": "binary"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "vite",
+      "version": "8.4.6",
+      "command": "vite build",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "markdown-toc",
+      "version": "1.2.0",
+      "command": "markdown-toc guide.md",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "katex",
+      "version": "0.19.4",
+      "command": "katex",
+      "result": {
+        "stage": "pass",
+        "html": 569945,
+        "rc": 0,
+        "bytes": 1099,
+        "sha256": "1b91a147e1ab099bdba205fb70607425101136faaa4d01803a0e494f87994cfa",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "purgecss",
+      "version": "9.1.0",
+      "command": "purgecss --css page.css --content index.html",
+      "result": {
+        "stage": "pass",
+        "html": 597030,
+        "rc": 0,
+        "bytes": 47,
+        "sha256": "348bf99c8fda5f169122dab8f05c9ce3f496e49f91480152e6516392bd437036",
+        "output": "output.txt"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "image-size",
+      "version": "2.4.0",
+      "command": "image-size logo.png",
+      "result": {
+        "stage": "content",
+        "reason": "content"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "pixelmatch",
+      "version": "8.0.0",
+      "command": "pixelmatch left.png right.png difference.png",
+      "result": {
+        "stage": "inputs",
+        "reason": "inputs"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "cowsay",
+      "version": "1.6.0",
+      "command": "cowsay Juniper",
+      "result": {
+        "stage": "runtime",
+        "reason": "runtime"
+      }
+    },
+    {
+      "suite": "npm_fresh",
+      "package": "quicktype",
+      "version": "27.0.0",
+      "command": "quicktype --lang typescript --just-types order.json",
+      "result": {
+        "stage": "pass",
+        "html": 1370470,
+        "rc": 0,
+        "bytes": 65,
+        "sha256": "eb61c37d66b5f0d8da0f1fd8d086809b46ffa6553f0ed85df9367bd778dde4ef",
+        "output": "output.txt"
+      }
+    }
+  ]
+}

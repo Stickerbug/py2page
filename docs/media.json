@@ -1,0 +1,35 @@
+{
+  "errors": [],
+  "youtube_live_tested": false,
+  "chromium": "158.0.8127.0",
+  "transient_503_recovered": true,
+  "html5_source": "controlled",
+  "disallowed_origin_blocked": true,
+  "denied_cors_blocked": true,
+  "public_downloads": {},
+  "youtube_fixture": {
+    "source": "synthetic HTML and video, network intercepted",
+    "format_id": "18",
+    "file_match": true,
+    "cors_denials_checked": true,
+    "unrelated_host_blocked": true
+  },
+  "idle_warmup_s": 9.29,
+  "warm_click_to_download_s": 2.03,
+  "video_packets_verified": 144,
+  "audio_packets_verified": 301,
+  "saved_metadata": {
+    "html": true,
+    "info_json": true,
+    "malformed_rejected": true,
+    "private_fields_omitted": true
+  },
+  "source_switch_cycles": 7,
+  "offline_http_requests": 0,
+  "cancelled": true,
+  "resolutions": [
+    360,
+    720
+  ],
+  "local_mp4_audio": "aac"
+}

@@ -1,0 +1,3 @@
+npm = "yamljs@0.3.0"
+examples = ["yaml2json city.yml", "json2yaml city.json"]
+sample = ["city.yml", "city.json"]

@@ -1,0 +1,178 @@
+[
+  {
+    "src": "baseline",
+    "name": "demo",
+    "scenario": "initial",
+    "warm_ms": 0,
+    "elapsed_ms": 5549,
+    "prepare_ms": 5305,
+    "execute_ms": 235,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "baseline",
+    "name": "demo",
+    "scenario": "repeat-1",
+    "warm_ms": 0,
+    "elapsed_ms": 5475,
+    "prepare_ms": 4956,
+    "execute_ms": 498,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "baseline",
+    "name": "demo",
+    "scenario": "repeat-2",
+    "warm_ms": 0,
+    "elapsed_ms": 5149,
+    "prepare_ms": 4864,
+    "execute_ms": 280,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "baseline",
+    "name": "demo",
+    "scenario": "warm",
+    "warm_ms": 3779,
+    "elapsed_ms": 261,
+    "prepare_ms": 13,
+    "execute_ms": 240,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "new",
+    "name": "demo",
+    "scenario": "initial",
+    "warm_ms": 0,
+    "elapsed_ms": 5010,
+    "prepare_ms": 4784,
+    "execute_ms": 218,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "new",
+    "name": "demo",
+    "scenario": "repeat-1",
+    "warm_ms": 0,
+    "elapsed_ms": 3477,
+    "prepare_ms": 3226,
+    "execute_ms": 232,
+    "wasm": true,
+    "blobs": true
+  },
+  {
+    "src": "new",
+    "name": "demo",
+    "scenario": "repeat-2",
+    "warm_ms": 0,
+    "elapsed_ms": 3371,
+    "prepare_ms": 3196,
+    "execute_ms": 166,
+    "wasm": true,
+    "blobs": true
+  },
+  {
+    "src": "new",
+    "name": "demo",
+    "scenario": "warm",
+    "warm_ms": 2839,
+    "elapsed_ms": 174,
+    "prepare_ms": 3,
+    "execute_ms": 162,
+    "wasm": true,
+    "blobs": true
+  },
+  {
+    "src": "new",
+    "name": "black",
+    "scenario": "initial",
+    "warm_ms": 0,
+    "elapsed_ms": 5889,
+    "prepare_ms": 4402,
+    "execute_ms": 1482,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "new",
+    "name": "black",
+    "scenario": "repeat-1",
+    "warm_ms": 0,
+    "elapsed_ms": 4717,
+    "prepare_ms": 3099,
+    "execute_ms": 1613,
+    "wasm": true,
+    "blobs": true
+  },
+  {
+    "src": "new",
+    "name": "black",
+    "scenario": "repeat-2",
+    "warm_ms": 0,
+    "elapsed_ms": 5221,
+    "prepare_ms": 3485,
+    "execute_ms": 1730,
+    "wasm": true,
+    "blobs": true
+  },
+  {
+    "src": "new",
+    "name": "black",
+    "scenario": "warm",
+    "warm_ms": 3445,
+    "elapsed_ms": 1667,
+    "prepare_ms": 5,
+    "execute_ms": 1659,
+    "wasm": true,
+    "blobs": true
+  },
+  {
+    "src": "baseline",
+    "name": "black",
+    "scenario": "initial",
+    "warm_ms": 0,
+    "elapsed_ms": 5790,
+    "prepare_ms": 4226,
+    "execute_ms": 1556,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "baseline",
+    "name": "black",
+    "scenario": "repeat-1",
+    "warm_ms": 0,
+    "elapsed_ms": 6505,
+    "prepare_ms": 4656,
+    "execute_ms": 1843,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "baseline",
+    "name": "black",
+    "scenario": "repeat-2",
+    "warm_ms": 0,
+    "elapsed_ms": 5431,
+    "prepare_ms": 3828,
+    "execute_ms": 1596,
+    "wasm": false,
+    "blobs": false
+  },
+  {
+    "src": "baseline",
+    "name": "black",
+    "scenario": "warm",
+    "warm_ms": 3694,
+    "elapsed_ms": 2188,
+    "prepare_ms": 316,
+    "execute_ms": 1864,
+    "wasm": false,
+    "blobs": false
+  }
+]

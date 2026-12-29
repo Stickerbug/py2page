@@ -1,5 +1,6 @@
 """Fetch immutable runtime assets and resolve compatible wheels without installing them."""
 
+import ast
 import configparser
 import hashlib
 import io
@@ -10,58 +11,73 @@ import tarfile
 import tempfile
 import time
 import zipfile
-from collections import deque
 from dataclasses import dataclass
 from email.parser import BytesParser
+from functools import lru_cache
+from http.client import IncompleteRead
+from importlib.util import resolve_name
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
-from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
+from packaging.tags import compatible_tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import Version
 
-PYODIDE = "314.0.8"
-RUNTIME_SHA = "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb"
-CORE = (
-    "pyodide.mjs",
-    "pyodide.asm.mjs",
-    "pyodide.asm.wasm",
-    "python_stdlib.zip",
-    "pyodide-lock.json",
-)
+from .entrypoints import converter, declarations, selected_source
+from .runtimes import DEFAULT, RUNTIMES, for_target
+from .runtimes import PYODIDE as PYODIDE
+from .syntax import parse as parse_source
+
+RUNTIME_SHA = DEFAULT.digest
+CORE = DEFAULT.names
 LIMIT = 96 * 1024 * 1024
 MIRRORS = {"registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "cdn.jsdelivr.net"}
+
+
+def cache_dir():
+    return Path(os.getenv("PY2PAGE_CACHE", Path.home() / ".cache" / "py2page"))
 
 
 def fetch(url: str, digest: str | None = None) -> bytes:
     if urlsplit(url).scheme != "https" or urlsplit(url).hostname not in MIRRORS:
         raise ValueError(f"Unexpected download location {url}")
-    cache = Path(os.getenv("PY2PAGE_CACHE", Path.home() / ".cache" / "py2page"))
-    cache.mkdir(parents=True, exist_ok=True)
+    cached_only = os.getenv("PY2PAGE_CACHE_ONLY") == "1"
+    cache = cache_dir()
+    if not cached_only:
+        cache.mkdir(parents=True, exist_ok=True)
     key = hashlib.sha256(url.encode()).hexdigest()
     path = cache / key
     if path.is_file():
         data = path.read_bytes()
         if digest and hashlib.sha256(data).hexdigest() == digest:
             return data
-        if not digest and time.time() - path.stat().st_mtime < 86400:
+        if not digest and (cached_only or time.time() - path.stat().st_mtime < 86400):
             return data
+        if cached_only:
+            raise ValueError(f"Cached SHA-256 mismatch for {url}")
+    if cached_only:
+        raise ValueError(f"Not in the build cache: {url}. Unset PY2PAGE_CACHE_ONLY to fetch it.")
     for attempt in range(3):
         try:
             with urlopen(url, timeout=35) as response:
                 data = response.read(LIMIT + 1)
+                # HTTPResponse.read(n) can return early without IncompleteRead.
+                # Retry a truncated transfer, never a complete digest mismatch.
+                length = response.headers.get("Content-Length", "")
+                if length.isdecimal() and len(data) <= LIMIT and len(data) < int(length):
+                    raise URLError("Incomplete download")
             break
         except HTTPError as error:
             if error.code == 404:
                 raise ValueError(f"Release or file not found at {url}") from error
             if error.code < 500 or attempt == 2:
                 raise
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, IncompleteRead) as error:
             if attempt == 2:
-                raise
+                raise OSError(f"Could not download {url}: {error}") from error
         time.sleep(attempt + 1)
     if len(data) > LIMIT:
         raise ValueError("Download exceeds 96 MiB")
@@ -73,10 +89,20 @@ def fetch(url: str, digest: str | None = None) -> bytes:
     return data
 
 
-def runtime():
-    url = f"https://registry.npmjs.org/pyodide/-/pyodide-{PYODIDE}.tgz"
-    with tarfile.open(fileobj=io.BytesIO(fetch(url, RUNTIME_SHA)), mode="r:gz") as tar:
-        return {name: tar.extractfile("package/" + name).read() for name in CORE}
+def runtime(target=DEFAULT):
+    # One unpacked distribution for repeated builds in a process. The bytes
+    # are immutable, but callers may replace entries in their own manifest.
+    return dict(_runtime(target))
+
+
+@lru_cache(maxsize=1)
+def _runtime(target):
+    url = f"https://registry.npmjs.org/pyodide/-/pyodide-{target.version}.tgz"
+    with tarfile.open(fileobj=io.BytesIO(fetch(url, target.digest)), mode="r:gz") as tar:
+        core = {name: tar.extractfile("package/" + name).read() for name in target.names}
+    if json.loads(core["pyodide-lock.json"])["info"]["python"] != target.python:
+        raise ValueError("The pinned Pyodide archive has an unexpected Python version")
+    return core
 
 
 def validate_archive(z: zipfile.ZipFile):
@@ -101,6 +127,39 @@ def validate_archive(z: zipfile.ZipFile):
         seen.add(name)
 
 
+def forwarded_module(source, module, function, *, package):
+    """Follow one explicit re-export of the console callable inside its own wheel."""
+    try:
+        body = parse_source(source).body
+    except (SyntaxError, ValueError, RecursionError):
+        return
+    for node in body:
+        if not isinstance(node, ast.ImportFrom) or not node.module:
+            continue
+        if not any((item.asname or item.name) == function for item in node.names):
+            continue
+        try:
+            target = resolve_name(
+                "." * node.level + node.module, module if package else module.rpartition(".")[0]
+            )
+        except ImportError:
+            continue
+        if target.partition(".")[0] == module.partition(".")[0]:
+            return target.replace(".", "/")
+
+
+def console_scripts(archive):
+    points = {}
+    for name in archive.namelist():
+        if name.count("/") == 1 and name.endswith(".dist-info/entry_points.txt"):
+            ini = configparser.ConfigParser(interpolation=None)
+            ini.optionxform = str
+            ini.read_string(archive.read(name).decode())
+            if "console_scripts" in ini:
+                points.update(ini["console_scripts"])
+    return points
+
+
 @dataclass
 class Wheel:
     name: str
@@ -110,6 +169,8 @@ class Wheel:
     sha256: str
     builtin: bool
     data: bytes
+    source_digest: str = ""
+    python_only: bool = False
 
     def archive(self):
         return zipfile.ZipFile(io.BytesIO(self.data))
@@ -117,7 +178,9 @@ class Wheel:
     def metadata(self):
         with self.archive() as z:
             validate_archive(z)
-            names = [n for n in z.namelist() if n.endswith(".dist-info/METADATA")]
+            names = [
+                n for n in z.namelist() if n.count("/") == 1 and n.endswith(".dist-info/METADATA")
+            ]
             if len(names) != 1:
                 raise ValueError(f"Invalid metadata in {self.filename}")
             meta = BytesParser().parsebytes(z.read(names[0]), headersonly=True)
@@ -127,48 +190,99 @@ class Wheel:
                 raise ValueError(f"Metadata does not match {self.filename}")
             return meta
 
-    def entry(self, command: str | None):
+    def module_entry(self, module: str):
+        """Only an actual module from the requested distribution may be targeted."""
+        if not all(part.isidentifier() for part in module.split(".")):
+            raise ValueError("Use a dotted Python module name")
+        stem = module.replace(".", "/")
+        with self.archive() as z:
+
+            def read(name):
+                if name in z.NameToInfo and z.getinfo(name).file_size <= 512000:
+                    return z.read(name)
+
+            for path in (stem + "/__main__.py", stem + ".py"):
+                if path in z.namelist():
+                    entry = dict(kind="module", target=module, command=module)
+                    return entry, declarations(path, z.read(path), read)
+        raise ValueError(f"Cannot find a runnable module {module!r} in {self.name}")
+
+    def entry(self, command: str | None, *, samples=(), warnings=None):
         """Read entry points as data. Do not import the distribution on the build host."""
         with self.archive() as z:
-            points = {}
-            for n in z.namelist():
-                if n.endswith(".dist-info/entry_points.txt"):
-                    ini = configparser.ConfigParser(interpolation=None)
-                    ini.optionxform = str
-                    ini.read_string(z.read(n).decode())
-                    points.update(ini["console_scripts"] if "console_scripts" in ini else {})
+            points = console_scripts(z)
+            scripts = {
+                n.rsplit("/", 1)[1]: n
+                for n in z.namelist()
+                if re.fullmatch(r"[^/]+\.data/scripts/[\w.+-]+", n)
+            }
+            modules = [
+                n.split("/")[0]
+                for n in z.namelist()
+                if n.count("/") == 1 and n.endswith("/__main__.py")
+            ]
+            available = (
+                ", ".join([*points, *scripts, *("python -m " + m for m in modules)])
+                or "no console scripts"
+            )
             if command and command not in points:
-                script = next(
-                    (n for n in z.namelist() if n.endswith(".data/scripts/" + command)), None
-                )
+                script = scripts.get(command)
                 if script:
                     return dict(kind="script", target="/pkgs/" + script, command=command), z.read(
                         script
                     )
-                raise ValueError(
-                    f"Unknown command {command!r}. Available commands: {', '.join(points)}"
-                )
+                raise ValueError(f"Unknown command {command!r}. Available commands: {available}")
             if not command:
                 command = next((k for k in points if canonicalize_name(k) == self.name), None)
                 if not command and len(points) == 1:
                     command = next(iter(points))
+                if not command and len(modules) == 1 and modules[0] in points:
+                    # A distribution can add a namespace prefix to an otherwise
+                    # identical console command and runnable module.
+                    if self.name.endswith("-" + canonicalize_name(modules[0])):
+                        command = modules[0]
+            if not command and len(points) + len(scripts) > 1:
+                if matched := converter([*points, *scripts], samples):
+                    if warnings is not None:
+                        warnings.append(
+                            f"Selected {matched} from the sample extension. Use --bin to change it."
+                        )
+                    return self.entry(matched)
             if not command:
                 mod = self.name.replace("-", "_")
-                if not points and mod + "/__main__.py" in z.namelist():
-                    return dict(kind="module", target=mod, command=mod), z.read(
-                        mod + "/__main__.py"
-                    )
+                if not points:
+                    if mod in modules or len(modules) == 1:
+                        return self.module_entry(mod if mod in modules else modules[0])
+                    if len(scripts) == 1 or self.name in scripts:
+                        return self.entry(
+                            self.name if self.name in scripts else next(iter(scripts))
+                        )
                 raise ValueError(
-                    f"Specify the command via --example. Available: {', '.join(points) or 'no console scripts'}"
+                    f"Choose --bin or specify a command via --example. Available: {available}"
                 )
             entry = points[command].split("[")[0].strip()
             module, _, func = entry.partition(":")
             if not func or not all(p.isidentifier() for p in (module + "." + func).split(".")):
                 raise ValueError(f"Invalid console entry {entry!r}")
             base = module.replace(".", "/")
-            candidates = [base + ".py", base + "/__init__.py", module.split(".")[0] + "/cli.py"]
+            root = module.split(".")[0]
+            # Common CLI declaration modules often sit beside the console entry.
+            candidates = [base + ".py", base + "/__init__.py"]
+            for filename in tuple(candidates):
+                if filename not in z.namelist() or z.getinfo(filename).file_size > 128000:
+                    continue
+                forwarded = forwarded_module(
+                    z.read(filename), module, func, package=filename.endswith("/__init__.py")
+                )
+                if forwarded:
+                    candidates.extend([forwarded + ".py", forwarded + "/__init__.py"])
+            candidates.append(root + "/cli.py")
+            for stem in ("options", "arguments", "cli_options"):
+                filename = f"{root}/{stem}.py"
+                if filename in z.namelist() and z.getinfo(filename).file_size <= 320000:
+                    candidates.append(filename)
             sources = [
-                z.read(n)
+                selected_source(z.read(n), entry, points) if n in candidates[:2] else z.read(n)
                 for n in dict.fromkeys(candidates)
                 if n in z.namelist() and z.getinfo(n).file_size < 1500000
             ]
@@ -176,106 +290,230 @@ class Wheel:
 
 
 def universal(meta, python):
+    major, minor, *_ = python.split(".")
+    interpreters = {f"py{major}", *(f"py{major}{n}" for n in range(int(minor) + 1))}
     for file in meta["urls"]:
-        if file["yanked"] or not file["filename"].endswith(".whl"):
+        if file.get("yanked") or not file["filename"].endswith(".whl"):
             continue
         if not SpecifierSet(file.get("requires_python") or "").contains(python):
             continue
         tags = parse_wheel_filename(file["filename"])[3]
         if any(
-            tag.abi == "none" and tag.platform == "any" and tag.interpreter in ("py3", "py314")
+            tag.abi == "none" and tag.platform == "any" and tag.interpreter in interpreters
             for tag in tags
         ):
             return file
 
 
-def select(req, index, python, main):
+def wasm_wheel(files, python):
+    """PyPI may publish a matching WebAssembly wheel outside the Pyodide lock.
+
+    Match CPython extensions to the exact ABI. A ctypes library may be
+    independent of the interpreter ABI while still requiring a particular
+    Emscripten build. Never accept a host or generic WASI platform.
+    """
+    target = for_target(python)
+    major, minor, *_ = python.split(".")
+    if not target.python.startswith(f"{major}.{minor}."):
+        return
+    abi = f"cp{major}{minor}"
+    independent = None
+    for file in files:
+        filename = file["filename"]
+        if file.get("yanked") or not filename.endswith(".whl") or target.platform not in filename:
+            continue
+        if not SpecifierSet(file.get("requires_python") or "").contains(python):
+            continue
+        tags = parse_wheel_filename(filename)[3]
+        if any(t.abi == t.interpreter == abi and t.platform == target.platform for t in tags):
+            return file
+        if independent is None:
+            independent = {
+                tag
+                for tag in compatible_tags(
+                    (int(major), int(minor)), interpreter=abi, platforms=[target.platform]
+                )
+                if tag.platform == target.platform and tag.abi == "none"
+            }
+        if independent.intersection(tags):
+            return file
+
+
+@dataclass(frozen=True)
+class OptionalSources:
+    """One source archive to inspect after exhausting browser wheels."""
+
+    release: tuple
+    python_only: bool
+
+
+def matching_releases(req):
+    name = canonicalize_name(req.name)
+    meta = json.loads(fetch(f"https://pypi.org/pypi/{name}/json"))
+    releases = meta.get("releases", {})
+    choices = []
+    for label, files in releases.items():
+        if not files:
+            continue
+        try:
+            version = Version(label)
+        except ValueError:
+            continue
+        if req.specifier.contains(version, prereleases=req.specifier.prereleases or False):
+            choices.append((version, label))
+    return releases, sorted(choices, reverse=True)[:80]
+
+
+def release_runtime(req):
+    """Prefer a browser ABI for the requested release before considering older pins."""
+    if req.url or req.marker:
+        return DEFAULT, None
+    releases, choices = matching_releases(req)
+    for _, label in choices:
+        files = [f for f in releases[label] if not f.get("yanked")]
+        if not files:
+            continue
+        for target in RUNTIMES.values():
+            if universal({"urls": files}, target.python) or wasm_wheel(files, target.python):
+                return target, label
+        # If no supported ABI has a wheel, the lock or static importable
+        # sources can still provide it. Honor their declared Python range.
+        archives = [f for f in files if f.get("packagetype") == "sdist"]
+        for target in RUNTIMES.values():
+            if any(
+                SpecifierSet(f.get("requires_python") or "").contains(target.python)
+                for f in archives
+            ):
+                return target, label
+        return DEFAULT, label
+    return DEFAULT, None
+
+
+def candidates(req, index, python, *, main, locked=False, source=True, optional_sources=False):
+    """Yield compatible releases without downloading any unselected artifacts."""
     name = canonicalize_name(req.name)
     native = index.get(name)
     if native and (
-        not req.specifier.contains(native["version"]) or not native["file_name"].endswith(".whl")
+        not req.specifier.contains(native["version"])
+        or not (
+            native["file_name"].endswith(".whl")
+            or (locked and native.get("package_type") == "shared_library")
+            or (
+                native.get("package_type") == "cpython_module"
+                and native["file_name"].endswith(".zip")
+            )
+        )
     ):
         native = None
-    # Prefer PyPI for the requested CLI. Pyodide builds may omit console entry points.
-    if main or not native:
-        root = f"https://pypi.org/pypi/{name}"
-        meta = json.loads(fetch(root + "/json"))
-        version = meta["info"]["version"]
-        if not req.specifier.contains(version):
-            choices = [v for v in req.specifier.filter(meta["releases"]) if meta["releases"][v]]
-            if not choices:
-                raise ValueError(f"No matching release for {req}")
-            version = max(choices, key=Version)
-            meta = json.loads(fetch(f"{root}/{version}/json"))
-        file = universal(meta, python)
-        if file:
-            return version, file["filename"], file["url"], file["digests"]["sha256"], False
     if native:
         filename = native["file_name"]
-        url = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE}/full/{filename}"
-        return native["version"], filename, url, native["sha256"], True
-    raise ValueError(
-        f"{req} has no compatible pure wheel or Pyodide build for Python {python}. Try pinning another release."
-    )
-
-
-def resolve(requirements: list[str], lock: dict) -> dict[str, Wheel]:
-    python, index = lock["info"]["python"], lock["packages"]
-    env = dict(
-        python_version=".".join(python.split(".")[:2]),
-        python_full_version=python,
-        implementation_version=python,
-        implementation_name="cpython",
-        os_name="posix",
-        sys_platform="emscripten",
-        platform_system="Emscripten",
-        platform_machine="wasm32",
-        platform_release="",
-        platform_version="",
-        platform_python_implementation="CPython",
-    )
-    queue = deque((Requirement(r), True) for r in requirements)
-    wheels, extras = {}, {}
-    total = 0
-    while queue:
-        req, main = queue.popleft()
-        if req.url:
-            raise ValueError("Only named package requirements from PyPI are supported")
-        name = canonicalize_name(req.name)
-        if req.marker and not req.marker.evaluate({**env, "extra": ""}):
-            continue
-        if name not in wheels:
-            if len(wheels) >= 64:
-                raise ValueError("More than 64 dependencies")
-            v, filename, url, sha, builtin = select(req, index, python, main)
-            if not re.fullmatch(r"[\w.+-]+\.whl", filename):
-                raise ValueError("Unexpected wheel filename")
-            data = fetch(url, sha)
-            total += len(data)
-            if total > LIMIT:
-                raise ValueError("Combined wheels exceed 96 MiB")
-            wheels[name] = Wheel(name, v, filename, url, sha, builtin, data)
-        wheel = wheels[name]
-        if not req.specifier.contains(wheel.version):
-            raise ValueError(
-                f"{req} conflicts with {name}=={wheel.version}. Pin a compatible version with --with."
-            )
-        if name in extras and req.extras <= extras[name]:
-            continue
-        extras.setdefault(name, set()).update(req.extras)
-        meta = wheel.metadata()
-        if not SpecifierSet(meta.get("Requires-Python", "")).contains(python):
-            raise ValueError(
-                f"{name} requires Python {meta['Requires-Python']}, the runtime uses {python}"
-            )
-        dependencies = (
-            index[name]["depends"] if wheel.builtin else meta.get_all("Requires-Dist", [])
+        build = (
+            native["version"],
+            filename,
+            for_target(python).cdn + filename,
+            native["sha256"],
+            True,
         )
-        for dep in dependencies:
-            child = Requirement(dep)
-            if not child.marker or any(
-                child.marker.evaluate({**env, "extra": x}) for x in ["", *req.extras]
-            ):
-                child.marker = None
-                queue.append((child, False))
-    return wheels
+        if native.get("package_type") == "cpython_module":
+            yield build
+            return
+        if not main or locked:
+            yield build
+    if locked:
+        return
+    releases, choices = matching_releases(req)
+    yielded = 0
+    fallback = None
+    for i, (_, label) in enumerate(choices):
+        files = releases[label]
+        wheel = universal({"urls": files}, python) or wasm_wheel(files, python)
+        if wheel:
+            yield label, wheel["filename"], wheel["url"], wheel["digests"]["sha256"], False
+            yielded += 1
+        if native and main and not i:
+            yield build
+        # A dependency's latest source archive can exceed the offline budget.
+        # In task-only mode look for the newest small, compatible release with
+        # a statically identifiable Python implementation. Probe just one.
+        if (
+            (not i or (optional_sources and not fallback and not yielded))
+            and not wheel
+            and source
+            and not native
+        ):
+            source_file = next(
+                (
+                    f
+                    for f in files
+                    if f["filename"].endswith((".tar.gz", ".zip"))
+                    and not f.get("yanked")
+                    and f.get("packagetype") == "sdist"
+                    and SpecifierSet(f.get("requires_python") or "").contains(python)
+                ),
+                None,
+            )
+            if source_file:
+                release = (
+                    label,
+                    source_file["filename"],
+                    source_file["url"],
+                    source_file["digests"]["sha256"],
+                    False,
+                )
+                if not i and not any(f["filename"].endswith(".whl") for f in files):
+                    yield release
+                    return
+                # Some packages publish a platform-tagged wheel solely for a
+                # build step such as translations. Look for an importable CLI
+                # in a small source archive, never execute its backend.
+                if (main or optional_sources) and source_file.get("size", LIMIT) <= 8 << 20:
+                    fallback = OptionalSources(release, python_only=optional_sources)
+        if yielded >= 5:
+            return
+    if native and main and not choices:
+        yield build
+    if fallback and not yielded:
+        yield fallback
+
+
+def unavailable(req, python):
+    return f"{req} has no compatible pure Python archive, WebAssembly wheel or Pyodide build for Python {python}. Check the version or try a different --python target."
+
+
+def select(req, index, python, main):
+    """Wheel-only lookup used by the command catalog."""
+    result = next(candidates(req, index, python, main=main, source=False), None)
+    if result is None:
+        raise ValueError(unavailable(req, python))
+    return result
+
+
+def acquire(name, item):
+    probe = isinstance(item, OptionalSources)
+    partial = probe and item.python_only
+    version, filename, url, sha, builtin = item.release if probe else item
+    if not re.fullmatch(r"[\w.+-]+\.(whl|zip|tar\.gz)", filename):
+        raise ValueError("Unexpected package filename")
+    data = fetch(url, sha)
+    source_digest = ""
+    if not builtin and not filename.endswith(".whl"):
+        from .sdist import repack
+
+        try:
+            data = repack(data, name, version, python_only=partial, probe=probe)
+            if data is None:
+                return None
+        except ValueError as exc:
+            raise ValueError(f"Cannot use {name} source without a build step: {exc}") from exc
+        source_digest = sha
+        sha = hashlib.sha256(data).hexdigest()
+        filename = f"{name}-{version}-sources.zip"
+    return Wheel(name, version, filename, url, sha, builtin, data, source_digest, partial)
+
+
+def resolve(
+    requirements, lock, *, hints=None, omitted=None, local=None, skipped_hints=None, pinned=()
+):
+    from .resolver import Resolver
+
+    return Resolver(lock, hints, omitted).resolve(requirements, local, skipped_hints, pinned)

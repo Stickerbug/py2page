@@ -1,0 +1,252 @@
+{
+  "offline": true,
+  "protocol": "file:",
+  "issues": [],
+  "checks": [
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "TODO",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 227,
+      "sha256": "e9fac7acec7db3b1ca65a45829335d03ddb3e7ce3760e507c1d068bbb89e51b4"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "TODO",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 111,
+      "sha256": "87abd103de26cf9ad072b24217404d4c10103b513bba7662d2642f85eff31723"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "中文",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 30,
+      "sha256": "0c3970eef4f13f1d60804da883cd4877e16b987b6cef3ebf58417c6319d45cd2"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "--glob",
+        "*.txt",
+        "--ignore-case",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "TODO",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 86,
+      "sha256": "8da93065e7dcc5ff58578d92e5641a89d58558405097961342f8cd866d23d481"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "--glob",
+        "*.txt",
+        "--ignore-case",
+        "-l",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "TODO",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 32,
+      "sha256": "663c1915460632cfd4e8269a3e1c811059cf571cb3ad519525874862799e4a8f"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "--glob",
+        "*.txt",
+        "--ignore-case",
+        "-c",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "TODO",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 36,
+      "sha256": "b304a6c25bc7f5c734a270bdb2dea440347ad846ad80af4050c65f43603aa20d"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "--glob",
+        "*.txt",
+        "--ignore-case",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-e",
+        "to.o\\s",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 86,
+      "sha256": "8da93065e7dcc5ff58578d92e5641a89d58558405097961342f8cd866d23d481"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "--glob",
+        "*.txt",
+        "--ignore-case",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-e",
+        "absent",
+        "."
+      ],
+      "rc": 1,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "TODO",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 227,
+      "sha256": "e9fac7acec7db3b1ca65a45829335d03ddb3e7ce3760e507c1d068bbb89e51b4"
+    },
+    {
+      "tool": "rg",
+      "argv": [
+        "--no-heading",
+        "--color=never",
+        "--no-mmap",
+        "--threads=1",
+        "--glob",
+        "*.rs",
+        "-n",
+        "-H",
+        "--sort",
+        "path",
+        "-F",
+        "-e",
+        "pub fn ",
+        "."
+      ],
+      "rc": 0,
+      "bytes": 32462,
+      "sha256": "cbaad3124766ea809a943a7edf02ee1f85a4990e094fa2b74329005be7faafe5",
+      "source": "ripgrep/crates",
+      "inputs": 136,
+      "matches": 417,
+      "matchedFiles": 33
+    },
+    {
+      "tool": "gofmt",
+      "files": {
+        "src/a/main.go": "c656e7fc6effb4b092e16bdacde91e659f67ec08eca21dae67f55f483898d799",
+        "src/中文/main.go": "c060c07cec30224a6f146bd6a431e81bbde3510c6deb9133acfc480df488522c"
+      }
+    },
+    {
+      "tool": "shfmt",
+      "files": {
+        "a/main.sh": "398a7a23af7561f4965bb41398c8a0d5921647b38309aba44294001258ac2d10",
+        "中文/main.sh": "9a070634bb8fdaf1567e66f489682362b70a07a80c05446d41ec6b41c34c1083"
+      }
+    },
+    {
+      "tool": "inventory",
+      "files": {
+        "result/copies/sample.bin": "dc404a613fedaeb54034514bc6505f56b933caa5250299ba7d094377a51caa46",
+        "result/copies/空.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "result/manifest.json": "c353d5124988e496f4a86eb61601940719e328f080222d132bc251f510973dd9",
+        "summary.txt": "c7ec7e95e485b6df0b537a5dd5622af3610d75bd0b793eb34379fed812968c9e"
+      }
+    }
+  ],
+  "chromium": "158.0.8127.0",
+  "reference": "ripgrep 15.2.0 (rev e89fff89ac)",
+  "go": "go version go1.27.5 linux/amd64",
+  "shfmt": "v3.12.0"
+}

@@ -1,0 +1,16 @@
+package,version,command,repository
+typedoc,0.28.20,typedoc --json api.json src.ts,https://www.npmjs.com/package/typedoc
+@commitlint/cli,21.3.0,commitlint --config rules.json --edit change.txt,https://www.npmjs.com/package/@commitlint/cli
+@stoplight/spectral-cli,6.17.1,spectral lint --ruleset rules.yaml api.json --format json,https://www.npmjs.com/package/@stoplight/spectral-cli
+@json2csv/cli,7.0.8,json2csv -i stock.json -o result.csv,https://www.npmjs.com/package/@json2csv/cli
+babel-minify,0.5.2,minify hello.js --out-file packed.js,https://www.npmjs.com/package/babel-minify
+csscomb,4.3.0,csscomb -c style.json card.css,https://www.npmjs.com/package/csscomb
+string-width-cli,4.0.0,string-width '海風 A',https://www.npmjs.com/package/string-width-cli
+jscodeshift,17.4.1,jscodeshift --run-in-band -t rename.js library.js,https://www.npmjs.com/package/jscodeshift
+topojson-client,3.1.0,topo2geo trees=trees.json,https://www.npmjs.com/package/topojson-client
+jsesc,3.1.0,jsesc 'Crème ♥',https://www.npmjs.com/package/jsesc
+rehype-cli,12.0.1,rehype story.html -o page.html,https://www.npmjs.com/package/rehype-cli
+replace-in-file,9.0.0,replace-in-file Violet Amber colors.txt,https://www.npmjs.com/package/replace-in-file
+gzip-size-cli,5.1.0,gzip-size --raw text.txt,https://www.npmjs.com/package/gzip-size-cli
+@graphql-codegen/cli,8.0.0,graphql-codegen --config codegen.json,https://www.npmjs.com/package/@graphql-codegen/cli
+docco,0.9.2,docco handbook.js --output pages,https://www.npmjs.com/package/docco

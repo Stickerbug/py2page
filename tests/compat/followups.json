@@ -1,0 +1,169 @@
+{
+  "ansible-core": {
+    "adapt": true
+  },
+  "cfn-lint": {
+    "adapt": true
+  },
+  "check-jsonschema": {
+    "version": "0.25.0"
+  },
+  "csv2sqlite": {
+    "example": "python -m csv2sqlite.cli sales.csv store.sqlite sales"
+  },
+  "csvtomd": {
+    "adapt": true
+  },
+  "csvtotable": {
+    "version": "2.1.1"
+  },
+  "csvw": {
+    "dependencies": [
+      "frictionless"
+    ]
+  },
+  "darglint2": {
+    "adapt": true
+  },
+  "datamodel-code-generator": {
+    "dependencies": [
+      "black",
+      "isort"
+    ]
+  },
+  "epub2txt": {
+    "example": "epub2txt --filename story.epub"
+  },
+  "fiona": {
+    "example": "fio bounds",
+    "stdin": true
+  },
+  "hatch": {
+    "adapt": true
+  },
+  "httpie": {
+    "example": "http --offline --ignore-stdin --print=B POST https://example.invalid/orders item=birch qty:=4"
+  },
+  "img2pdf": {
+    "adapt": true
+  },
+  "ini2toml": {
+    "adapt": true
+  },
+  "libcst": {
+    "version": "1.8.6"
+  },
+  "markitdown": {
+    "version": "0.0.2"
+  },
+  "mkdocs": {
+    "adapt": true
+  },
+  "nb-clean": {
+    "version": "4.0.1"
+  },
+  "nbconvert": {
+    "dependencies": [
+      "distutils",
+      "ipython_genutils",
+      "jinja2==3.0.3",
+      "mistune==0.8.4"
+    ],
+    "python": "3.11",
+    "task_only": true,
+    "version": "5.6.1"
+  },
+  "nbqa": {
+    "dependencies": [
+      "black"
+    ],
+    "helpers": true,
+    "task_only": true
+  },
+  "pdf2docx": {
+    "python": "3.13",
+    "task_only": true,
+    "version": "0.5.8"
+  },
+  "pdfly": {
+    "adapt": true
+  },
+  "pdfplumber": {
+    "adapt": true
+  },
+  "pelican": {
+    "dependencies": [
+      "markdown"
+    ],
+    "task_only": true,
+    "version": "4.8.0"
+  },
+  "pipreqs": {
+    "adapt": true
+  },
+  "poetry": {
+    "adapt": true
+  },
+  "pptx2md": {
+    "adapt": true
+  },
+  "prance": {
+    "dependencies": [
+      "openapi-spec-validator"
+    ]
+  },
+  "pre-commit": {
+    "adapt": true
+  },
+  "pyang": {
+    "adapt": true
+  },
+  "pybtex": {
+    "example": "pybtex --style-language python references.aux"
+  },
+  "pygount": {
+    "helpers": true,
+    "public_env": {
+      "GIT_PYTHON_REFRESH": "quiet"
+    },
+    "task_only": true
+  },
+  "pylama": {
+    "adapt": true
+  },
+  "pymupdf": {
+    "python": "3.13",
+    "version": "1.26.3"
+  },
+  "rst2ansi": {
+    "dependencies": [
+      "docutils==0.21.2"
+    ]
+  },
+  "ruff": {
+    "tool": "ruff"
+  },
+  "snakefmt": {
+    "adapt": true
+  },
+  "sqlfluff": {
+    "adapt": true
+  },
+  "srt": {
+    "example": "srt-fixed-timeshift --seconds 1"
+  },
+  "tox": {
+    "adapt": true
+  },
+  "xlrd": {
+    "example": "runxlrd.py show demo.xls",
+    "version": "1.2.0"
+  },
+  "ydiff": {
+    "example": "ydiff --color=never",
+    "stdin": true
+  },
+  "yq": {
+    "adapt": true
+  }
+}

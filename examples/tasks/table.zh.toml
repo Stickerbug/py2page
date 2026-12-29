@@ -1,0 +1,23 @@
+script = "table.py"
+title = "CSV 表格工具"
+description = "按列排序、筛选行，或分组计算合计。"
+sample = "orders.csv"
+language = "zh"
+examples = [
+  "table.py orders.csv -o sorted.csv sort --column Sales --order descending",
+  "table.py orders.csv -o selected.csv filter --column Region --equals West",
+  "table.py orders.csv -o totals.csv summary --group-by Region --column Sales",
+]
+
+[fields."--column"]
+label = "列名"
+
+[fields."--order"]
+label = "排序方式"
+optionLabels = { ascending = "升序", descending = "降序" }
+
+[fields."--equals"]
+label = "匹配值"
+
+[fields."--group-by"]
+label = "分组列"

@@ -1,0 +1,171 @@
+{
+  "chromium": "158.0.8127.0",
+  "offline": true,
+  "requests": 0,
+  "tools": {
+    "jq": {
+      "native": "jq-1.8.2",
+      "bytes": 672705,
+      "checks": [
+        {
+          "command": "jq -r '.[] | .name'",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "1d232a33b394966da3156ea8fcfd2612367ece07513c56ebc435e2e3929f58ff"
+        },
+        {
+          "command": "jq -r '.[] | .name'",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "d29fa080350ea0a1853419e5c187cb206fa5b787d00ef295fe85059e190c90b9"
+        },
+        {
+          "command": "jq -r length",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+        },
+        {
+          "command": "jq -c 'map(select(.stock > 0))'",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "afe5107516b05ccf9c3ae075c06dcb3de058f4ca1a191e392c7c7799361be9d1"
+        },
+        {
+          "command": "jq -S 'sort_by(.price)'",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "6eef0f9a178719bf8c4a67193e75ceca8549755422bd2b9699a42f640891049b"
+        },
+        {
+          "command": "jq -S length",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2"
+        },
+        {
+          "command": "jq --arg who 'New York' -r '.[] | select(.city == $who) | .name'",
+          "file": "result.txt",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "c4b7d45359e10813d1787293eb7ffa9a074e837fcf99c0281610eab5fe907e79"
+        },
+        {
+          "command": "jq -rc .city place.json",
+          "file": "result.txt",
+          "input": "sample",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "d8426862f6952aac2dbd803ea6b57fbefaa26ab7a89b880e17751cd378746aef"
+        },
+        {
+          "command": "jq -rc .city place.json",
+          "file": "result.txt",
+          "input": "replacement",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "4b9f811d3cf02fa0414d08aa15e8166127a5866f35989b2048375ec1efff1300"
+        }
+      ]
+    },
+    "esbuild": {
+      "native": "0.28.2",
+      "bytes": 3785958,
+      "checks": [
+        {
+          "command": "esbuild --loader=ts --minify",
+          "file": "output.js",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "1843032b2ea8dfa33b2f8e2c0a179d9a9e218611ab7d6815df1baf6abee748fd"
+        },
+        {
+          "command": "esbuild --loader=ts --minify",
+          "file": "output.js",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "deabee3ea7ad472b13a8870fec30b2f4711a5ca5dcf1a8e6b695253285189a96"
+        },
+        {
+          "command": "esbuild --loader=js --target=es2019 --format=esm",
+          "file": "output.js",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "de27d4389a01642a642cc98f085c77ec8a791cced194ad6dbed59bc72f793227"
+        },
+        {
+          "command": "esbuild --loader=css --minify",
+          "file": "output.css",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "9e6c7a21e1a34d87fcc5ecce1de3df55e082a692ab369a0d693a5cc48a849102"
+        },
+        {
+          "command": "esbuild app.ts --minify --outfile=out.js",
+          "file": "out.js",
+          "input": "sample",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "0cceaa97b9f4089b9b4a0dcea3674c3c6169c61dce750dee32958d4a008df0ed"
+        },
+        {
+          "command": "esbuild app.ts --minify --outfile=out.js",
+          "file": "out.js",
+          "input": "replacement",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "20b8b5c01f64c83c384838177bcdae984efb7162a77073ba605f5d9dfe1f5a14"
+        }
+      ]
+    },
+    "ruff": {
+      "native": "ruff 0.17.8",
+      "bytes": 3716193,
+      "checks": [
+        {
+          "command": "ruff format --line-length 88 -",
+          "file": "formatted.py",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "f3f68df31e3367e574a3e7566588a578f1713171b00dc2795f4687e574fdb710"
+        },
+        {
+          "command": "ruff format --line-length 52 -",
+          "file": "formatted.py",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "6c8a69a530c98146b6130d57088a445bedffdcb76d841fe61672028e95c5f771"
+        },
+        {
+          "command": "ruff check --select F,I -",
+          "file": "diagnostics.json",
+          "comparison": "diagnostics",
+          "exit": 1,
+          "sha256": "6a041f240eca3434c9b9e56991e5f3452806880cb163a09ddd7f87b6f7781063"
+        },
+        {
+          "command": "ruff format demo.py",
+          "file": "demo.py",
+          "input": "sample",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "2b5abe2e6cb7bc37030b3797873a7432cc197209ead9f3e823b5c56e71ffbb8b"
+        },
+        {
+          "command": "ruff format demo.py",
+          "file": "local.py",
+          "input": "replacement",
+          "comparison": "bytes",
+          "exit": 0,
+          "sha256": "b80792336156c7b0f7fe02eeef24610d2d52a10d1810397744471d1dc5738180"
+        }
+      ]
+    }
+  }
+}

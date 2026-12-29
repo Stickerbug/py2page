@@ -1,0 +1,13 @@
+package = "yq==4.4.5"
+example = "yq .name store.yaml"
+sample = "store.yaml"
+language = "zh"
+title = "查询 YAML"
+description = "输入 .name 查看商品名，或改成 .units 查询库存。"
+action = "运行查询"
+
+[fields.arg1]
+label = "查询表达式"
+
+[fields.arg2]
+label = "YAML 文件"

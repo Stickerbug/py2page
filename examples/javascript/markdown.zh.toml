@@ -1,0 +1,7 @@
+npm = "marked@18.4.4"
+example = "marked notes.md -o notes.html"
+sample = "notes.md"
+title = "Markdown 转 HTML"
+action = "生成 HTML"
+description = "直接编辑示例，或选择自己的 Markdown 文件，预览后下载 HTML。"
+language = "zh"

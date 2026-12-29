@@ -1,0 +1,15 @@
+package = "sqlparse==0.6.1"
+example = "sqlformat -k upper -r -o formatted.sql query.sql"
+sample = "query.sql"
+language = "zh"
+title = "SQL 格式化"
+description = "统一关键字大小写与查询语句的缩进。"
+action = "格式化 SQL"
+autorun = true
+
+[fields."-r"]
+label = "重新缩进"
+
+[fields."-k"]
+label = "关键字样式"
+optionLabels = { upper = "全部大写", lower = "全部小写", capitalize = "首字母大写" }

@@ -1,0 +1,11 @@
+package,version,command,repository
+unidecode,1.4.0,unidecode notes.txt,https://pypi.org/project/unidecode
+rich,15.0.0,python -m rich.markdown report.md,https://pypi.org/project/rich
+jtbl,1.6.0,jtbl,https://pypi.org/project/jtbl
+sqlitebiter,0.36.3,sqlitebiter -o market.sqlite file prices.csv,https://pypi.org/project/sqlitebiter
+pyang,2.7.1,pyang -f tree orchard.yang,https://pypi.org/project/pyang
+xdoctest,1.3.2,xdoctest arithmetic.py all,https://pypi.org/project/xdoctest
+py2puml,0.11.0,py2puml --path orchard,https://pypi.org/project/py2puml
+snakefmt,2.1.2,snakefmt Snakefile,https://pypi.org/project/snakefmt
+pyinstrument,5.1.4,pyinstrument -r json measure.py,https://pypi.org/project/pyinstrument
+rasterio,1.5.2,rio info icon.png,https://pypi.org/project/rasterio

@@ -1,0 +1,41 @@
+.host-access {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  font-size: 0.825rem;
+}
+.host-access svg {
+  flex: none;
+  color: var(--soft);
+}
+.host-access bdi {
+  flex: 1 1 110px;
+  overflow-wrap: anywhere;
+  font-weight: 560;
+}
+#host-state {
+  color: var(--soft);
+  font-size: 0.75rem;
+}
+.host-access.allowed svg,
+.host-access.allowed #host-state {
+  color: var(--green);
+}
+#revoke-site {
+  margin: -6px -5px -6px 0;
+  padding: 0 6px;
+  color: var(--blue);
+}
+#revoke-site:hover {
+  color: var(--error);
+}
+#canvas .center > .destination {
+  margin: 2px 0;
+}

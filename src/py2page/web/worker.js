@@ -1,30 +1,16 @@
-// A classic Blob worker supports file:// in Chromium. Load ES modules via dynamic import.
-function decode(text) {
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text);
-  const raw = atob(text);
-  const bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  return bytes;
-}
-
-async function inflate(text) {
-  const stream = new Blob([decode(text)]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-
-async function moduleFrom(bytes) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
-  try {
-    return await import(url);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-async function bootstrap(assets) {
-  const files = new Map(
-    await Promise.all(Object.entries(assets).map(async ([name, data]) => [name, await inflate(data)])),
-  );
+// Only immutable resources may cross the boundary between runs. Only the first packet
+// can populate the cache, before the entry point sees files or argv. Never share an instance, heap,
+// Python globals or user-derived response with the next worker.
+async function bootstrap({ assets, packages, runner, compiled, cache, preload }) {
+  const wasm = "pyodide.asm.wasm";
+  const files = new Map();
+  const firstLoad = cache && !(assets[wasm] instanceof Blob);
+  const pending = Object.entries(assets).map(async ([name, asset]) => {
+    if (asset instanceof Blob) return [name, asset];
+    return [name, await inflate(asset)];
+  });
+  for (const [name, data] of await Promise.all(pending)) files.set(name, data);
+  let wasmResponse;
   self.fetch = async (req) => {
     const url = new URL(req.url || String(req), "https://local.invalid/");
     const key = decodeURIComponent(url.pathname.split("/").pop());
@@ -32,66 +18,160 @@ async function bootstrap(assets) {
       throw Error("Offline resource unavailable: " + key);
     }
     const type = key.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
-    return new Response(files.get(key), { headers: { "Content-Type": type } });
+    const response = new Response(files.get(key), { headers: { "Content-Type": type } });
+    if (key === wasm) wasmResponse = response;
+    return response;
   };
-  const [runtime, asm] = await Promise.all(
-    ["pyodide.mjs", "pyodide.asm.mjs"].map((name) => moduleFrom(files.get(name))),
-  );
-  const py = await runtime.loadPyodide({
-    indexURL: "https://local.invalid/",
-    packageBaseUrl: "https://local.invalid/",
-    createPyodideModule: asm.default,
-    lockFileContents: new TextDecoder().decode(files.get("pyodide-lock.json")),
-  });
-  return { py, files };
-}
-
-async function install({ py, files }, packages) {
+  const bytes = async (name) => {
+    const file = files.get(name);
+    return file instanceof Blob ? new Uint8Array(await file.arrayBuffer()) : file;
+  };
+  const [runtime, asm, lock] = await Promise.all([
+    moduleFrom("pyodide.mjs", bytes),
+    moduleFrom(files.has("pyodide.asm.js") ? "pyodide.asm.js" : "pyodide.asm.mjs", bytes),
+    bytes("pyodide-lock.json"),
+  ]);
+  // Keep Pyodide's import setup, including its JS exception bridge. Intercept only
+  // the tracked core response during bootstrap, never a package or user module.
+  const streaming = WebAssembly.instantiateStreaming;
+  if (cache && streaming) {
+    WebAssembly.instantiateStreaming = async (source, imports) => {
+      const response = await source;
+      if (response === wasmResponse && compiled) {
+        try {
+          return { module: compiled, instance: await WebAssembly.instantiate(compiled, imports) };
+        } catch {
+          compiled = null;
+        }
+      }
+      const result = await streaming(response, imports);
+      if (response === wasmResponse) compiled = result.module;
+      return result;
+    };
+  }
+  // The resolver can replace a pure Python runtime dependency with a
+  // compatible PyPI release. Don't make the loader request a second version.
+  const manifest = JSON.parse(new TextDecoder().decode(lock));
+  const unpacked = new Set(packages.filter((p) => !p.builtin).map((p) => p.name));
+  const normalized = (name) => name.toLowerCase().replace(/[-_.]+/g, "-");
+  for (const item of Object.values(manifest.packages)) {
+    item.depends = item.depends.filter((name) => !unpacked.has(normalized(name)));
+  }
+  // Pyodide 0.27 reads its lock by URL. Both loaders see the same offline manifest.
+  const lockFileContents = JSON.stringify(manifest);
+  if (files.has("pyodide.asm.js"))
+    files.set("pyodide-lock.json", new TextEncoder().encode(lockFileContents));
+  let py;
+  try {
+    py = await runtime.loadPyodide({
+      indexURL: "https://local.invalid/",
+      packageBaseUrl: "https://local.invalid/",
+      createPyodideModule: asm.default,
+      lockFileContents,
+    });
+  } finally {
+    if (streaming) WebAssembly.instantiateStreaming = streaming;
+    wasmResponse = null;
+  }
+  let expanded;
+  if (firstLoad) {
+    // Avoid retaining a second copy of a large wheel collection.
+    let budget = 32 * 1024 * 1024;
+    expanded = { ...assets };
+    for (const [name, data] of files) {
+      if (data.byteLength <= budget) {
+        expanded[name] = new Blob([data]);
+        budget -= data.byteLength;
+      }
+    }
+  }
   const builtins = packages.filter((p) => p.builtin).map((p) => p.name);
   if (builtins.length) await py.loadPackage(builtins);
   for (const p of packages) {
-    if (!p.builtin) py.unpackArchive(files.get(p.file), "zip", { extractDir: "/pkgs" });
+    if (!p.builtin) py.unpackArchive(await bytes(p.file), "zip", { extractDir: "/pkgs" });
   }
   files.clear();
-  return py;
+  await py.runPythonAsync(runner);
+  if (preload && typeof prepareMedia === "function") prepareMedia(py);
+  try {
+    self.postMessage({ prepared: true, expanded, compiled });
+  } catch {
+    // Some file origins disallow structured cloning of a compiled module.
+    self.postMessage({ prepared: true, expanded });
+  }
+  const childRuntime =
+    typeof createHelperRunner === "function"
+      ? { assets: expanded || assets, packages, runner, compiled, cache: false, preload: false }
+      : null;
+  return { py, childRuntime };
 }
 
-// Warm only the runtime. The next message supplies the command and the input.
-let ready;
+let ready, resume;
 self.onmessage = async ({ data: job }) => {
   if (job.assets) {
-    ready = bootstrap(job.assets).catch((error) => ({ error }));
+    ready = bootstrap(job).catch((error) => ({ error }));
+    resume?.();
     return;
   }
   try {
-    const runtime = await ready;
-    if (runtime.error) throw runtime.error;
-    const py = await install(runtime, job.packages);
+    if (job.media) {
+      if (await stageMedia(job)) {
+        const files = [];
+        await processMedia(job, files);
+        self.postMessage({ files, rc: 0, logs: "" });
+        return;
+      }
+      if (!ready) {
+        self.postMessage({ phase: "runtime" });
+        await new Promise((resolve) => {
+          resume = resolve;
+        });
+      }
+    }
+    const { py, error, childRuntime } = await ready;
+    if (error) throw error;
     const fs = py.FS;
     fs.mkdirTree("/src");
     fs.mkdirTree("/work");
-    for (const [path, source] of Object.entries(job.sources)) {
-      fs.writeFile("/src/" + path, decode(source));
-    }
-    for (const { path, bytes } of job.inputs) {
-      if (path.split("/").some((p) => !p || p === "." || p === "..")) throw Error("Invalid input path");
-      const file = "/work/" + path;
+    function write(root, path, data) {
+      if (/[\\:\x00-\x1f]/.test(path) || path.split("/").some((p) => !p || p === "." || p === ".."))
+        throw Error("Invalid input path");
+      const file = root + "/" + path;
       fs.mkdirTree(file.substring(0, file.lastIndexOf("/")));
-      fs.writeFile(file, bytes);
+      fs.writeFile(file, data);
+    }
+    for (const [path, source] of Object.entries(job.sources)) write("/src", path, decode(source));
+    const paths = new Set();
+    for (const { path, bytes, blob } of job.inputs) {
+      if (paths.has(path)) throw Error("Duplicate input path: " + path);
+      paths.add(path);
+      write("/work", path, blob ? new Uint8Array(await blob.arrayBuffer()) : bytes);
     }
     self.postMessage({ phase: "running" });
+    if (job.helpers && childRuntime && !job.config.child) {
+      py.globals.set(
+        "_browser_child",
+        createHelperRunner(childRuntime, job.sources, job.helperSource, fs, job.toolAssets),
+      );
+      job.config.helpers = job.helpers;
+    }
     py.globals.set("_payload", JSON.stringify(job.config));
-    const result = JSON.parse(await py.runPythonAsync(job.runner + "\nexecute(_payload)"));
+    const media = job.config.entry.kind === "media";
+    const result = media
+      ? await executeMedia(py, job)
+      : JSON.parse(await py.runPythonAsync("execute(_payload)"));
     if (result.error) {
       self.postMessage(result);
       return;
     }
+    if (job.config.child) return returnChildResult(result, fs);
     const files = result.files.map((name, i) => ({
       name,
       bytes: fs.readFile("/__results/" + i),
     }));
-    const zip = files.length > 1 ? fs.readFile("/__results/all") : null;
-    const transfer = files.map((f) => f.bytes.buffer);
+    if (media) await processMedia(job, files);
+    const zip = result.archive || files.length > 1 ? fs.readFile("/__results/all") : null;
+    const transfer = files.filter((f) => f.bytes).map((f) => f.bytes.buffer);
     if (zip) transfer.push(zip.buffer);
     self.postMessage({ ...result, files, zip }, transfer);
   } catch (error) {

@@ -1,79 +1,77 @@
 # py2page
 
-**把 Python 命令行工具打包成离线网页。** 把生成的 HTML 文件发给同事或朋友，双击就能用。对方不用装 Python，不用启动服务器，文件留在自己的电脑上。
+**把命令行工具变成一个 HTML 文件。** 收到文件的人双击打开，就能在浏览器里改参数、处理文件、下载结果。支持离线使用，无需安装 Python 或启动服务器。
 
-**[下载离线示例](docs/try/palette.zip?raw=1)** · [快速开始](#快速开始) · [palette.py](examples/palette.py) · [English](README.md)
+~~~sh
+py2page build my_tool.py
+~~~
 
-<p>
+**[试用 YAML ↔ JSON 双向转换 · 281 KiB ZIP](docs/try/convert-zh.zip?raw=1)** · [下载 Python 调色板](docs/try/palette.zip?raw=1) · [实测命令](docs/compatibility.zh-CN.md) · [English](README.md)
+
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo.png">
-  <img src="docs/demo.gif" width="960" alt="离线网页运行 palette.py，从橙色切换到蓝色，重新生成山景和色卡，再下载 palette.svg。">
+  <img src="docs/demo.gif" width="960" alt="断网打开 palette.py 生成的网页。选中蓝色后重新绘制山景，点击下载保存 SVG。">
 </picture>
-</p>
 
-解压下载的示例（6.2 MiB），用 Chrome 或 Edge 打开 **palette.html**。点一下蓝色色块，按 **Create palette** 重新绘制山景，再点 **Download** 下载 SVG。[动图由断网浏览器实录](tools/record_demo.py)，已剪短等待时间。[查看静态图](docs/demo.png)。
+下载示例后解压，用 Chrome 或 Edge 打开里面的 HTML。上图是 [palette.py](examples/palette.py) 在断网 Chromium 中的[实际操作录像](tools/record_demo.py)，已剪短等待时间。
 
 ## 快速开始
 
-如果已安装 [uv](https://docs.astral.sh/uv/) 和 Git，可以直接在空目录执行这条命令。
-
-~~~sh
-uvx --from git+https://github.com/Stickerbug/py2page py2page demo --open
-~~~
-
-也可以下载源码，在根目录用 Python 3.11 或更高版本的虚拟环境执行下面两行命令。
+准备 Python 3.11 或更新版本，在源码根目录执行以下两条命令。
 
 ~~~sh
 python -m pip install .
-py2page demo --open
+py2page demo --compact --fast-start --language zh --open
 ~~~
 
-首次构建需要联网获取浏览器版 Python。浏览器没有自动打开时，双击当前目录里的 `palette.html`。**分享时只需要发这一个文件。**
+首次构建会下载运行环境。以后只需要把 **`palette.html`** 发给别人。也可以试试[库存处理脚本](examples/restock.py)，运行 `py2page build examples/restock.py -s examples/commands/store.yaml`，打开网页调整补货阈值，下载 `restock.csv`。
 
-### 换成你的脚本
+想从现成工具开始，可以用 `py2page demo --list csv` 搜索[实测示例](docs/compatibility.zh-CN.md)。运行 `py2page demo pysubs2 --language zh --open` 试用字幕转换，或用 `py2page demo pysubs2 --export captions` 导出可编辑配置和样本。
+
+## 已经有能用的命令
+
+把示例命令交给生成器。下面这条命令会生成文件选择区、以秒为单位的时间偏移输入框和输出格式菜单。
 
 ~~~sh
-py2page build examples/palette.py --open
+py2page build --package pysubs2==1.9.1 \
+  -e "pysubs2 --shift 1s --to vtt coast.srt" \
+  -s examples/coast.srt --language zh -o captions.html
 ~~~
 
-安装后在源码根目录执行，或把 `examples/palette.py` 换成你自己的脚本路径。py2page 会读取常见的 `argparse` 参数，自动生成表单。[示例脚本](examples/palette.py) 只用了 Python 标准库。动图里的页面还用了[几行配置](examples/palette.toml)来调整文案，并在打开时自动生成第一张图。
-
-### 把一条常用命令做成网页
-
-~~~sh
-py2page build --package pysubs2==1.9.1 --example "pysubs2 --shift 1s --to vtt coast.srt" --sample examples/coast.srt --open
-~~~
-
-`coast.srt` 变成可替换的字幕文件，`--shift 1s` 变成以秒为单位的数值输入框，`--to vtt` 变成格式菜单。省略 `--sample`，让使用者自己选文件。
-
-## 实际示例
-
-点击截图查看配置。要生成左边的中文版字幕工具，在源码根目录运行 `py2page build -c examples/subtitles.zh.toml --open`。
+多写几条 `-e` 就能在同一页面切换任务。用 `--more-options` 展开更多可选参数，用 `--compact` 缩小离线文件。运行 `py2page demo --tasks --language zh --open` 可以体验[排序、筛选和汇总三个 CSV 任务](docs/tasks.md)。
 
 <p>
-  <a href="examples/subtitles.zh.toml"><img width="49%" src="docs/subtitles-zh.png" alt="用 pysubs2 调整时间并导出 WebVTT 字幕"></a>
-  <a href="examples/spreadsheet.toml"><img width="49%" src="docs/spreadsheet.png" alt="用 xlsx2csv 导出工作表并预览 CSV"></a>
+  <a href="examples/subtitles.zh.toml"><img width="49%" src="docs/subtitles-zh.png" alt="调整字幕时间并转换为 WebVTT"></a>
+  <a href="examples/spreadsheet.toml"><img width="49%" src="docs/spreadsheet.png" alt="选择工作表并导出 CSV"></a>
 </p>
 
-| 在源码根目录执行 | 已验证的结果 |
+## 从自己的工具开始
+
+| 已有的程序 | 在源码根目录试用 |
 | --- | --- |
-| `py2page build examples/palette.py` | SVG 与本机 Python 输出逐字节一致 |
-| `py2page build -c examples/subtitles.toml` | pysubs2 1.9.1 调整时间并生成 WebVTT 字幕 |
-| `py2page build -c examples/spreadsheet.toml` | xlsx2csv 0.8.8 导出指定工作表，保留中文和分隔符 |
-| `py2page build -c examples/qr.toml` | segno 1.6.6 生成自定义颜色的 [SVG 二维码](docs/qr.png) |
-| `py2page build -c examples/sql.toml` | sqlparse 0.6.1 调整 SQL 的缩进和关键字大小写 |
-| `py2page build -c examples/black.toml` | Black 26.12.0 在虚拟目录内改写文件，下载格式化后的副本 |
+| [带模块、静态资源和目录输入的 Python 项目](examples/folder-report) | `py2page build -c examples/folder-report/page.toml` |
+| [PyPI 软件包](examples/spreadsheet.toml) | `py2page build -c examples/spreadsheet.toml` |
+| [JavaScript、TypeScript 或 npm](docs/projects.zh-CN.md) | `py2page demo --convert --compact --language zh` |
+| [WASI](docs/inference.zh-CN.md)、[Go、Rust](docs/source.zh-CN.md)、[C 和 C++](docs/c.zh-CN.md) | `py2page build examples/wasi/inventory.go -e "inventory input/"` |
+| [内置工具](docs/gallery.zh-CN.md) | `py2page build --tool jq --compact` |
+| [多种工具合成一个文件](docs/toolbox.zh-CN.md) | `py2page bundle --demo pysubs2 --demo marked --tool jq --language zh -o toolkit.html` |
 
-[自动化验证记录](docs/verification.json)覆盖以上六项具体任务。测试在 Linux Chromium 里断网打开 `file://` 文件，并检查实际下载的结果。每个示例约 8–9 MiB，启动通常需要几秒，取决于设备。已检查[窄屏布局](docs/mobile.png)，尚未验证手机真机、Safari 和 Firefox。
+构建 JS 应用需要 `python -m pip install ".[js]"` 和 Node.js 20+。编译其他语言的源码需要相应工具链。接收 HTML 的人无需安装这些工具。[Git](docs/repository.zh-CN.md)、[GitHub](docs/github.zh-CN.md) 和[媒体处理](docs/browser-media.md)有专用的浏览器工作流，支持范围各不相同。
 
-## 我的工具能用吗？
+[试用五种语言合成的网页（1.48 MiB ZIP）](docs/try/mixed-zh.zip?raw=1) · [查看这份配置](examples/mixed.zh.toml)。可以用 C 画山景、Rust 画柱状图、Go 列文件清单、TypeScript 汇总发货量、JavaScript 转换 YAML。
 
-用 `py2page check examples/palette.py` 静态检查入口和依赖。加 `--json` 可获取结构化结果。最终是否兼容，需要用真实输入确认下载内容。
+## 交付前先验证
 
-- 优先尝试使用标准库、纯 Python 包或兼容的 [Pyodide](https://pyodide.org/) 扩展的小工具。
-- Click、Typer 和自定义参数解析建议提供 `--example`。同目录模块用 `--include helper.py`，额外依赖用 `--with 包名==版本`。
-- 当前版本不适合依赖外部程序、桌面窗口、网络服务、多进程或缺少 WebAssembly 构建的原生库的工具。
+`check` 用来检查项目。为可信的示例加上 `--verify`，构建器就会在断网 Chromium 里执行命令并检查下载内容。
 
-**只打包可以公开的内容。** 源码、命令参数和显式指定的样例都会写入 HTML。分享前请检查第三方代码和许可。离线网页能执行代码，请只打开可信来源的文件。
+~~~sh
+python -m pip install ".[verify]"
+python -m playwright install chromium
+py2page build -c examples/subtitles.toml --verify --expect-file coast.vtt --expect "00:00:02.000"
+~~~
 
-[配置与限制](docs/guide.md) · [设计说明](docs/design.md) · [贡献指南](CONTRIBUTING.md) · [MIT 许可](LICENSE) · [第三方声明](docs/notices.md)
+`--adapt` 会实际运行 Python 或 JavaScript 示例，遇到部分依赖、运行时和输出路径问题时自动重试。[查看哪些任务直接通过、需要调整或仍然失败](docs/compatibility.zh-CN.md)。每个结果仅代表实测的版本、输入和命令。
+
+打包时请使用可公开的样本。网页里包含源码、参数、依赖和样例文件。分发前检查许可证，只打开可信来源的 HTML。原生可执行文件、桌面窗口和网络服务在浏览器里常常受到限制。
+
+[构建示例](docs/projects.zh-CN.md) · [使用指南](docs/guide.md) · [应用集](docs/gallery.zh-CN.md) · [CI 与 Agent](docs/automation.md) · [设计](docs/design.md) · [贡献](CONTRIBUTING.md) · [MIT](LICENSE) · [第三方许可](docs/notices.md)

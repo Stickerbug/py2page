@@ -1,0 +1,11 @@
+package = "tabulate==0.9.0"
+title = "表格导出"
+description = "将 CSV 转成可直接粘贴的表格代码。"
+language = "zh"
+action = "导出表格"
+sample = "orders.csv"
+examples = [
+  "tabulate -1 -s, -f github -o orders.md orders.csv",
+  "tabulate -1 -s, -f html -o orders.html orders.csv",
+  "tabulate -1 -s, -f latex -o orders.tex orders.csv",
+]

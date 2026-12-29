@@ -1,0 +1,47 @@
+# A single offline file built from C, Rust, Go, TypeScript and an npm package.
+[tools.horizon]
+script = "commands/horizon.c"
+example = "horizon --sky '#233875' --horizon '#ff9863' --seed 42 -rs -o landscape.bmp"
+notice = "commands/notices/zig.txt"
+title = "山景壁纸"
+description = "选择天空和地平线的颜色，生成一张 BMP 壁纸。"
+action = "绘制壁纸"
+stdin = false
+[tools.horizon.fields."--seed"]
+min = 0
+max = 999999999
+
+[tools.chart]
+script = "commands/bars.rs"
+example = "bars week.csv --title 'Weekly orders' --color '#3659eb' --output chart.svg"
+sample = "commands/week.csv"
+notice = "commands/notices/rust.txt"
+offline_build = true
+title = "柱状图"
+description = "用两列 CSV 中的名称和数量绘制 SVG 柱状图。"
+action = "生成图表"
+
+[tools.inventory]
+script = "wasi/inventory.go"
+example = "inventory input/"
+sample = ["wasi/hello.sh", "wasi/second.sh"]
+stdout = "summary.txt"
+notice = "commands/notices/go.txt"
+offline_build = true
+title = "文件清单"
+description = "统计文件夹中各文件的字节数，生成清单和文件副本。"
+action = "生成清单"
+
+[tools.totals]
+script = "javascript/amounts.ts"
+notice = "commands/notices/project.txt"
+example = "node amounts.ts shipments.json -o totals.json"
+sample = "javascript/shipments.json"
+title = "发货汇总"
+description = "按地区汇总发货箱数，导出 JSON。"
+action = "汇总箱数"
+
+[tools.convert]
+npm = "yamljs@0.3.0"
+examples = ["yaml2json city.yml", "json2yaml city.json"]
+sample = ["javascript/convert/city.yml", "javascript/convert/city.json"]

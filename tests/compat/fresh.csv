@@ -1,0 +1,21 @@
+package,version,command,repository
+numpy,2.4.6,f2py -h sum.pyf sum.f90,https://pypi.org/project/numpy
+flask,3.1.3,flask --app app routes,https://pypi.org/project/flask
+ipython,9.19.1,ipython --quick --no-banner tally.py,https://pypi.org/project/ipython
+tabulate,0.10.0,tabulate --header --format github sales.tsv,https://pypi.org/project/tabulate
+natsort,8.4.0,natsort,https://pypi.org/project/natsort
+genson,1.4.0,genson orders.json,https://pypi.org/project/genson
+invoke,3.0.3,invoke --list,https://pypi.org/project/invoke
+twine,7.0.0,twine check flower-1.2-py3-none-any.whl,https://pypi.org/project/twine
+pybtex,0.26.1,pybtex references.aux,https://pypi.org/project/pybtex
+docstr-coverage,2.3.2,docstr-coverage --fail-under 0 area.py,https://pypi.org/project/docstr-coverage
+pipreqs,0.6.0,pipreqs --print --mode no-pin --use-local src/,https://pypi.org/project/pipreqs
+poetry,2.5.4,poetry check,https://pypi.org/project/poetry
+tox,4.71.1,tox list,https://pypi.org/project/tox
+libcst,1.10.0,python -m libcst.tool print guess.py,https://pypi.org/project/libcst
+cfn-lint,1.64.0,cfn-lint stack.yaml,https://pypi.org/project/cfn-lint
+cython,3.3.2,cython -3 area.pyx -o area.c,https://pypi.org/project/cython
+commitizen,4.21.2,cz check --commit-msg-file change.txt,https://pypi.org/project/commitizen
+bump-my-version,1.9.1,bump-my-version show current_version,https://pypi.org/project/bump-my-version
+csv2sqlite,0.3.0,csv2sqlite sales.csv store.sqlite sales,https://pypi.org/project/csv2sqlite
+jsonschema-gentypes,2.13.0,jsonschema-gentypes --json-schema report.json --python report.py,https://pypi.org/project/jsonschema-gentypes

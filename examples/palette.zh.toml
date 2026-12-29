@@ -1,0 +1,16 @@
+script = "palette.py"
+title = "配色工具"
+description = "从一个基色生成六种颜色，预览效果并保存为 SVG。"
+language = "zh"
+action = "生成配色"
+autorun = true
+
+[fields."--color"]
+label = "基色"
+
+[fields."--style"]
+label = "配色方式"
+optionLabels = { Analogous = "邻近色", Tints = "同色系", Spectrum = "光谱" }
+
+[fields."--reverse"]
+label = "反转颜色顺序"

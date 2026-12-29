@@ -1,9 +1,22 @@
-"use strict";
-const $ = (id) => document.getElementById(id);
 const bundle = JSON.parse($("bundle").textContent);
 $("bundle").remove();
+// Choose the entry before creating any controls or Worker. Only this tool's
+// package versions, samples and sources enter the worker's message payload.
+if (bundle.catalog) {
+  const active =
+    bundle.catalog.find(({ spec }) => spec.id === location.hash.slice(1)) || bundle.catalog[0];
+  if (active.slots) loadToolAssets(active);
+  Object.assign(bundle, active);
+}
 const spec = bundle.spec,
   zh = spec.language === "zh";
+let needsRuntime = spec.mode === "lite";
+for (const p of spec.packages) {
+  const item = bundle.pool[p.sha256];
+  bundle.assets[p.file] = item.asset;
+  Object.assign(bundle.notices, item.notices);
+}
+delete bundle.pool;
 const t = (en, cn) => (zh ? cn : en);
 const labels = {
   private: t("Runs locally", "本地运行"),
@@ -24,74 +37,6 @@ const labels = {
   input: t("Input", "输入"),
   error: t("Check the input and try again.", "请检查输入后再试。"),
 };
-const paths = {
-  moon: "M20.5 13.5A9 9 0 0 1 10.5 3a9 9 0 1 0 10 10.5Z",
-  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
-  sliders:
-    "M3 7h4m5 0h9M3 17h9m5 0h4M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Zm5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z",
-  eye: "M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
-  reset: "M3 11a9 9 0 1 1 2.5 7M3 4v7h7",
-  right: "M4 12h16m-7-7 7 7-7 7",
-  shield: "m12 2 8.5 3v6c0 5-3 8.5-8.5 11-5.5-2.5-8.5-6-8.5-11V5ZM8.5 11.8l2.5 2.5 4.8-5",
-  plus: "M5 12h14M12 5v14",
-  minus: "M5 12h14",
-  down: "m6 9 6 6 6-6",
-  copy: "M10 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 6V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1",
-  expand: "M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6",
-  shrink: "M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6",
-  upload: "M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4M12 15V3M7 8l5-5 5 5",
-  swap: "M4 8h16l-4-4M20 16H4l4 4",
-  download: "M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M12 3v12m-5-5 5 5 5-5",
-  terminal: "m4 5 7 7-7 7m9-1h7",
-  info: "M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM12 16v-5m0-3v-.2",
-  file: "M5 2h9l5 5v15H5zM14 2v6h5m-10 5h6m-6 4h5",
-  check: "m5 12 4.5 4.5L19 7",
-  close: "M6 6l12 12M6 18 18 6",
-  success: "M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM8 12l3 3 5-6",
-  stop: "M5 5h14v14H5z",
-  code: "m7 7-5 5 5 5m10-10 5 5-5 5m-4-14-4 18",
-  zip: "M5 2h9l5 5v15H5zM10 2v2h2V2m-2 5h2V6h-2zm0 3h2v1h-2zm0 4h2v4h-2z",
-  folder: "M3 5h7l2 3h9v12H3zM8 14h8",
-};
-
-function el(tag, cls, text) {
-  const item = document.createElement(tag);
-  if (cls) item.className = cls;
-  if (text != null) item.textContent = text;
-  return item;
-}
-function icon(name, size = 18) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  const path = document.createElementNS(ns, "path");
-  const attrs = {
-    width: size,
-    height: size,
-    viewBox: "0 0 24 24",
-    stroke: "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    fill: "none",
-    "stroke-width": 1.8,
-    "aria-hidden": "true",
-  };
-  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
-  path.setAttribute("d", paths[name]);
-  svg.append(path);
-  return svg;
-}
-function tooltip(button, name, description) {
-  button.replaceChildren(icon(name));
-  button.title = description;
-  button.setAttribute("aria-label", description);
-  return button;
-}
-function button(text, action, cls) {
-  const btn = el("button", cls, text);
-  btn.type = "button";
-  btn.onclick = action;
-  return btn;
-}
 function byteSize(n) {
   return n < 1024
     ? n + " B"
@@ -100,6 +45,7 @@ function byteSize(n) {
       : (n / 1048576).toFixed(1) + " MB";
 }
 function decode(text) {
+  if (text instanceof Uint8Array) return text;
   return Uint8Array.fromBase64
     ? Uint8Array.fromBase64(text)
     : Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -109,44 +55,124 @@ const encoder = new TextEncoder(),
   decoder = new TextDecoder();
 const controls = new Map(),
   files = new Map();
-const limit = 16 * 1024 * 1024;
-const fileFields = spec.fields.filter((f) => f.kind === "file");
+const limitMiB = spec.inputLimit ?? (spec.media ? 512 : 16);
+const limit = limitMiB * 1024 * 1024;
+let fileFields = spec.fields.filter((f) => f.kind === "file");
 let job,
   timer,
   urls = [],
   current,
   raw = false;
-let isDark = matchMedia("(prefers-color-scheme:dark)").matches;
-
-function theme() {
-  document.documentElement.classList.toggle("dark", isDark);
-  tooltip(
-    $("theme"),
-    isDark ? "sun" : "moon",
-    isDark ? t("Light theme", "浅色模式") : t("Dark theme", "深色模式"),
-  );
-}
 function modal(title, ...nodes) {
   $("dialogtitle").textContent = title;
   $("content").replaceChildren(...nodes);
   $("dialog").showModal();
 }
+function setupHeader() {
+  $("brand").textContent = spec.brand;
+  if (needsRuntime) {
+    const note = el(
+      "p",
+      "network-note",
+      t(
+        "Loads Python from jsDelivr. Your files stay on this device.",
+        "从 jsDelivr 加载 Python，文件只在本机处理。",
+      ),
+    );
+    $("subtitle").after(note);
+  }
+  if (!bundle.catalog) return;
+  const picker = el("select");
+  picker.id = "tool-picker";
+  picker.setAttribute("aria-label", t("Switch tool", "切换工具"));
+  picker.title = t("Switching tools clears the current session", "切换工具会清空当前输入与结果");
+  const titles = bundle.catalog.map(({ spec }) => spec.title);
+  for (const { spec: tool } of bundle.catalog) {
+    const duplicate = titles.indexOf(tool.title) !== titles.lastIndexOf(tool.title);
+    const label = duplicate ? tool.title + " (" + tool.id + ")" : tool.title;
+    picker.add(new Option(label, tool.id, tool === spec, tool === spec));
+  }
+  delete bundle.catalog;
+  const wrap = el("div", "select switcher");
+  wrap.append(picker, icon("down", 16));
+  $("brand").after(wrap);
+  picker.onchange = () => {
+    location.hash = picker.value;
+  };
+  // A full navigation drops the old interpreter, preview links and form state.
+  window.addEventListener("hashchange", () => {
+    stop();
+    location.reload();
+  });
+}
 function dialogAbout() {
-  const list = [
-    "Pyodide " + spec.pyodide,
-    "Python " + spec.python,
-    ...spec.packages.map((w) => w.name + " " + w.version + "\n" + w.url + "\nSHA-256 " + w.sha256),
-  ];
+  const list = spec.engine
+    ? [
+        (spec.engine.package || spec.name) + " " + spec.engine.version,
+        spec.engine.url,
+        "SHA-256 " + spec.engine.sha256,
+        spec.engine.note,
+      ]
+    : [
+        "Pyodide " + spec.pyodide,
+        "Python " + spec.python,
+        ...Object.values(bundle.remote).map((item) => item.url + "\n" + item.integrity),
+        ...(spec.omitted
+          ? [
+              t("Task-only build · omitted dependencies", "限定任务构建 · 未包含的依赖") +
+                "\n" +
+                spec.omitted.join(", "),
+            ]
+          : []),
+        ...spec.packages.map(
+          (w) =>
+            w.name +
+            " " +
+            w.version +
+            "\n" +
+            w.url +
+            "\nSHA-256 " +
+            (w.sourceSha256 || w.sha256) +
+            (w.sourceSha256 ? "\n" + t("Packed files", "打包文件") + " · SHA-256 " + w.sha256 : ""),
+        ),
+      ];
   const source = el(
     "pre",
     null,
-    list.join("\n\n") + "\n\nhttps://github.com/pyodide/pyodide/tree/" + spec.pyodide,
+    list.join("\n\n") +
+      (spec.engine ? "" : "\n\nhttps://github.com/pyodide/pyodide/tree/" + spec.pyodide),
   );
   const licenses = Object.entries(bundle.notices).map(([label, text]) => {
     const d = el("details");
-    d.append(el("summary", null, label), el("pre", null, text));
+    const content = el("pre", null, typeof text === "string" ? text : "…");
+    d.append(el("summary", null, label), content);
+    if (text?.codec === "gzip")
+      d.addEventListener(
+        "toggle",
+        async () => {
+          try {
+            const stream = new Blob([decode(text.data)])
+              .stream()
+              .pipeThrough(new DecompressionStream("gzip"));
+            content.textContent = await new Response(stream).text();
+          } catch {
+            content.textContent = t("Could not read notices.", "无法读取许可说明。");
+          }
+        },
+        { once: true },
+      );
     return d;
   });
+  if (bundle.sourceZip) {
+    const download = el(
+      "a",
+      null,
+      t("Download xdiff source and build scripts", "下载 xdiff 源码和构建脚本"),
+    );
+    download.href = "data:application/zip;base64," + bundle.sourceZip;
+    download.download = "xdiff-source.zip";
+    licenses.unshift(download);
+  }
   modal(t("Components and licenses", "组件与许可"), source, ...licenses);
 }
 function fileBadge(name) {
@@ -164,8 +190,11 @@ function notify(text = "") {
 function canEdit(file) {
   return (
     file &&
+    !file.blob &&
     file.bytes.length < 400000 &&
-    /^(txt|vtt|srt|ass|csv|tsv|sql|md|py|js|html|css|json|xml|yaml|toml|log)$/i.test(ext(file.name))
+    /^(txt|vtt|srt|ass|csv|tsv|sql|md|markdown|rst|pyw?|[cm]?[jt]s|[jt]sx|html?|css|less|scss|json5?|xml|ya?ml|toml|log)$/i.test(
+      ext(file.name),
+    )
   );
 }
 function editFile(f) {
@@ -199,7 +228,10 @@ function addFile(f, wrap) {
   picker.accept = f.accept || "";
   picker.setAttribute("aria-label", f.label);
   drop.dataset.field = f.key;
-  const edit = button(t("Edit text", "编辑文本"), () => editFile(f));
+  const edit = button(
+    f.inline && spec.fileTool ? t("Expand editor", "展开编辑器") : t("Edit text", "编辑文本"),
+    () => editFile(f),
+  );
   const remove = button(t("Remove", "移除"), () => {
     fileRevision++;
     files.delete(f);
@@ -212,8 +244,9 @@ function addFile(f, wrap) {
     const file = files.get(f),
       meta = el("span", "meta");
     const help = file
-      ? (file.sample ? labels.sample + " · " : "") + byteSize(file.bytes.length)
-      : (f.accept ? f.accept.toUpperCase() + " · " : "") + t("Up to 16 MB", "最大 16 MB");
+      ? (file.sample ? labels.sample + " · " : "") + byteSize(file.blob?.size ?? file.bytes.length)
+      : f.hint ||
+        (f.accept ? f.accept.toUpperCase() + " · " : "") + t("Up to ", "最大 ") + limitMiB + " MiB";
     const name = file ? file.name : t("Choose or drop a file", "点击选择或拖入文件");
     meta.append(el("strong", null, name), el("span", null, help));
     drop.replaceChildren(file ? fileBadge(name) : icon("upload", 26), meta);
@@ -222,6 +255,7 @@ function addFile(f, wrap) {
     drop.setAttribute("aria-label", drop.title + " · " + name);
     edit.hidden = !canEdit(file);
     remove.hidden = !file;
+    if (f.inline && spec.fileTool) refreshFileText(f, wrap, file);
   }
   async function select(file) {
     if (!file) return;
@@ -230,8 +264,10 @@ function addFile(f, wrap) {
     paint();
     dirty();
     try {
-      if (file.size > limit) throw Error(t("Choose a file under 16 MB.", "请选择小于 16 MB 的文件。"));
-      if (!file.size)
+      if (f.validate) f.validate(file);
+      if (file.size > limit)
+        throw Error(t("Maximum file size is ", "文件大小上限为 ") + limitMiB + " MiB");
+      if (!file.size && !f.allowEmpty)
         throw Error(t("This file is empty. Choose another file.", "文件为空，请重新选择。"));
       if (
         f.accept &&
@@ -244,9 +280,13 @@ function addFile(f, wrap) {
       ) {
         throw Error(t("Choose a file of type ", "请选择此格式的文件 ") + f.accept);
       }
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      // Preserve File references so a video never needs a full JS byte array.
+      const body = spec.media
+        ? { blob: file }
+        : { bytes: new Uint8Array(await file.arrayBuffer()) };
       if (revision !== fileRevision || !picker.isConnected) return;
-      files.set(f, { name: file.name, bytes });
+      files.set(f, { name: file.name, ...body });
+      if (spec.fileTool) fileSelected();
       paint();
       dirty();
     } catch (e) {
@@ -318,19 +358,22 @@ function addColor(input, label, wrap, f) {
   box.append(input, hex);
   wrap.append(label, box, swatches);
 }
-function addControl(f, index) {
+function addControl(f, index, place) {
   if (["literal", "output"].includes(f.kind)) return;
   const wrap = el("div", "field"),
     label = el("label", null, f.label);
-  const place = f.advanced ? $("extra") : $("fields");
+  if (f.pair) wrap.classList.add("paired");
   place.append(wrap);
   if (f.advanced) $("advanced").hidden = false;
+  if (f.kind === "folder") return addFolder(f, wrap);
   if (f.kind === "file") {
     const single = fileFields.length === 1;
     const row = el("div", "row filelabel");
-    row.append(el("span", "label", single && !f.customLabel ? t("Source file", "源文件") : f.label));
+    row.append(
+      el("span", "label", single && !f.customLabel ? t("Source file", "源文件") : f.label),
+    );
     wrap.append(row);
-    if (f.sample)
+    if (f.sample && Object.hasOwn(bundle.samples, f.sample))
       files.set(f, { name: f.sample, bytes: decode(bundle.samples[f.sample]), sample: true });
     addFile(f, wrap);
     return;
@@ -341,11 +384,12 @@ function addControl(f, index) {
     kind === "select" ? "select" : ["stdin", "textarea"].includes(kind) ? "textarea" : "input",
   );
   input.name = f.key;
+  if (f.placeholder) input.placeholder = f.placeholder;
   input.id = id;
   input.autocomplete = "off";
   input.spellcheck = false;
   label.htmlFor = id;
-  if (kind === "stdin") label.textContent = t("Input text", "输入文本");
+  if (kind === "stdin" && !spec.engine) label.textContent = t("Input text", "输入文本");
   if (kind === "bool") {
     input.type = "checkbox";
     input.checked = !!f.value;
@@ -356,9 +400,18 @@ function addControl(f, index) {
     input.required = !!f.required;
     if (input.tagName === "INPUT") input.type = kind;
     if (kind === "select") {
-      if (!f.value) input.add(new Option(t("Choose…", "请选择…"), ""));
+      if (!f.value)
+        input.add(
+          new Option(
+            f.placeholder ? t("Default · ", "默认 · ") + f.placeholder : t("Choose…", "请选择…"),
+            "",
+          ),
+        );
       for (const value of f.choices) {
-        const fmt = value.length <= 5 && /format/i.test(f.label) ? value.toUpperCase() : value;
+        const fmt =
+          value.length <= 5 && (/format|格式/i.test(f.label) || f.key === "--to")
+            ? value.toUpperCase()
+            : value;
         const names = new Map([
           [",", t("Comma (,)", "逗号 (,)")],
           [";", t("Semicolon (;)", "分号 (;)")],
@@ -371,7 +424,8 @@ function addControl(f, index) {
       box.append(input, icon("down", 17));
       wrap.append(label, box);
     } else if (kind === "number") {
-      if (f.unit) label.append(document.createTextNode(" (" + f.unit + ")"));
+      if (f.unit || f.displayUnit)
+        label.append(document.createTextNode(" (" + (f.displayUnit || f.unit) + ")"));
       for (const k of ["min", "max", "step"]) if (f[k] != null) input[k] = f[k];
       const box = el("div", "numeric");
       function adjust(sign) {
@@ -404,30 +458,78 @@ function addControl(f, index) {
     } else if (kind === "color") {
       addColor(input, label, wrap, f);
     } else wrap.append(label, input);
-    input.value = f.value;
+    input.value =
+      kind === "stdin" && f.sample && bundle.samples[f.sample]
+        ? decoder.decode(decode(bundle.samples[f.sample]))
+        : kind === "stdin" && spec.engine
+          ? (bundle.stdin ?? f.value)
+          : f.value;
   }
-  if (f.help) {
+  if (kind === "stdin") attachSource(label, input);
+  if (f.suggest) {
+    const list = el("datalist");
+    if (f.suggest === "separator") {
+      const hint = el("span", "muted");
+      label.append(hint);
+      const names = new Map([
+        [",", t("Comma", "逗号")],
+        [";", t("Semicolon", "分号")],
+        [" ", t("Space", "空格")],
+      ]);
+      for (const [value, name] of names) list.append(new Option(name, value));
+      input.oninput = () => {
+        const name = names.get(input.value);
+        hint.textContent = name ? " · " + name : "";
+      };
+      input.oninput();
+    }
+    list.id = id + "-choices";
+    input.setAttribute("list", list.id);
+    wrap.append(list);
+  }
+  if (f.help && !f.compactHelp) {
     const help = el("small", null, f.help);
     help.id = id + "-help";
     input.setAttribute("aria-describedby", help.id);
     wrap.append(help);
   }
-  input.addEventListener("input", dirty);
+  input.addEventListener("input", (e) => dirty(e, f));
   controls.set(f, input);
 }
 
 function invocation(validate = false) {
+  if (spec.media) return mediaInvocation();
   const argv = [spec.entry.command],
+    streams = {},
     inputs = [];
-  let stdin = "";
+  let stdin = "",
+    stdout = spec.stdout,
+    cluster;
+  // Keep short clusters intact, including a final attached or separate value.
+  function push(f, token) {
+    if (f.cluster && f.cluster === cluster) argv[argv.length - 1] += token.slice(1);
+    else argv.push(token);
+    cluster = f.cluster;
+  }
+  if (validate) validateGroups();
   for (const f of spec.fields) {
-    const field = controls.get(f);
+    if (f.uiOnly) continue;
+    let field = controls.get(f);
+    if (field && f.when && fieldBox(f).hidden) {
+      if (!f.follow) continue;
+      field = controls.get(spec.fields.find((other) => other.key === f.follow));
+    }
+    if (f.kind === "folder") {
+      folderArgs(f, argv, inputs, validate);
+      continue;
+    }
     if (f.kind === "stdin") {
       stdin = field.value;
       continue;
     }
     if (f.kind === "bool") {
-      if (field.checked) argv.push(f.flag);
+      if (f.fixed ? f.value : f.inverted ? !field.checked : field.checked) push(f, f.flag);
+      else if (f.stdoutFormat) stdout = "output.txt";
       continue;
     }
     let value = f.value;
@@ -439,27 +541,56 @@ function invocation(validate = false) {
       }
       if (!file && !f.required) continue;
       value =
-        f.path || (file ? file.name.replace(/^[-.]+/, "_").replace(/[^\p{L}\d._ -]/gu, "_") : "<file>");
+        f.path ||
+        (file ? file.name.replace(/^[-.]+/, "_").replace(/[^\p{L}\d._ -]/gu, "_") : "<file>");
       if (file) {
         if (validate && inputs.some((x) => x.path === value))
           throw Error(t("Use different filenames.", "请使用不同的文件名。"));
-        inputs.push({ path: value, bytes: file.bytes });
+        if (validate) inputs.push({ path: value, bytes: file.bytes });
       }
+      if (f.relative) value = "./" + value;
+      if (f.uriPrefix) value = f.uriPrefix + value;
     } else if (field) {
       value = field.value;
       if (!value && !f.required) continue;
+      if (f.kind === "color" && value === f.value?.toLowerCase()) value = f.value;
+      if (value === f.omit) continue;
+      if (f.tokens) {
+        const token = f.tokens[value];
+        if (token) push(f, token);
+        continue;
+      }
       if (f.unit) value += f.unit;
+      if (f.prefix != null) value = f.prefix + value + f.suffix;
     }
-    if (f.join) argv.push(f.flag + "=" + value);
+    if (f.stdoutFormat)
+      stdout =
+        "output." + (f.stdoutFormat.includes(value.toLowerCase()) ? value.toLowerCase() : "txt");
+    // Record positions after optional controls and short clusters have been resolved.
+    if (f.stream) streams[f.stream] = argv.length;
+    if (f.appendValue) argv[argv.length - 1] += value;
+    else if (f.attached) push(f, f.flag + value);
+    else if (f.join) push(f, f.flag + (f.join === ":" ? ":" : "=") + value);
     else {
-      if (f.flag) argv.push(f.flag);
+      if (f.flag) push(f, f.flag);
       argv.push(value);
     }
   }
-  return { config: { argv, stdin, entry: spec.entry, stdout: spec.stdout }, inputs };
+  return { config: { argv, stdin, entry: spec.entry, stdout, streams }, inputs };
 }
 function showCommand() {
+  if (spec.media) {
+    $("command").textContent = t("In-browser media processing", "在浏览器中处理媒体");
+    return;
+  }
   const cmd = invocation().config.argv;
-  const quote = (s) => (/^[a-zA-Z0-9_.=:@/+-]+$/.test(s) ? s : "'" + s.replaceAll("'", "'\\''") + "'");
-  $("command").textContent = (spec.sources.length ? "python " : "") + cmd.map(quote).join(" ");
+  const quote = (s) =>
+    /^[a-zA-Z0-9_.=:@/+-]+$/.test(s) ? s : "'" + s.replaceAll("'", "'\\''") + "'";
+  const prefix =
+    spec.entry.kind === "module"
+      ? "python -m "
+      : spec.sources.length && spec.entry.kind === "script"
+        ? "python "
+        : "";
+  $("command").textContent = prefix + cmd.map(quote).join(" ");
 }

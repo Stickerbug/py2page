@@ -1,0 +1,50 @@
+{
+  "chromium": "158.0.8127.0",
+  "offline": true,
+  "protocol": "file:",
+  "bytes": 11485574,
+  "archive": 9194729,
+  "issues": [],
+  "cases": {
+    "exports": {
+      "file": "orders.md",
+      "sha256": "8f6bcbecaa957b5d2a858289a7360aeb80f5187ab06491402ad624f31e803e81"
+    },
+    "table": {
+      "file": "sorted.csv",
+      "sha256": "bb267fc153e9e61a3f324579056af52b34a6dd4cc6548cfde660041fd1a20fe0"
+    },
+    "pinyin": {
+      "file": "pinyin.txt",
+      "sha256": "4d86e0197e449257555edda3f985aaa6596083517bb911e803e30c1ff1389fa8"
+    },
+    "video": {
+      "file": "output.txt",
+      "sha256": "cc605f5e4335ace5e3e7ae63a05ec27f6c4ef0c680a087cb0dfd7879d55b704f"
+    },
+    "palette": {
+      "file": "palette.svg",
+      "sha256": "6975fdcd996f10fd864fba22070ccb131fe8fa0804177b06e5826905c287898f"
+    },
+    "subtitles": {
+      "file": "coast.vtt",
+      "sha256": "1fc8f375500f15aa0996f70347147138f6477a59fa446b777ae63b445499aa30"
+    },
+    "spreadsheet": {
+      "file": "inventory.csv",
+      "sha256": "0b8bc19ff43056fc9b972430998279d1fa43d0526bea6a02d56b18b65d98e9fe"
+    },
+    "qr": {
+      "file": "qr.svg",
+      "sha256": "26fe3537a55f47033599134a615425aaf4fdd44e4d8e9ee7c8958016aedaa35a"
+    },
+    "sql": {
+      "file": "formatted.sql",
+      "sha256": "6e4599ce3dc429261ce53e4528d8b9796e7a3f4d8a0221f434d6ff18cba7a535"
+    },
+    "black": {
+      "file": "snippet.py",
+      "sha256": "3415f1cb9419643dfefef96ed214f337d2d951e8334666b7519d823f78228543"
+    }
+  }
+}

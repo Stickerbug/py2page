@@ -1,0 +1,156 @@
+{
+  "chromium": "158.0.8127.0",
+  "offline": true,
+  "protocol": "file:",
+  "cases": {
+    "exports": {
+      "package": "tabulate==0.9.0",
+      "bytes": 7372886,
+      "results": [
+        {
+          "argv": [
+            "tabulate",
+            "-1",
+            "-s,",
+            "-f",
+            "github",
+            "-o",
+            "orders.md",
+            "orders.csv"
+          ],
+          "file": "orders.md",
+          "sha256": "8f6bcbecaa957b5d2a858289a7360aeb80f5187ab06491402ad624f31e803e81"
+        },
+        {
+          "argv": [
+            "tabulate",
+            "-1",
+            "-s,",
+            "-f",
+            "html",
+            "-o",
+            "orders.html",
+            "orders.csv"
+          ],
+          "file": "orders.html",
+          "sha256": "930823f9d6d92ec6e57555c8be348226bed3d91ab5e8ee828dc74ae94d85dc45"
+        },
+        {
+          "argv": [
+            "tabulate",
+            "-1",
+            "-s,",
+            "-f",
+            "latex",
+            "-o",
+            "orders.tex",
+            "orders.csv"
+          ],
+          "file": "orders.tex",
+          "sha256": "ef46a7d05b5ab5ee3ff66c8af2341a113edc4162b3ea84ed47ce1fa3ac896a1e"
+        }
+      ]
+    },
+    "figlet": {
+      "package": "pyfiglet==1.0.2",
+      "bytes": 8701419,
+      "results": [
+        {
+          "argv": [
+            "pyfiglet",
+            "Hi",
+            "-f",
+            "small",
+            "-w80"
+          ],
+          "file": "output.txt",
+          "sha256": "a36315a5c43bb75dc98c464ab67caf7082702f126551c1b3946702d7ff19be8d"
+        }
+      ]
+    },
+    "md": {
+      "package": "Markdown==3.7",
+      "bytes": 7459954,
+      "results": [
+        {
+          "argv": [
+            "markdown_py",
+            "-f",
+            "result.html",
+            "-o",
+            "html",
+            "-x",
+            "tables",
+            "sample.md"
+          ],
+          "file": "result.html",
+          "sha256": "3210d2adb764f154d63bad5f2ae2cdb66ea2a3875674b81e6497001f67a4852e"
+        }
+      ]
+    },
+    "imports": {
+      "package": "isort==5.13.2",
+      "bytes": 7440364,
+      "results": [
+        {
+          "argv": [
+            "isort",
+            "--profile",
+            "black",
+            "imports.py"
+          ],
+          "file": "imports.py",
+          "sha256": "f3741fac2beb18228f36dd593f95a39c406e262bc98f19e9a503bcab095e5bda"
+        }
+      ]
+    },
+    "detect": {
+      "package": "chardet==5.2.0",
+      "bytes": 7602748,
+      "results": [
+        {
+          "argv": [
+            "chardetect",
+            "--minimal",
+            "ascii.txt"
+          ],
+          "file": "output.txt",
+          "sha256": "e6be3083cbcc792380f008fbd34573ae4915fbd790dd408df88485de792d2913"
+        }
+      ]
+    },
+    "latin": {
+      "package": "Unidecode==1.3.8",
+      "bytes": 7619246,
+      "results": [
+        {
+          "argv": [
+            "unidecode",
+            "-e",
+            "utf-8",
+            "letters.txt"
+          ],
+          "file": "output.txt",
+          "sha256": "f958b2f191f6032252de09b9519df750b79928bc3618856fcae4d48d120b7dd4"
+        }
+      ]
+    },
+    "pinyin": {
+      "package": "pypinyin==0.53.0",
+      "bytes": 8424954,
+      "results": [
+        {
+          "argv": [
+            "pypinyin",
+            "-s",
+            "NORMAL",
+            "北京"
+          ],
+          "file": "output.txt",
+          "sha256": "4d86e0197e449257555edda3f985aaa6596083517bb911e803e30c1ff1389fa8"
+        }
+      ]
+    }
+  },
+  "issues": []
+}

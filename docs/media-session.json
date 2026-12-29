@@ -1,0 +1,26 @@
+{
+  "chromium": "158.0.8127.0",
+  "fixture": "offline, intercepted HTTPS, synthetic cookies",
+  "real_sites": false,
+  "file_session_disabled": true,
+  "anonymous_by_default": true,
+  "site_link_grants_no_consent": true,
+  "anonymous_set_cookie_ignored": true,
+  "authorized_401_set_cookie_honored": true,
+  "cookie_rotated_between_requests": true,
+  "video_and_captions_match": true,
+  "direct_save_sha256_match": true,
+  "picker": "simulated, private browser file",
+  "cross_origin_requests": 0,
+  "redirect_followed": false,
+  "login_form_rejected": true,
+  "http_errors_checked": [
+    401,
+    403,
+    429
+  ],
+  "expired_session_rejected": true,
+  "public_mode_omits_existing_cookie": true,
+  "one_run_consent": true,
+  "errors": []
+}

@@ -1,0 +1,374 @@
+{
+  "chromium": "158.0.8127.0",
+  "mode": "offline command editor",
+  "scopes": {
+    "rg": {
+      "version": "ripgrep 15.2.0 (rev e89fff89ac)",
+      "held_out": false,
+      "catalog": 104,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "full",
+        "checked": 104,
+        "matched": 104,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "docker run": {
+      "version": "Docker version 29.9.2, build a82e528",
+      "held_out": false,
+      "catalog": 99,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "full",
+        "checked": 99,
+        "matched": 99,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "ruff check": {
+      "version": "ruff 0.17.8",
+      "held_out": false,
+      "catalog": 41,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "full",
+        "checked": 41,
+        "matched": 41,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "git diff": {
+      "version": "git version 2.56.1",
+      "held_out": false,
+      "catalog": 21,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 11,
+        "matched": 1,
+        "mismatches": [
+          "--ignore-space-at-eol",
+          "--no-color",
+          "--ignore-all-space,-w",
+          "--src-prefix",
+          "--dst-prefix",
+          "--output",
+          "--unified,-U",
+          "--stat",
+          "--color",
+          "--find-renames,-M"
+        ],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 0,
+      "failures": [
+        {
+          "command": "git diff --stat --color=always -U3 -- 'my file.py'",
+          "reason": "Unsupported option --color in this command scope"
+        },
+        {
+          "command": "git diff --no-color --name-only HEAD~1 HEAD -- src",
+          "reason": "Unsupported option --no-color in this command scope"
+        }
+      ]
+    },
+    "git commit": {
+      "version": "git version 2.56.1",
+      "held_out": false,
+      "catalog": 74,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 8,
+        "matched": 8,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "gh pr list": {
+      "version": "gh version 2.46.0 (2025-01-13 Debian 2.46.0-3)",
+      "held_out": false,
+      "catalog": 16,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "uv pip install": {
+      "version": "uv 0.13.9 (x86_64-unknown-linux-gnu)",
+      "held_out": false,
+      "catalog": 80,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "ruff format": {
+      "version": "ruff 0.17.8",
+      "held_out": false,
+      "catalog": 23,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 5,
+        "matched": 5,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "tar": {
+      "version": "tar (GNU tar) 1.35",
+      "held_out": false,
+      "catalog": 157,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 8,
+        "matched": 8,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "pandoc": {
+      "version": "pandoc 3.1.11.1",
+      "held_out": false,
+      "catalog": 99,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 6,
+        "matched": 6,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "magick": {
+      "version": "Version: ImageMagick 7.1.1-43 Q16 x86_64 22550 https://imagemagick.org",
+      "held_out": false,
+      "catalog": 261,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "ffmpeg": {
+      "version": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "held_out": false,
+      "catalog": 191,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 13,
+        "matched": 10,
+        "mismatches": [
+          "-hide_banner",
+          "-threads",
+          "-crf"
+        ],
+        "extra": []
+      },
+      "examples": 3,
+      "round_trips": 2,
+      "failures": [
+        {
+          "command": "ffmpeg -i demo.mp4 -c:v libx264 -crf 23 output.mp4",
+          "reason": "Unsupported option -crf in this command scope"
+        }
+      ]
+    },
+    "jq": {
+      "version": "jq-1.7",
+      "held_out": false,
+      "catalog": 29,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "prettier": {
+      "version": "3.10.3",
+      "held_out": false,
+      "catalog": 50,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "esbuild": {
+      "version": "0.28.2",
+      "held_out": false,
+      "catalog": 71,
+      "ambiguous": [
+        "--sourcemap"
+      ],
+      "signatures": {
+        "scope": "sample",
+        "checked": 9,
+        "matched": 9,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "curl": {
+      "version": "curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.7 zlib/1.3.1 brot",
+      "held_out": true,
+      "catalog": 267,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "wget": {
+      "version": "GNU Wget 1.25.0 built on linux-gnu.",
+      "held_out": true,
+      "catalog": 152,
+      "ambiguous": [],
+      "signatures": {
+        "scope": "sample",
+        "checked": 7,
+        "matched": 7,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "ffprobe": {
+      "version": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+      "held_out": true,
+      "catalog": 498,
+      "ambiguous": [
+        "-framerate",
+        "-video_size"
+      ],
+      "signatures": {
+        "scope": "sample",
+        "checked": 8,
+        "matched": 8,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    }
+  },
+  "extended": {
+    "git diff": {
+      "version": "git version 2.56.1",
+      "held_out": false,
+      "catalog": 104,
+      "ambiguous": [
+        "--abbrev",
+        "--stat",
+        "-B",
+        "-C",
+        "-M",
+        "-p"
+      ],
+      "signatures": {
+        "scope": "sample",
+        "checked": 11,
+        "matched": 11,
+        "mismatches": [],
+        "extra": []
+      },
+      "examples": 2,
+      "round_trips": 2,
+      "failures": []
+    },
+    "ffmpeg": {
+      "version": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "held_out": false,
+      "catalog": 236,
+      "ambiguous": [
+        "-stats"
+      ],
+      "signatures": {
+        "scope": "sample",
+        "checked": 13,
+        "matched": 11,
+        "mismatches": [
+          "-hide_banner",
+          "-threads"
+        ],
+        "extra": []
+      },
+      "examples": 3,
+      "round_trips": 3,
+      "failures": []
+    }
+  }
+}

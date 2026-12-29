@@ -1,4 +1,4 @@
-"""Build a single-file browser application from a Python command."""
+"""Build a single-file browser application from a command-line tool."""
 
 BRAND = "py2page"
 

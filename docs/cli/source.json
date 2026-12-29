@@ -1,0 +1,533 @@
+{
+  "offline": true,
+  "protocol": "file:",
+  "chromium": "158.0.8127.0",
+  "comparison": "bytes",
+  "issues": [],
+  "tools": {
+    "qrcode": {
+      "bytes": 1179983,
+      "sha256": "11dba2d7e900b55ebc18d6d4d9d84dc6094fa4c3cfd2097e48acb7ff03caadf5",
+      "wasm_sha256": "dc3dac209e95edc1dd12f58976c5d3b257be7e68247bdad3d4e25a6769a5b4c9",
+      "help": false,
+      "tabs": [
+        "标准",
+        "反转黑白"
+      ],
+      "checks": [
+        {
+          "command": "qrcode -s 320 -o card 'https://example.org'",
+          "file": "card.png",
+          "bytes": 557,
+          "sha256": "c26ab4d8de896387766782d1bf51fb52fa3e1c98ea2759c98619c9581efdcb70"
+        },
+        {
+          "command": "qrcode -s 256 -o card 本机生成",
+          "file": "card.png",
+          "bytes": 403,
+          "sha256": "3275d6418d9423bdbf218506876df52b98d9a685ba3e2e0663b44b88527f3c0d"
+        },
+        {
+          "command": "qrcode -i -s 640 -o inverted 'https://example.org'",
+          "file": "inverted.png",
+          "bytes": 790,
+          "sha256": "01d45b186e79267ef235bc5a6818e0ab75d420b4e7605b60de7de9f21436abe1"
+        }
+      ],
+      "compiler": {
+        "language": "Go",
+        "driver": "go",
+        "binary": "qrcode",
+        "entry": "./qrcode",
+        "target": "wasip1/wasm",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 5,
+        "module_bytes": 3449925,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_write",
+          "path_filestat_get",
+          "path_open",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield"
+        ]
+      }
+    },
+    "gojq": {
+      "bytes": 2841545,
+      "sha256": "50e287413b625d20fa928241f86cd08178e0c0e14301e53ac7c2ca5387deb2b3",
+      "wasm_sha256": "7b292dc641f315a69d39dd5f4092b4e55706c88894984be13afe49cf7507144f",
+      "help": true,
+      "tabs": [
+        "原文输出",
+        "YAML",
+        "紧凑输出",
+        "合并输入"
+      ],
+      "checks": [
+        {
+          "command": "gojq -r '.[] | select(.stock < 10) | .name' stock.json",
+          "file": "output.txt",
+          "bytes": 24,
+          "sha256": "4da972f1fba19e635c6560963caaac83447b949ab8a56c956fd42152034ba83a"
+        },
+        {
+          "command": "gojq --yaml-output 'sort_by(.price)' stock.json",
+          "file": "output.yaml",
+          "bytes": 178,
+          "sha256": "ab999e12b72f8a0649b583bf5f33b5972ba56aa6b90cd75ebd7a9bed27fc85f5"
+        },
+        {
+          "command": "gojq -c 'map(.price) | add' stock.json",
+          "file": "output.txt",
+          "bytes": 3,
+          "sha256": "d93844f8f37e55564be3f194656bf33b5d0fb5e589a0fe17eb7c2d4e8593ec9c"
+        },
+        {
+          "command": "gojq -s 'add' stock.json extra.json",
+          "file": "output.txt",
+          "bytes": 350,
+          "sha256": "c191856e2bc683d80430a3e603d80a408b25fdb23bb7392eb1d7cb1f0a903e07"
+        }
+      ],
+      "compiler": {
+        "language": "Go",
+        "driver": "go",
+        "binary": "gojq",
+        "entry": "./cmd/gojq",
+        "target": "wasip1/wasm",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 0,
+        "module_bytes": 11281466,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_filestat_get",
+          "fd_filestat_set_size",
+          "fd_pread",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_pwrite",
+          "fd_read",
+          "fd_readdir",
+          "fd_seek",
+          "fd_sync",
+          "fd_write",
+          "path_filestat_get",
+          "path_open",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield",
+          "sock_accept",
+          "sock_shutdown"
+        ]
+      }
+    },
+    "tomlv": {
+      "bytes": 1514897,
+      "sha256": "b2869904733cbdbdb3e44948292d24c6560a9512286f2e38906505e4e76fa581",
+      "wasm_sha256": "7b5f80a7abb1b32401ca0a78e75baf9f9530f6003c17d8b2821a000089b2ab55",
+      "help": false,
+      "tabs": [
+        "JSON",
+        "数据类型"
+      ],
+      "checks": [
+        {
+          "command": "tomlv -json store.toml",
+          "file": "output.json",
+          "bytes": 223,
+          "sha256": "ab6a6a6653711e211cbcf045e66f64492d158944e15c854373724f9a79db3f17"
+        },
+        {
+          "command": "tomlv -types store.toml",
+          "file": "output.txt",
+          "bytes": 233,
+          "sha256": "735fa383af55157d55891f95b5873a7ff263a14f9659055bd0efcea2c5e1c0db"
+        }
+      ],
+      "compiler": {
+        "language": "Go",
+        "driver": "go",
+        "binary": "tomlv",
+        "entry": "./cmd/tomlv",
+        "target": "wasip1/wasm",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 3,
+        "module_bytes": 4982079,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_write",
+          "path_filestat_get",
+          "path_open",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield"
+        ]
+      }
+    },
+    "esbuild": {
+      "bytes": 5122885,
+      "sha256": "088a3d324fbaf11a701bd7c7cf808b72bf03681f3cb65870838466a4c0c9c06d",
+      "wasm_sha256": "4e1bde99cf69cf3ad22ceb65a5905ecc233a22b6681ff855f32c963f913c142e",
+      "help": false,
+      "tabs": [
+        "JS",
+        "CSS"
+      ],
+      "checks": [
+        {
+          "command": "esbuild card.js --minify --target=es2018 --format=esm --charset=utf8 --legal-comments=none --outfile=compact.js",
+          "file": "compact.js",
+          "bytes": 118,
+          "sha256": "f077d0972ad3c77458e05b67ba1f1243f13c2e8f7883402c09859c4945a2a27e"
+        },
+        {
+          "command": "esbuild card.css --minify --outfile=compact.css",
+          "file": "compact.css",
+          "bytes": 153,
+          "sha256": "a43664cfecc12b57c4b2a916f1db06bff43f7c18865337d874335c7c2286ce4b"
+        }
+      ],
+      "compiler": {
+        "language": "Go",
+        "driver": "go",
+        "binary": "esbuild",
+        "entry": "./cmd/esbuild",
+        "target": "wasip1/wasm",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 0,
+        "module_bytes": 20599111,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_filestat_get",
+          "fd_pread",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_readdir",
+          "fd_seek",
+          "fd_write",
+          "path_create_directory",
+          "path_filestat_get",
+          "path_open",
+          "path_readlink",
+          "path_remove_directory",
+          "path_unlink_file",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield",
+          "sock_accept",
+          "sock_shutdown"
+        ]
+      }
+    },
+    "yq": {
+      "bytes": 6543727,
+      "sha256": "7e1d05998c8e3ca40e1f776a9195b0ac60d833cce2415e1b82c94281c02b9301",
+      "wasm_sha256": "4fc2f56bb1a4b6ae2e49e4dea53670f5a9bebdb53dcd6fb131ada3b7323929c5",
+      "help": false,
+      "tabs": [
+        "JSON",
+        "CSV",
+        "TSV"
+      ],
+      "checks": [
+        {
+          "command": "yq -o=json '.products' store.yaml",
+          "file": "output.json",
+          "bytes": 587,
+          "sha256": "ff32f944fbe70fa18962e8435a8634844b9f603e722685942053e08eb894d581"
+        },
+        {
+          "command": "yq -o=csv '.products' store.yaml",
+          "file": "output.csv",
+          "bytes": 190,
+          "sha256": "5be06208b550f7342002e3f97f921680cb3588e1a4bec7b08bc589b217d3b613"
+        },
+        {
+          "command": "yq -o=tsv '.products' store.yaml",
+          "file": "output.tsv",
+          "bytes": 190,
+          "sha256": "c67e16d8f11a9bbe7c3a786c28f6ef2344c6997207068ef3167b16acda028abd"
+        },
+        {
+          "command": "yq -o=tsv '.products' store.yaml",
+          "file": "output.tsv",
+          "bytes": 20,
+          "sha256": "5c6ca30f0f5bfb52d82ea91c21fbbc3d0b452a5b27047ef6e6ea3b98356b4a68"
+        },
+        {
+          "command": "yq -o=json '.products' store.yaml",
+          "file": "output.json",
+          "bytes": 49,
+          "sha256": "a47b6ad082ac4136ae43d9404d2157b08ed989bf899be4eea82081379782e9e6"
+        }
+      ],
+      "compiler": {
+        "language": "Go",
+        "driver": "go",
+        "binary": "yq",
+        "entry": ".",
+        "target": "wasip1/wasm",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 0,
+        "module_bytes": 28339988,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_filestat_get",
+          "fd_filestat_set_size",
+          "fd_pread",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_pwrite",
+          "fd_read",
+          "fd_readdir",
+          "fd_seek",
+          "fd_sync",
+          "fd_write",
+          "path_create_directory",
+          "path_filestat_get",
+          "path_open",
+          "path_readlink",
+          "path_remove_directory",
+          "path_rename",
+          "path_unlink_file",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield",
+          "sock_accept",
+          "sock_shutdown"
+        ]
+      }
+    },
+    "bars": {
+      "bytes": 324016,
+      "sha256": "3454a0f41c9f987af87b615e7169d0f893ab15b6d6826a0d183f04881bd22bcf",
+      "wasm_sha256": "26c78a47cb05d2b7ff16f69a4e4339d8a0ba340f296975af4a19d842bce0f9af",
+      "help": false,
+      "tabs": [],
+      "checks": [
+        {
+          "command": "bars week.csv --title 'Weekly orders' --color '#3659eb' --output chart.svg",
+          "file": "chart.svg",
+          "bytes": 1649,
+          "sha256": "19a4081a94875cc4505821455db0035161f7a74655edce838296f056a8139a59"
+        },
+        {
+          "command": "bars week.csv --title '订单 & 收入' --color '#0b997e' --output chart.svg",
+          "file": "chart.svg",
+          "bytes": 1655,
+          "sha256": "d51d241d79f4c8110ea41e53dd52a15bbab4cfe1241628e489c974b32327ef8c"
+        }
+      ],
+      "compiler": {
+        "language": "Rust",
+        "driver": "rustc",
+        "binary": "bars",
+        "entry": "bars.rs",
+        "target": "wasm32-wasip1",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 0,
+        "module_bytes": 82639,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_filestat_get",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_write",
+          "path_open",
+          "proc_exit"
+        ]
+      }
+    },
+    "tomljson": {
+      "bytes": 1584699,
+      "sha256": "7fa1a531c40ee2410fbd816e838cf98ba42934c56272e9f6c787e1d6a254390c",
+      "wasm_sha256": "78ffb91fe847951b87ac9c0cd3045e5fa7d6e634c52a67fc92481338e0563de0",
+      "help": false,
+      "tabs": [],
+      "checks": [
+        {
+          "command": "tomljson store.toml",
+          "file": "result.json",
+          "bytes": 223,
+          "sha256": "ab6a6a6653711e211cbcf045e66f64492d158944e15c854373724f9a79db3f17"
+        }
+      ],
+      "compiler": {
+        "language": "Go",
+        "driver": "go",
+        "binary": "tomljson",
+        "entry": "./cmd/tomljson",
+        "target": "wasip1/wasm",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": false,
+        "source_options": 0,
+        "module_bytes": 5141835,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_filestat_get",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_write",
+          "path_filestat_get",
+          "path_open",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield"
+        ]
+      }
+    },
+    "rg": {
+      "bytes": 1179857,
+      "sha256": "6eab55301129bedce4b4752af442aec6478da64d8889dc664cfd79c6b633a67a",
+      "wasm_sha256": "eed48ac86f757894a6a2052ad4dbb7323f1756142dda68bc0591b68fde6e751e",
+      "help": true,
+      "tabs": [
+        "匹配行号",
+        "匹配文件",
+        "统计数量"
+      ],
+      "checks": [
+        {
+          "command": "rg -n -e total .",
+          "file": "output.txt",
+          "bytes": 211,
+          "sha256": "ccc949c580a7d2b1f68530438f7fec2ec180e3015f5b4c529c49333fcd77b733"
+        },
+        {
+          "command": "rg -l -e total .",
+          "file": "output.txt",
+          "bytes": 10,
+          "sha256": "7da306c94aca6d6a202b3af9ad3f4644041e1c12f056b48ce41250bccf2703ae"
+        },
+        {
+          "command": "rg -c -e total .",
+          "file": "output.txt",
+          "bytes": 12,
+          "sha256": "96d602247e08708e8bcf482839485dd4ebda29510d945a6d63bc60892d72aeda"
+        }
+      ],
+      "compiler": {
+        "language": "Rust",
+        "driver": "cargo",
+        "binary": "rg",
+        "entry": "Cargo.toml",
+        "target": "wasm32-wasip1",
+        "compiled": true,
+        "on_path": true,
+        "offline_build": true,
+        "requires_trust": true,
+        "source_options": 0,
+        "module_bytes": 3028981,
+        "imports": [
+          "args_get",
+          "args_sizes_get",
+          "clock_time_get",
+          "environ_get",
+          "environ_sizes_get",
+          "fd_close",
+          "fd_fdstat_get",
+          "fd_fdstat_set_flags",
+          "fd_filestat_get",
+          "fd_prestat_dir_name",
+          "fd_prestat_get",
+          "fd_read",
+          "fd_readdir",
+          "fd_seek",
+          "fd_write",
+          "path_filestat_get",
+          "path_open",
+          "path_readlink",
+          "poll_oneoff",
+          "proc_exit",
+          "random_get",
+          "sched_yield"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+package = "xlsx2csv==0.8.8"
+example = "xlsx2csv --sheet 1 --delimiter , inventory.xlsx inventory.csv"
+sample = "inventory.xlsx"
+language = "zh"
+title = "Excel 转 CSV"
+description = "选择一个工作表，预览数据并导出为 CSV 文件。"
+action = "转换为 CSV"
+autorun = true
+
+[fields."--sheet"]
+label = "工作表序号"
+min = 1
+step = 1
+
+[fields."--delimiter"]
+label = "分隔符"
+choices = [",", ";", "|", "tab"]
+optionLabels = { "," = "逗号 (,)", ";" = "分号 (;)", "|" = "竖线 (|)", tab = "制表符" }

@@ -1,0 +1,12 @@
+# Relative to the repository root, run py2page build -c examples/media/presets.toml
+# The example addresses are discarded. The finished page starts with the offline sample.
+package = "yt-dlp"
+mode = "compact"
+fast_start = true
+examples = [
+    'yt-dlp -f "best[height<=540]" -P "Clips" -w -o "travel.%(ext)s" https://example.invalid/clip',
+    'yt-dlp -f best -o "full.%(ext)s" https://example.invalid/clip',
+    'yt-dlp --skip-download --write-subs --sub-langs en --sub-format vtt -o "notes.%(ext)s" https://example.invalid/clip',
+    'yt-dlp -F https://example.invalid/clip',
+    'yt-dlp -x --audio-format best https://example.invalid/clip',
+]

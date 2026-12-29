@@ -1,0 +1,14 @@
+script = "."
+title = "CSV folder report"
+sample = ["sales"]
+action = "Check folder"
+
+[[examples]]
+command = "folder-report sales --format csv --delimiter comma"
+name = "Table"
+stdout = "summary.csv"
+
+[[examples]]
+command = "folder-report sales --format json --delimiter comma"
+name = "JSON"
+stdout = "summary.json"

@@ -1,0 +1,16 @@
+package,version,command,repository
+gpxpy,1.6.2,gpxinfo coast.gpx,https://pypi.org/project/gpxpy
+pybadges,3.0.1,python -m pybadges --left-text=orchard --right-text=green --right-color=green,https://pypi.org/project/pybadges
+pdoc3,0.11.6,pdoc --html --output-dir site garden.py,https://pypi.org/project/pdoc3
+junit2html,31.1.4,junit2html report.xml tests.html,https://pypi.org/project/junit2html
+wheel-inspect,1.8.0,wheel2json flower-1.2-py3-none-any.whl,https://pypi.org/project/wheel-inspect
+rst-to-myst,0.4.0,rst2myst convert trail.rst,https://pypi.org/project/rst-to-myst
+flit,4.2.0,flit build --format wheel --no-use-vcs,https://pypi.org/project/flit
+ijson,3.6.0,python -m ijson.dump -m parse,https://pypi.org/project/ijson
+csv2parquet,0.0.9,csv2parquet -o sales.parquet sales.csv,https://pypi.org/project/csv2parquet
+json2xml,8.0.0,json2xml-py --no-type city.json,https://pypi.org/project/json2xml
+refurb,2.3.1,refurb demo.py,https://pypi.org/project/refurb
+ansible-lint,26.11.1,ansible-lint --offline -f json play.yml,https://pypi.org/project/ansible-lint
+nbmerge,0.0.4,nbmerge first.ipynb second.ipynb,https://pypi.org/project/nbmerge
+black-macchiato,1.3.0,black-macchiato,https://pypi.org/project/black-macchiato
+xml2rfc,3.35.0,xml2rfc --text --no-network --out paper.txt paper.xml,https://pypi.org/project/xml2rfc

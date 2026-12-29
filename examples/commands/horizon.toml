@@ -1,0 +1,11 @@
+script = "horizon.c"
+title = "Horizon"
+description = "Pick two colors and change the seed to draw a new mountain range."
+action = "Create wallpaper"
+example = "horizon --sky '#233875' --horizon '#ff9863' --seed 42 -rs -o landscape.bmp"
+stdin = false
+mode = "compact"
+
+[fields."--seed"]
+min = 0
+max = 999999999

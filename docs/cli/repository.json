@@ -1,0 +1,209 @@
+{
+  "builder": "py2page 0.23.0",
+  "git": "2.56.1",
+  "unit_tests_passed": 76,
+  "artifacts": {
+    "git.html": {
+      "bytes": 298164,
+      "sha256": "2d0af2a5ceae4dcea64f41137e168eaf133c30b03a359a2f3d4aef2d1938c98d"
+    },
+    "gh.html": {
+      "bytes": 128630,
+      "sha256": "5eb4ac0083253e77b4fe6a6c896d51d04252cbd954d182419482b6606536ca2b"
+    },
+    "github.html": {
+      "bytes": 299481,
+      "sha256": "5f9caba7d1d3e616955afc316da2b9a22b165add94e5dcdcd95f0a854b44420a"
+    },
+    "commits.html": {
+      "bytes": 123862,
+      "sha256": "fc6acdb9a594f0b343935e23a0c686b24b0fc80f5423bd3cea8e58aa87fbde25"
+    },
+    "github-extension.zip": {
+      "bytes": 172282,
+      "sha256": "92259e2a6aaa6d010ae1b8d25825d59e7a6e88e714ece1bcd9677487ad75f946"
+    }
+  },
+  "repository": {
+    "issues": [],
+    "checks": [
+      "only selected file committed, object ID, status and git fsck",
+      "init, export and re-open ZIP",
+      "checkout and non-fast-forward merge, both parents, files and clean index",
+      "360 px layout",
+      "working tree import with nested paths and excluded .env",
+      "clone example fills repository before any network request",
+      "clone from native git http-backend",
+      "fetch updates tracking ref only, pull fast forwards",
+      "cancel sends nothing, push updates native repository and fsck passes",
+      "non-fast-forward push and pull rejected, both heads preserved",
+      "file page reports missing server CORS without POST",
+      "packaged extension assets with simulated grant, denial and revoke on same-origin fixture"
+    ],
+    "chromium": "158.0.8127.0",
+    "offline_html": {
+      "bytes": 298164,
+      "sha256": "2d0af2a5ceae4dcea64f41137e168eaf133c30b03a359a2f3d4aef2d1938c98d"
+    },
+    "requests": [
+      [
+        "GET",
+        "/local/project.git/info/refs?service=git-upload-pack"
+      ],
+      [
+        "OPTIONS",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "POST",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "GET",
+        "/local/project.git/info/refs?service=git-upload-pack"
+      ],
+      [
+        "OPTIONS",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "POST",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "GET",
+        "/local/project.git/info/refs?service=git-upload-pack"
+      ],
+      [
+        "OPTIONS",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "POST",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "GET",
+        "/local/project.git/info/refs?service=git-receive-pack"
+      ],
+      [
+        "OPTIONS",
+        "/local/project.git/git-receive-pack"
+      ],
+      [
+        "POST",
+        "/local/project.git/git-receive-pack"
+      ],
+      [
+        "GET",
+        "/local/project.git/info/refs?service=git-receive-pack"
+      ],
+      [
+        "GET",
+        "/local/project.git/info/refs?service=git-upload-pack"
+      ],
+      [
+        "OPTIONS",
+        "/local/project.git/git-upload-pack"
+      ],
+      [
+        "POST",
+        "/local/project.git/git-upload-pack"
+      ]
+    ]
+  },
+  "api": {
+    "chromium": "158.0.8127.0",
+    "origin": "loopback simulation only",
+    "protocol": "file:",
+    "profiles": 12,
+    "reads": [
+      "/repos/local/project",
+      "/repos/local/project/issues?state=open&per_page=12",
+      "/repos/local/project/pulls?state=open&per_page=30",
+      "/repos/local/project/releases?per_page=30",
+      "/repos/local/project/actions/runs?per_page=30",
+      "/users/local/repos?per_page=30",
+      "/repos/local/project/contents/docs/old.txt?ref=feature",
+      "/repos/local/missing",
+      "/repos/local/project/issues?state=open&per_page=30",
+      "/repos/local/project/issues?state=open&per_page=7"
+    ],
+    "writes": [
+      {
+        "method": "POST",
+        "path": "/repos/local/project/issues"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/local/project/pulls"
+      },
+      {
+        "method": "PUT",
+        "path": "/repos/local/project/pulls/7/merge"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/local/project/actions/workflows/build.yml/dispatches"
+      },
+      {
+        "method": "POST",
+        "path": "/user/repos"
+      },
+      {
+        "method": "PUT",
+        "path": "/repos/local/project/contents/docs/example%20file.txt"
+      },
+      {
+        "method": "PUT",
+        "path": "/repos/local/project/contents/docs/old.txt"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/local/project/pulls"
+      },
+      {
+        "method": "PATCH",
+        "path": "/items/first%20item"
+      }
+    ],
+    "preflights": [
+      "/repos/local/project/issues",
+      "/repos/local/project/pulls",
+      "/repos/local/project/pulls/7/merge",
+      "/repos/local/project/actions/workflows/build.yml/dispatches",
+      "/user/repos",
+      "/repos/local/project/contents/docs/example%20file.txt",
+      "/repos/local/project/contents/docs/old.txt",
+      "/repos/local/project/pulls",
+      "/items/first%20item"
+    ],
+    "issues": []
+  },
+  "startup": "Opened both languages of both clients, commits.html and github.html in offline Chromium from file URLs. No HTTP(S) requests on load.",
+  "live_github": {
+    "target": "octocat/Hello-World",
+    "writes": false,
+    "authenticated": false,
+    "api_final_html": {
+      "GET /repos/octocat/Hello-World": 200,
+      "GET /repos/octocat/Hello-World/contents/README": 200,
+      "editor_text": "Hello World!",
+      "access_control_allow_origin": "*"
+    },
+    "api_earlier": "Initial read succeeded. Repeat anonymous GET requests returned 401 before recovering. No Authorization or Cookie headers were observed on the requests inspected.",
+    "smart_http_clone": {
+      "result": "failed",
+      "step": "GET info/refs?service=git-upload-pack",
+      "browser": "net::ERR_FAILED",
+      "separate_http_probe": 503,
+      "cause": "undetermined"
+    },
+    "smart_http_push": "not attempted"
+  },
+  "extension": {
+    "native_end_to_end": false,
+    "reason": "Loading of unpacked extensions is disabled by the administrator.",
+    "scope": "Tested the packaged assets on localhost with simulated chrome.permissions. Real cross-origin extension access unverified."
+  }
+}

@@ -538,7 +538,7 @@ summary {
   color: var(--soft);
   font-weight: 500;
 }
-details[open] summary {
+details[open] > summary {
   margin-bottom: 16px;
 }
 .actions {
@@ -825,6 +825,9 @@ dialog::backdrop {
   overflow-wrap: anywhere;
   padding-right: 16px;
 }
+.code.nowrap div {
+  white-space: pre;
+}
 .code div::before {
   counter-increment: line;
   content: counter(line);
@@ -1017,4 +1020,296 @@ tr:hover {
 }
 #preview.full img.svg {
   width: min(94%, 120vh);
+}
+
+.network-note {
+  color: var(--soft);
+  font-size: 0.8125rem;
+  margin-top: 6px;
+}
+.switcher {
+  margin-left: 12px;
+  max-width: min(38vw, 320px);
+}
+.switcher select {
+  height: 38px;
+  font-size: 0.875rem;
+  font-weight: 540;
+  letter-spacing: -0.008em;
+  cursor: pointer;
+}
+@media (max-width: 680px) {
+  .wordmark:has(.switcher) #brand {
+    display: none;
+  }
+  .switcher {
+    margin-left: 2px;
+    max-width: 50vw;
+  }
+}
+@media (max-width: 480px) {
+  .top:has(.switcher) .privacy [data-label] {
+    display: none;
+  }
+  .switcher {
+    max-width: 58vw;
+  }
+  .wordmark .switcher svg {
+    width: 16px;
+  }
+}
+
+/* The same task navigation works with two short tabs or long translated titles. */
+main:has(#tasks:not([hidden])) .heading {
+  margin: clamp(22px, 4vh, 38px) 0 15px;
+}
+#tasks {
+  position: relative;
+  margin: 0 0 22px;
+}
+#tabs {
+  display: flex;
+  gap: clamp(16px, 2.8vw, 34px);
+  border-bottom: 1px solid var(--border);
+}
+#tabs button {
+  white-space: nowrap;
+  flex: none;
+  border-radius: 0;
+  position: relative;
+  padding: 0 3px;
+  min-height: 46px;
+  font-size: 0.925rem;
+  font-weight: 550;
+  color: var(--soft);
+}
+#tabs button:hover {
+  color: var(--ink);
+}
+#tabs button[aria-selected="true"] {
+  color: var(--blue);
+}
+#tabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+  height: 3px;
+}
+#tasks:not(.compact) .select {
+  display: none;
+}
+#tasks.compact #tabs {
+  position: absolute;
+  width: 100%;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+#tasks.compact .select {
+  max-width: 26rem;
+}
+#task-picker {
+  font-weight: 570;
+}
+#task-note {
+  margin-bottom: 18px;
+}
+.field-group {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.field-group legend {
+  overflow-wrap: anywhere;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 620;
+  color: var(--soft);
+  margin-bottom: 12px;
+}
+.field-group:not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+.field-group:not(:first-child) legend:not(.sr) {
+  float: left;
+  width: 100%;
+  padding-top: 15px;
+  margin: 0;
+}
+.field label {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  #tasks {
+    margin-bottom: 16px;
+  }
+  #tabs {
+    gap: 18px;
+  }
+  #tabs button {
+    font-size: 0.875rem;
+    padding: 0;
+    gap: 5px;
+  }
+  #tabs svg {
+    display: none;
+  }
+}
+.records {
+  display: grid;
+  grid-template-columns: minmax(82px, 30%) minmax(0, 1fr);
+  font-size: 0.9rem;
+  padding: 6px var(--pad);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.records dt,
+.records dd {
+  margin: 0;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  white-space: pre-wrap;
+}
+.records dt {
+  color: var(--soft);
+  padding-right: 12px;
+}
+.records dd {
+  font-weight: 510;
+}
+#find-options {
+  margin-bottom: 18px;
+}
+#extra .filtered {
+  display: none;
+}
+@media (min-width: 761px) and (max-height: 820px) {
+  main:has(#tasks:not([hidden])) .heading {
+    margin: 20px 0 8px;
+  }
+  #tasks {
+    margin-bottom: 16px;
+  }
+  #tabs button {
+    min-height: 40px;
+  }
+  #tasks:not([hidden]) + .workspace .body {
+    padding-block: 19px;
+  }
+  #tasks:not([hidden]) + .workspace #fields {
+    gap: 16px;
+  }
+  #task-note {
+    margin-bottom: 14px;
+  }
+}
+#extra.many {
+  max-height: clamp(235px, 40vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin: -5px;
+  padding: 5px;
+}
+#extra:has(.option-section) {
+  gap: 0;
+}
+.option-section {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.option-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 1px;
+  list-style: none;
+  font-weight: 550;
+  color: var(--ink);
+  margin: 0;
+}
+.option-section > summary:hover {
+  color: var(--blue);
+}
+.option-section[open] > summary svg {
+  transform: rotate(180deg);
+}
+.option-section .field-group {
+  position: relative;
+  border: 0;
+  padding: 4px 0 20px;
+}
+@media (min-width: 761px) {
+  .workspace:has(#advanced[open] #extra.many) #preview:not(.full) {
+    align-self: start;
+    position: sticky;
+    top: 18px;
+    height: clamp(460px, 70vh, 690px);
+  }
+}
+
+#canvas .page-text {
+  padding: 26px 7% 38px;
+  line-height: 1.65;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+#canvas .page-text h1,
+#canvas .page-text h2,
+#canvas .page-text h3 {
+  display: block;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  margin: 1.25em 0 0.55em;
+  line-height: 1.24;
+  font-size: 1.18em;
+}
+#canvas .page-text h1 {
+  font-size: 1.84em;
+  letter-spacing: -0.04em;
+}
+#canvas .page-text h1:first-child {
+  margin-top: 0;
+}
+#canvas .page-text p {
+  margin: 0.75em 0;
+}
+#canvas .page-text table {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+#canvas .page-text th,
+#canvas .page-text td {
+  text-align: left;
+  padding: 6px 10px;
+  width: auto;
+  max-width: none;
+  color: inherit;
+  white-space: normal;
+  position: static;
+}
+#canvas .page-text pre {
+  white-space: pre-wrap;
+}
+#canvas .page-text blockquote {
+  border-left: 3px solid var(--edge);
+  padding-left: 15px;
+  margin-left: 0;
+}
+
+@media (max-width: 480px) {
+  #canvas .page-text {
+    padding: 18px;
+    font-size: 0.85rem;
+  }
+  #canvas .page-text th,
+  #canvas .page-text td {
+    padding-inline: 4px;
+  }
 }

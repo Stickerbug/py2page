@@ -1,0 +1,6 @@
+[
+  {"name": "Travel journal", "price": 24, "stock": 18},
+  {"name": "Canvas bag", "price": 32, "stock": 7},
+  {"name": "Postcard set", "price": 12, "stock": 14},
+  {"name": "Water bottle", "price": 28, "stock": 9}
+]

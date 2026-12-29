@@ -1,0 +1,30 @@
+.field textarea[name="stdin"] {
+  font:
+    13px/1.6 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+  min-height: 178px;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.field input[name="filter"] {
+  font-family: ui-monospace, Consolas, monospace;
+}
+.source-open {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--accent);
+  padding: 4px 0;
+}
+.source-open:hover {
+  text-decoration: underline;
+}
+@media (max-width: 560px) {
+  .field textarea[name="stdin"] {
+    min-height: 152px;
+  }
+}

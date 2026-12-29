@@ -5,6 +5,16 @@ function link(bytes, type = "application/octet-stream") {
   return url;
 }
 function releaseLinks() {
+  for (const img of $("canvas").querySelectorAll("img")) {
+    img.onerror = img.onload = null;
+    img.removeAttribute("src");
+  }
+  for (const player of $("canvas").querySelectorAll("video,audio")) {
+    player.onerror = null;
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+  }
   for (const url of urls) URL.revokeObjectURL(url);
   urls = [];
 }
@@ -70,12 +80,143 @@ function tablePreview(text, extension) {
   box.append(table);
   return table.rows.length ? box : null;
 }
+// Preview a single pipe table. Leave prose, escapes and inline markup as source.
+function markdownTable(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2 || lines.length > 101 || text.includes("\\|")) return null;
+  const table = el("table");
+  for (const [i, line] of lines.entries()) {
+    if (!line.startsWith("|") || !line.endsWith("|")) return null;
+    const cells = line
+      .slice(1, -1)
+      .split("|")
+      .map((v) => v.trim());
+    if (cells.length > 30 || (i && cells.length !== table.rows[0].cells.length - 1)) return null;
+    if (i === 1) {
+      if (!cells.every((s) => /^:?-+:?$/.test(s))) return null;
+      continue;
+    }
+    const row = el("tr");
+    for (const cell of [i ? i - 1 : "", ...cells]) row.append(el(i ? "td" : "th", null, cell));
+    table.append(row);
+  }
+  const box = el("div");
+  box.append(table);
+  return box;
+}
+
+// Parse in an inert template only. Never copy a node, URL, style, attribute,
+// custom element or event handler from the conversion to the live document.
+function documentView(html) {
+  const template = el("template");
+  template.innerHTML = html.slice(0, 64000);
+  const root = el("div", "page-text");
+  const allowed = new Set(
+    "h1 h2 h3 h4 h5 h6 p em strong b i u s ul ol li pre code blockquote table thead tbody tr th td hr br sup sub".split(
+      " ",
+    ),
+  );
+  const ignore = new Set(
+    "script style iframe object embed template svg math link title head audio video canvas noscript".split(
+      " ",
+    ),
+  );
+  let nodes = 0;
+  function append(parent, node, depth) {
+    if (depth > 40 || ++nodes > 3000) return;
+    if (node.nodeType === 3) {
+      parent.append(node.data);
+      return;
+    }
+    if (node.nodeType !== 1 || ignore.has(node.localName)) return;
+    let container = parent;
+    if (allowed.has(node.localName)) {
+      container = el(node.localName);
+      parent.append(container);
+    }
+    for (const child of node.childNodes) append(container, child, depth + 1);
+  }
+  for (const node of template.content.childNodes) append(root, node, 0);
+  if (!root.textContent.trim()) return null;
+  if (nodes > 3000 || html.length >= 64000)
+    root.append(el("p", "muted", t("Partial preview", "部分预览")));
+  return root;
+}
+
+function records(text) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const record = (v) => v && typeof v === "object" && !Array.isArray(v);
+  const rows = Array.isArray(value) ? value : [value];
+  if (!rows.length || rows.length > 100 || !rows.every(record)) return null;
+  const columns = [...new Set(rows.flatMap(Object.keys))];
+  if (!columns.length || columns.length > 24) return null;
+  const box = el("div");
+  const display = (v) => (typeof v === "string" ? v : JSON.stringify(v));
+  if (Array.isArray(value)) {
+    const table = el("table");
+    const header = el("tr");
+    header.append(el("th", null, ""));
+    for (const key of columns) header.append(el("th", null, key));
+    table.append(header);
+    rows.forEach((row, index) => {
+      const line = el("tr");
+      line.append(el("td", null, index + 1));
+      for (const key of columns) {
+        const content = Object.hasOwn(row, key) ? display(row[key]) : "";
+        const cell = el("td", null, content);
+        cell.title = content;
+        line.append(cell);
+      }
+      table.append(line);
+    });
+    box.append(table);
+  } else {
+    const list = el("dl", "records");
+    for (const key of columns)
+      list.append(el("dt", null, key), el("dd", null, display(value[key])));
+    box.append(list);
+  }
+  return box;
+}
 function codePreview(text) {
   const code = el("div", "code");
   for (const line of text.split(/\r?\n/, 501)) {
     code.append(el("div", null, line || " "));
   }
   return code;
+}
+function textPresentation(text, extension, output, name, length) {
+  if (["srt", "vtt"].includes(extension)) return cues(text);
+  if (["csv", "tsv"].includes(extension)) {
+    if (spec.fileTool && spec.name === "sqlite3" && !spec.fields.some((f) => f.value === "-header"))
+      return null;
+    return tablePreview(text, extension);
+  }
+  if (spec.entry.preview && output && spec.workspace)
+    return resultPreview(text, spec.entry.preview);
+  const infer = output && (extension === "txt" || !extension);
+  if (
+    ["html", "htm"].includes(extension) ||
+    (infer && /^\s*<(?:!doctype html|html|article|main|p|ul|ol|pre|table|h[1-6])\b/i.test(text))
+  )
+    return documentView(text);
+  if (length > 64000) return null;
+  if (extension === "json" || (infer && /^\s*[\[{]/.test(text))) {
+    try {
+      if (spec.media && name === "formats.json") return mediaFormats(text);
+      return records(text);
+    } catch {
+      // Deeply nested values may be readable but exceed JSON.stringify recursion.
+      return null;
+    }
+  }
+  if (["md", "markdown"].includes(extension)) return markdownTable(text);
+  return null;
 }
 function showFile(file, output = false) {
   current = { file, output };
@@ -85,15 +226,23 @@ function showFile(file, output = false) {
   canvas.scrollTop = canvas.scrollLeft = 0;
   tooltip($("copy"), "copy", labels.copy);
   $("copy").hidden = $("raw").hidden = true;
-  const note = [output ? labels.output : labels.input, byteSize(bytes.byteLength)];
-  if (output && currentResult.rc) note.push(t("Exit ", "退出码 ") + currentResult.rc);
+  const length = file.blob?.size ?? bytes.byteLength;
+  const note = [output ? labels.output : labels.input, byteSize(length)];
+  const git = output && spec.engine?.abi === "xdiff";
+  if (output && currentResult.rc && !git) note.push(t("Exit ", "退出码 ") + currentResult.rc);
   if (output) {
-    if ($("save").hidden) $("save").href = link(bytes);
+    if ($("save").hidden) $("save").href = link(file.blob || bytes);
     $("save").hidden = false;
     $("save").download = name.split("/").pop();
+    if (spec.media) showMediaFolder();
   }
-  if (!bytes.length) center("file", t("Empty file", "空文件"), name);
-  else if (["svg", "png", "jpg", "jpeg", "gif", "webp", "avif"].includes(extension)) {
+  if (git) gitPreview(file, note);
+  else if (!length) center("file", t("Empty file", "空文件"), name);
+  else if (spec.fileTool && previewFile(file, output, note)) {
+    // The adapter rendered an inert preview. Use shared download controls below.
+  } else if (spec.media && ["mp4", "webm", "m4a", "weba"].includes(extension)) {
+    mediaPlayer(file);
+  } else if (["svg", "png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"].includes(extension)) {
     const box = el("div", "image center"),
       img = el("img", extension);
     img.alt = name;
@@ -116,15 +265,13 @@ function showFile(file, output = false) {
     );
   } else {
     const text = decoder.decode(bytes.subarray(0, 64000));
-    const pretty = ["srt", "vtt"].includes(extension)
-      ? cues(text)
-      : ["csv", "tsv"].includes(extension)
-        ? tablePreview(text, extension)
-        : null;
+    const pretty = textPresentation(text, extension, output, name, bytes.length);
     $("raw").hidden = !pretty;
     $("raw").setAttribute("aria-pressed", String(raw));
     $("copy").hidden = false;
-    canvas.replaceChildren((raw ? null : pretty) || codePreview(text));
+    const preview = (raw ? null : pretty) || codePreview(text);
+    if (raw && pretty?.querySelector("table")) preview.classList.add("nowrap");
+    canvas.replaceChildren(preview);
     if (
       bytes.length > 64000 ||
       text.split("\n", 502).length > 501 ||
@@ -135,14 +282,24 @@ function showFile(file, output = false) {
       note.push(t("Partial preview", "部分预览"));
     }
   }
-  metadata(name, note.join(" · "), output && !currentResult.rc ? "success" : "file");
+  metadata(
+    name,
+    note.join(" · "),
+    output && (!currentResult.rc || (git && spec.entry.operation === "diff")) ? "success" : "file",
+  );
 }
 
 let currentResult;
 function clearResult() {
+  if (spec.media) hideMediaFolder();
   current = currentResult = null;
   releaseLinks();
-  $("save").hidden = $("zip").hidden = $("raw").hidden = $("copy").hidden = $("filelist").hidden = true;
+  $("save").hidden =
+    $("zip").hidden =
+    $("raw").hidden =
+    $("copy").hidden =
+    $("filelist").hidden =
+      true;
   $("filelist").replaceChildren();
   $("status").hidden = false;
   $("status").querySelector(".identity").hidden = false;
@@ -150,8 +307,11 @@ function clearResult() {
   $("zip").removeAttribute("href");
   $("log").textContent = "";
   $("previewTitle").textContent = labels.preview;
+  if (spec.fileTool) clearFilePreview();
 }
 function showInput() {
+  if (spec.workspace) return folderPreview();
+  if (spec.media) return mediaPreview();
   const first = files.values().next().value;
   if (first) showFile(first);
   else {
@@ -167,7 +327,8 @@ function showOutput(result) {
   currentResult = result;
   $("status").hidden = false;
   $("log").textContent = result.logs || "";
-  if (result.rc !== 0) {
+  if (spec.workspace && showWorkspaceStatus(result)) return;
+  if (result.rc !== 0 && spec.engine?.abi !== "xdiff") {
     const diagnostic = (result.logs || "").trim().split("\n").pop().slice(0, 280);
     notify(t("Exit code ", "退出码 ") + result.rc + " · " + (diagnostic || labels.error));
   }
@@ -181,7 +342,7 @@ function showOutput(result) {
     return;
   }
   // Keep the example argv stable, but match a replacement file's basename on download.
-  if (files.size === 1 && result.files.length === 1) {
+  if (!result.zip && files.size === 1 && result.files.length === 1) {
     const [[field, source]] = files;
     const stem = (s) =>
       s
@@ -189,8 +350,17 @@ function showOutput(result) {
         .pop()
         .replace(/\.[^.]+$/, "");
     const output = result.files[0];
-    if (field.path && !source.sample && stem(field.path) === stem(output.name) && ext(output.name)) {
-      output.name = stem(source.name) + "." + ext(output.name);
+    if (field.path && !source.sample) {
+      const input = field.path.split("/").pop();
+      const target = output.name.split("/").pop();
+      const archive = (name) => ["br", "gz", "bz2", "xz", "zst", "zip"].includes(ext(name));
+      if (archive(target) && stem(target) === input) {
+        output.name = source.name + "." + ext(target);
+      } else if (archive(input) && stem(input) === target && ext(source.name) === ext(input)) {
+        output.name = stem(source.name) || target;
+      } else if (stem(input) === stem(target) && ext(target)) {
+        output.name = stem(source.name) + "." + ext(target);
+      }
     }
   }
   function select(index) {
@@ -210,6 +380,7 @@ function showOutput(result) {
     menu.onchange = () => select(Number(menu.value));
   }
   select(0);
+  if (spec.fileTool) fileResult(result);
   $("live").textContent = t("Result ready", "结果已生成");
   if (!matchMedia("(min-width:761px)").matches && !result.auto) {
     $("preview").scrollIntoView({ block: "nearest" });

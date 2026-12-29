@@ -1,0 +1,50 @@
+{
+  "id": "demo-42",
+  "title": "日落时的港湾",
+  "uploader": "海岸摄影社",
+  "duration": 74,
+  "extractor": "generic",
+  "extractor_key": "Generic",
+  "webpage_url": "https://example.invalid/harbor",
+  "formats": [
+    {
+      "format_id": "360",
+      "ext": "mp4",
+      "url": "https://example.invalid/360.mp4",
+      "height": 360,
+      "width": 640,
+      "filesize": 2700000,
+      "acodec": "aac",
+      "vcodec": "h264"
+    },
+    {
+      "format_id": "720",
+      "ext": "mp4",
+      "url": "https://example.invalid/720.mp4",
+      "height": 720,
+      "width": 1280,
+      "filesize": 7900000,
+      "acodec": "aac",
+      "vcodec": "h264"
+    },
+    {
+      "format_id": "1080",
+      "ext": "mp4",
+      "url": "https://example.invalid/1080.mp4",
+      "height": 1080,
+      "width": 1920,
+      "filesize": 16400000,
+      "acodec": "aac",
+      "vcodec": "h264"
+    }
+  ],
+  "upload_date": "20260608",
+  "description": "一段从堤岸拍摄的日落延时影像。",
+  "tags": [
+    "日落",
+    "延时摄影"
+  ],
+  "view_count": 4820,
+  "like_count": 153,
+  "comment_count": 28
+}

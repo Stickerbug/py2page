@@ -1,0 +1,11 @@
+package,version,command,repository
+rtlcss,4.6.0,rtlcss card.css flipped.css,https://www.npmjs.com/package/rtlcss
+buble,0.20.0,buble calc.js -o out.js,https://www.npmjs.com/package/buble
+jsdoc,4.0.5,jsdoc -X math.js,https://www.npmjs.com/package/jsdoc
+d3-geo-projection,4.0.1,geo2svg cities.geojson,https://www.npmjs.com/package/d3-geo-projection
+style-dictionary,5.8.1,style-dictionary build --config config.json,https://www.npmjs.com/package/style-dictionary
+@redocly/cli,2.99.0,redocly bundle api.json --output joined.json,https://www.npmjs.com/package/@redocly/cli
+@mermaid-js/mermaid-cli,12.2.0,mmdc -i route.mmd -o route.svg,https://www.npmjs.com/package/@mermaid-js/mermaid-cli
+diff2html-cli,6.2.6,diff2html -i stdin -F review.html,https://www.npmjs.com/package/diff2html-cli
+pretty-ms-cli,3.0.0,pretty-ms 3661000,https://www.npmjs.com/package/pretty-ms-cli
+tablemark-cli,4.0.0,tablemark,https://www.npmjs.com/package/tablemark-cli

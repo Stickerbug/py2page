@@ -1,0 +1,219 @@
+{
+  "chromium": "158.0.8127.0",
+  "offline": true,
+  "protocol": "file:",
+  "viewports": [
+    "1366x810 light",
+    "360x810 dark"
+  ],
+  "tools": {
+    "git": {
+      "engine": "Git xdiff 2.56.1",
+      "native": "git version 2.56.1",
+      "bytes": 339013,
+      "sha256": "5d6e75ebb572a2f20701ed55ff0895eb8f8a2dad98705e773a8f586c3b0659f1",
+      "cases": [
+        {
+          "example": "git diff --no-index -U3 -- before.txt after.txt",
+          "tab": "比较文件",
+          "exact_argv": true,
+          "bytes": 281,
+          "sha256": "2708c1c5a612ef3780652d0bd7ddf0820b687ba3eba479ffdcc008c3ceda6e7f",
+          "verified": {
+            "byte_identical": true,
+            "exit": 1
+          }
+        },
+        {
+          "example": "git merge-file -p --diff3 before.txt base.txt after.txt",
+          "tab": "三方合并",
+          "exact_argv": true,
+          "bytes": 258,
+          "sha256": "8a65a76f12d406e128f675fc376c519b6123dcd2662bdd10a6f1bac1e210eeff",
+          "verified": {
+            "byte_identical": true,
+            "exit": 1
+          }
+        }
+      ],
+      "additional": [
+        "ours and zdiff3 match Git",
+        "replace two inputs",
+        "ignore whitespace",
+        "zero context",
+        "histogram and full index",
+        "reject binary input",
+        "offline source ZIP"
+      ],
+      "issues": []
+    },
+    "magick": {
+      "engine": "ImageMagick 7.1.2-37",
+      "native": "Version: ImageMagick 7.1.1-43 Q16 x86_64 22550 https://imagemagick.org",
+      "bytes": 5920939,
+      "sha256": "074df02bda34541cb590833d391c658167c5584809261ee9446da00fb029ca9c",
+      "cases": [
+        {
+          "example": "magick coast.png -resize 320x180^ -gravity center -extent 320x180 -strip cover.png",
+          "tab": "调整尺寸",
+          "exact_argv": true,
+          "bytes": 21229,
+          "sha256": "d4c309b45f646025ad6d2e11964defd00cca984a4cde98f038c7aa41a949e286",
+          "verified": {
+            "size": "320x180",
+            "mean_abs_rgb_error_0_to_255": 0.15
+          }
+        },
+        {
+          "example": "magick coast.png -flop -negate -gravity Center -extent 240x160 inverted.png",
+          "tab": "反转颜色",
+          "exact_argv": true,
+          "bytes": 3569,
+          "sha256": "12a33140d5055dc03aea0763ac7d42f3fa21ba652f2c0db8d11cd00114b7c605",
+          "verified": {
+            "size": "240x160",
+            "mean_abs_rgb_error_0_to_255": 0.0
+          }
+        },
+        {
+          "example": "magick coast.png -thumbnail 240x180 -background '#f4f6fc' -gravity center -extent 300x210 -quality 90 card.webp",
+          "tab": "生成缩略图",
+          "exact_argv": true,
+          "bytes": 4058,
+          "sha256": "2b01cccea039375c0c1e16201265867b534dfabea14c006d7d634ffe1e4f0144",
+          "verified": {
+            "size": "300x210",
+            "mean_abs_rgb_error_0_to_255": 0.4532
+          }
+        }
+      ],
+      "additional": [
+        "edit linked dimensions and verify pixels",
+        "override canvas and verify pixels"
+      ],
+      "issues": []
+    },
+    "pandoc": {
+      "engine": "Pandoc 3.14",
+      "native": "pandoc 3.1.11.1",
+      "bytes": 16320948,
+      "sha256": "02395374a9085d5a21b3b588692a69ddbc1cb0e934813a2e85f31ce16850116c",
+      "cases": [
+        {
+          "example": "pandoc -f markdown -t html5 -s --toc --toc-depth=1 -N notes.md -o guide.html",
+          "tab": "生成目录",
+          "exact_argv": true,
+          "bytes": 5622,
+          "sha256": "12603b97af358e7d0907ab11ed8d768834f64f112ddeed17c4e89cec00766ef8",
+          "verified": {
+            "html": "numbered headings and depth-one TOC",
+            "table": true
+          }
+        },
+        {
+          "example": "pandoc notes.md --from=markdown --to=html -s --shift-heading-level-by=1 --output=levels.html",
+          "tab": "调整标题",
+          "exact_argv": true,
+          "bytes": 5245,
+          "sha256": "e6cd18995d6aac4d363ef2ab81c6ad58ef4743f22545026bf9223213f3331f5a",
+          "verified": {
+            "html": "shifted heading levels",
+            "table": true
+          }
+        },
+        {
+          "example": "pandoc notes.md -t plain --wrap=auto --columns=36 -o text.txt",
+          "tab": "文本换行",
+          "exact_argv": true,
+          "bytes": 400,
+          "sha256": "e137fd96791546f33ea21cf301a5c82d8b17a055dec8de6bbe6535cf4f69f942",
+          "verified": {
+            "byte_identical": false,
+            "line_and_list_content_identical": true,
+            "browser_bullet_spaces": 1,
+            "native_bullet_spaces": 3
+          }
+        }
+      ],
+      "additional": [
+        "wrap and columns",
+        "standalone and TOC depth",
+        "fragment without TOC"
+      ],
+      "issues": []
+    },
+    "ffmpeg": {
+      "engine": "FFmpeg 9.0.2",
+      "native": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "bytes": 12388484,
+      "sha256": "c6cd1fa342d38332bdd274c654182b7d895843a876e48528881b579947b24dc1",
+      "cases": [
+        {
+          "example": "ffmpeg -ss 0.3 -i scene.mp4 -t 1 -vf scale=320:-2,fps=12 -c:v libx264 -crf 24 -preset veryfast -c:a aac -b:a 96k -movflags +faststart clip.mp4",
+          "tab": "视频滤镜",
+          "exact_argv": true,
+          "bytes": 21069,
+          "sha256": "03f2fd2741f3c8028d63267ba2d2d6fefefb5f89be8e292f409cd2977b7f6f15",
+          "verified": {
+            "streams": [
+              {
+                "codec_name": "h264",
+                "width": 320,
+                "height": 180,
+                "r_frame_rate": "12/1"
+              },
+              {
+                "codec_name": "aac",
+                "channels": 1,
+                "sample_rate": "48000",
+                "r_frame_rate": "0/0"
+              }
+            ],
+            "seconds": 1.0
+          }
+        },
+        {
+          "example": "ffmpeg -i scene.mp4 -ss 0.2 -t 1 -an -c:v libx264 -preset veryfast -crf 28 quiet.mp4",
+          "tab": "静音视频",
+          "exact_argv": true,
+          "bytes": 11202,
+          "sha256": "4fccad71a8d30c9c812bb46cc04bda3f1e350dd3958f06a41035c5ee08a9d667",
+          "verified": {
+            "streams": [
+              {
+                "codec_name": "h264",
+                "width": 640,
+                "height": 360,
+                "r_frame_rate": "24/1"
+              }
+            ],
+            "seconds": 1.0
+          }
+        },
+        {
+          "example": "ffmpeg -i scene.mp4 -vn -t 1 -af volume=0.5 -ar 22050 -ac 1 audio.wav",
+          "tab": "提取音频",
+          "exact_argv": true,
+          "bytes": 44178,
+          "sha256": "65f1bf47f25969b0afe9f1bd1b7197cd1cf8b8437092827a5fc63109874f2258",
+          "verified": {
+            "streams": [
+              {
+                "codec_name": "pcm_s16le",
+                "channels": 1,
+                "sample_rate": "22050",
+                "r_frame_rate": "0/0"
+              }
+            ],
+            "seconds": 1.0
+          }
+        }
+      ],
+      "additional": [
+        "stream copy hides filters and bitrate",
+        "edit filter chain and verify new stream"
+      ],
+      "issues": []
+    }
+  }
+}

@@ -1,0 +1,666 @@
+{
+  "file": "toolbox-en.html",
+  "command": [
+    "py2page",
+    "bundle",
+    "examples/javascript/convert/page.toml",
+    "examples/subtitles.toml",
+    "examples/spreadsheet.toml",
+    "examples/tasks/table.toml",
+    "examples/sql.toml",
+    "examples/javascript/markdown.toml",
+    "examples/palette.toml",
+    "--tool",
+    "jq",
+    "--tool",
+    "sqlite3",
+    "--tool",
+    "rg",
+    "--language",
+    "en",
+    "--fast-start",
+    "--compact",
+    "--zip",
+    "--verify",
+    "--task",
+    "all",
+    "-o",
+    "toolbox-en.html"
+  ],
+  "bytes": 10154390,
+  "archiveBytes": 8079589,
+  "sha256": "375b1f6ebe3c74c38e3469c84288ed010ea47b97b3a82f893d970739c37a404a",
+  "verification": {
+    "status": "executed",
+    "chromium": "158.0.8127.0",
+    "offline": true,
+    "requests": 0,
+    "tools": [
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "output.json",
+                "bytes": 47,
+                "sha256": "a581a978ce301163328dc876c6acfc81724c4eb079f1de1d55983eb4ec6b64a1",
+                "matched": true
+              }
+            ],
+            "tool": "convert"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "output.yaml",
+                "bytes": 35,
+                "sha256": "3f0b2dc975e5cd8147707cfd46cb7226d730a98db3c364cb9537e3b8c1bedce3",
+                "matched": true
+              }
+            ],
+            "tool": "convert"
+          }
+        ],
+        "task": "all",
+        "tool": "convert"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "coast.vtt",
+                "bytes": 355,
+                "sha256": "1fc8f375500f15aa0996f70347147138f6477a59fa446b777ae63b445499aa30",
+                "matched": true
+              }
+            ],
+            "tool": "subtitles"
+          }
+        ],
+        "task": "all",
+        "tool": "subtitles"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "inventory.csv",
+                "bytes": 265,
+                "sha256": "0b8bc19ff43056fc9b972430998279d1fa43d0526bea6a02d56b18b65d98e9fe",
+                "matched": true
+              }
+            ],
+            "tool": "spreadsheet"
+          }
+        ],
+        "task": "all",
+        "tool": "spreadsheet"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "sorted.csv",
+                "bytes": 436,
+                "sha256": "bb267fc153e9e61a3f324579056af52b34a6dd4cc6548cfde660041fd1a20fe0",
+                "matched": true
+              }
+            ],
+            "tool": "table"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "selected.csv",
+                "bytes": 165,
+                "sha256": "734159897eac62f14bd551a2173474ce725946d7077fe9063d57a120460cb700",
+                "matched": true
+              }
+            ],
+            "tool": "table"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 3,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "totals.csv",
+                "bytes": 74,
+                "sha256": "75d5313c1c79430b9b5813b2931d1cdd3247647ebb2f98e7ac77890859892690",
+                "matched": true
+              }
+            ],
+            "tool": "table"
+          }
+        ],
+        "task": "all",
+        "tool": "table"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "formatted.sql",
+                "bytes": 237,
+                "sha256": "6e4599ce3dc429261ce53e4528d8b9796e7a3f4d8a0221f434d6ff18cba7a535",
+                "matched": true
+              }
+            ],
+            "tool": "sql"
+          }
+        ],
+        "task": "all",
+        "tool": "sql"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "notes.html",
+                "bytes": 330,
+                "sha256": "46e4d822b94c0818679291787743b30f9c2c60f3293edb84d35ef7b2879397b9",
+                "matched": true
+              }
+            ],
+            "tool": "markdown"
+          }
+        ],
+        "task": "all",
+        "tool": "markdown"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "palette.svg",
+                "bytes": 3728,
+                "sha256": "6975fdcd996f10fd864fba22070ccb131fe8fa0804177b06e5826905c287898f",
+                "matched": true
+              }
+            ],
+            "tool": "palette"
+          }
+        ],
+        "task": "all",
+        "tool": "palette"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result.txt",
+                "bytes": 18,
+                "sha256": "1d232a33b394966da3156ea8fcfd2612367ece07513c56ebc435e2e3929f58ff",
+                "matched": true
+              }
+            ],
+            "tool": "jq"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result.txt",
+                "bytes": 77,
+                "sha256": "afe5107516b05ccf9c3ae075c06dcb3de058f4ca1a191e392c7c7799361be9d1",
+                "matched": true
+              }
+            ],
+            "tool": "jq"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 3,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result.txt",
+                "bytes": 186,
+                "sha256": "6eef0f9a178719bf8c4a67193e75ceca8549755422bd2b9699a42f640891049b",
+                "matched": true
+              }
+            ],
+            "tool": "jq"
+          }
+        ],
+        "task": "all",
+        "tool": "jq"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "results.csv",
+                "bytes": 158,
+                "sha256": "537eb49080c000bec88f6426c20202ada1a8ec1d6b1364f31237999a19459398",
+                "matched": true
+              }
+            ],
+            "tool": "sqlite3"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "results.csv",
+                "bytes": 96,
+                "sha256": "9350c98456d7f52717358ef26414ec60f1cc102489fb2de547752049df9a756b",
+                "matched": true
+              }
+            ],
+            "tool": "sqlite3"
+          }
+        ],
+        "task": "all",
+        "tool": "sqlite3"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "matches.txt",
+                "bytes": 227,
+                "sha256": "e9fac7acec7db3b1ca65a45829335d03ddb3e7ce3760e507c1d068bbb89e51b4",
+                "matched": true
+              }
+            ],
+            "tool": "rg"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "matches.txt",
+                "bytes": 48,
+                "sha256": "916728fa02856658ee3a59dccddf5d1c9daa897af907faed43675616fccf996f",
+                "matched": true
+              }
+            ],
+            "tool": "rg"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 3,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "matches.txt",
+                "bytes": 54,
+                "sha256": "f1e3383bf6d0646183170186f57f22555c4ebebf6e1b1583411fd1e6ed090882",
+                "matched": true
+              }
+            ],
+            "tool": "rg"
+          }
+        ],
+        "task": "all",
+        "tool": "rg"
+      }
+    ]
+  },
+  "standalone": [
+    {
+      "file": "convert.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/javascript/convert/page.toml",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "convert.html"
+      ],
+      "bytes": 456606,
+      "archiveBytes": 288158,
+      "sha256": "61d397999ac43af7c3e4d9a73da0d1cb354faefc35f07c08b1fa254e53f5e753"
+    },
+    {
+      "file": "subtitles.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/subtitles.toml",
+        "--fast-start",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "subtitles.html"
+      ],
+      "bytes": 7368890,
+      "archiveBytes": 5914109,
+      "sha256": "79c72e231d4442bbefa879596685a10f511e78d3c4d42f29f97a2dc7bdc38a3e"
+    },
+    {
+      "file": "spreadsheet.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/spreadsheet.toml",
+        "--fast-start",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "spreadsheet.html"
+      ],
+      "bytes": 7355710,
+      "archiveBytes": 5904160,
+      "sha256": "29bdc833a16cc34be4b4bf6e182eebdbfa381d0f04052b29071e11ab677c3066"
+    },
+    {
+      "file": "table.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/tasks/table.toml",
+        "--fast-start",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "table.html"
+      ],
+      "bytes": 7333288,
+      "archiveBytes": 5883182,
+      "sha256": "6237046abe65395fd335a6bdaebe6221463dbe8864e645cbad2cc3518183a1f9"
+    },
+    {
+      "file": "sql.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/sql.toml",
+        "--fast-start",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "sql.html"
+      ],
+      "bytes": 7375526,
+      "archiveBytes": 5919974,
+      "sha256": "67503cac7203e27e92db3581c9e5c3bce97f6ecf1288bda8721b5ba019408162"
+    },
+    {
+      "file": "markdown.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/javascript/markdown.toml",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "markdown.html"
+      ],
+      "bytes": 419810,
+      "archiveBytes": 271471,
+      "sha256": "4d15033c8ffb3fb051df202ff40a7647d87872650e3bca5a2945b05505fbbc2a"
+    },
+    {
+      "file": "palette.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/palette.toml",
+        "--fast-start",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "palette.html"
+      ],
+      "bytes": 7320165,
+      "archiveBytes": 5880456,
+      "sha256": "93828f61e4a06399c168be5f05df4823ec87412ffa3f3a9e221ad562f80f09fe"
+    },
+    {
+      "file": "jq.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "jq",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "jq.html"
+      ],
+      "bytes": 672193,
+      "archiveBytes": 485262,
+      "sha256": "05b88caf7675c24a0bbad41d08857e223731689214ad8ea17d4bf7c3d2080f36"
+    },
+    {
+      "file": "sqlite3.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "sqlite3",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "sqlite3.html"
+      ],
+      "bytes": 856603,
+      "archiveBytes": 634549,
+      "sha256": "2020bdf8592990e9809d16c8d84bbf808cffec747fc9c5f52f7d0353036226f8"
+    },
+    {
+      "file": "rg.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "rg",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "rg.html"
+      ],
+      "bytes": 1138888,
+      "archiveBytes": 842139,
+      "sha256": "5fb4f6af9a9299e935c67d6a591e968434e24010508c4264ac45b827fc47b7b1"
+    }
+  ],
+  "separateBytes": 40297679,
+  "matchedTasks": 18
+}

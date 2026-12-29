@@ -1,0 +1,317 @@
+"""Configuration boundaries for retries, analysis and local, integrity-checked builds."""
+
+import hashlib
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from py2page.adapt import (
+    PossibleDestination,
+    adapted,
+    additional_dependency,
+    declared_extra,
+    declared_module,
+    detect_destination,
+    previous_python,
+    suggestion,
+)
+from py2page.cli import parser, settings
+from py2page.entrypoints import converter, selected_source
+from py2page.helpers import helper_programs
+from py2page.packages import fetch
+from py2page.resolver import Conflict, Edge
+from py2page.verify import CommandError
+
+
+class AdaptationTests(unittest.TestCase):
+    def test_retry_only_changes_known_switches(self):
+        args = parser().parse_args(
+            ["check", "--adapt", "--package", "demo==1", "-e", "demo --a", "--expect", "test"]
+        )
+        observed = []
+
+        def attempt(options):
+            self.assertTrue(options.verify)
+            self.assertEqual(options.expect, ["test"])
+            observed.append(settings(options))
+            if len(observed) == 1:
+                raise Conflict("missing", "dep", [Edge(None, "demo")])
+            if len(observed) == 2:
+                raise CommandError("Command not packaged for this browser: 'jq'")
+            if len(observed) == 3:
+                raise CommandError("RuntimeError: can't start new thread")
+            return [], [], {"warnings": []}, "working page"
+
+        original = settings(args)
+        _, _, spec, html = adapted(args, original, attempt)
+        self.assertEqual(html, "working page")
+        self.assertEqual(spec["adaptation"]["attempts"], 4)
+        self.assertEqual(observed[0], {"package": "demo==1", "example": ["demo --a"]})
+        self.assertEqual(
+            observed[-1], dict(original, task_only=True, helper_tools=["jq"], serial_threads=True)
+        )
+        self.assertEqual(original, settings(args))
+        self.assertFalse(args.verify)
+
+    def test_no_retries_on_content_or_direct_dependency_failures(self):
+        msg = "can't start new thread"
+        self.assertIsNone(suggestion(ValueError(msg), {}))
+        self.assertIsNone(suggestion(CommandError(msg), {"serial_threads": False}))
+        self.assertIsNone(suggestion(Conflict("unknown", "dep", [Edge(None)]), {}))
+        self.assertIsNone(suggestion(Conflict("unknown", "dep", [Edge(None, "x", True)]), {}))
+        self.assertIsNone(
+            suggestion(CommandError("Command not packaged for this browser: 'arbitrary'"), {})
+        )
+        self.assertIsNone(
+            suggestion(
+                CommandError("Command not packaged for this browser: 'jq'"), {"helpers": False}
+            )
+        )
+        self.assertIsNone(suggestion(CommandError("pip install omitted --js-codegen"), {}))
+        for msg in [
+            "No module named 'grp'",
+            "No module named 'venv'",
+            "invalid mode: 'rU'",
+            "cannot import name 'openpty' from 'os'",
+        ]:
+            self.assertEqual(suggestion(CommandError(msg), {})[0], "task_only")
+
+    def test_reject_wrong_source_and_repeated_retries(self):
+        for cmd in [
+            ["--package", "app"],
+            ["--npm", "js"],
+            ["--tool", "jq", "-e", "jq ."],
+        ]:
+            args = parser().parse_args(["check", "--adapt", *cmd])
+            with self.assertRaisesRegex(ValueError, "Python or JavaScript example"):
+                adapted(args, settings(args), self.fail)
+        calls = []
+
+        def fails(options):
+            calls.append(options.serial_threads)
+            raise CommandError("can't start new thread")
+
+        args = parser().parse_args(["check", "--adapt", "run.py", "-e", "python run.py"])
+        with self.assertRaisesRegex(ValueError, "after --serial-threads"):
+            adapted(args, settings(args), fails)
+        self.assertEqual(calls, [None, True])
+
+    def test_javascript_retry_only_exposes_declared_and_verified_modules(self):
+        module = dict(name="npm-parser", version="2.0.1", direct=True)
+        error = "Error: Module not found in bundle: npm-parser"
+        self.assertEqual(declared_module(error, [module]), "npm-parser@2.0.1")
+        alias = dict(module, alias="@local/plugin")
+        self.assertEqual(
+            declared_module("Failed to resolve module specifier '@local/plugin'", [alias]),
+            "@local/plugin@npm:npm-parser@2.0.1",
+        )
+        for text in [
+            error + "@9",
+            error + "/child",
+            error + ";exec",
+            error + "\n" + error + "2",
+            "Module not found in bundle: npm-parser-other",
+            "enable --js-codegen",
+        ]:
+            self.assertIsNone(declared_module(text, [module]))
+        self.assertIsNone(declared_module(error, [dict(module, direct=False)]))
+        args = parser().parse_args(["check", "--npm", "tool", "--adapt", "-e", "tool -a"])
+
+        def attempt(opt):
+            self.assertTrue(opt.verify)
+            self.assertFalse(opt.js_codegen)
+            if not opt.dependencies:
+                problem = CommandError(error)
+                problem.module_pin = declared_module(error, [module])
+                raise problem
+            self.assertEqual(settings(opt)["dependencies"], ["npm-parser@2.0.1"])
+            return [], [], {"warnings": []}, "valid page"
+
+        _, _, spec, _ = adapted(args, settings(args), attempt)
+        self.assertEqual(spec["adaptation"]["changes"][0]["flag"], "--with npm-parser@2.0.1")
+
+    def test_adapt_accepts_sample_only(self):
+        args = parser().parse_args(
+            ["check", "--adapt", "--package", "project==1.0", "-s", "input.txt"]
+        )
+
+        def attempt(opt):
+            self.assertTrue(opt.verify)
+            self.assertEqual(settings(opt)["sample"], [Path("input.txt")])
+            return [], [], {"warnings": []}, "page"
+
+        _, _, spec, _ = adapted(args, settings(args), attempt)
+        self.assertEqual(spec["adaptation"]["attempts"], 1)
+
+    def test_adapt_checks_all_examples_but_respects_explicit_task(self):
+        for extra, expected in [([], "all"), (["--task", "1"], 1), (["--task", "2"], 2)]:
+            args = parser().parse_args(
+                ["check", "--adapt", "run.py", "-e", "run.py a", "-e", "run.py b", *extra]
+            )
+
+            def attempt(options):
+                self.assertEqual(options.task, expected)
+                return [], [], {"warnings": []}, "page"
+
+            adapted(args, settings(args), attempt)
+
+    def test_only_known_legacy_apis_choose_an_older_compatible_runtime(self):
+        err = CommandError("module 'pkgutil' has no attribute 'find_loader'")
+        self.assertIsNone(previous_python(err))
+        err.python = "3.14.2"
+        self.assertEqual(previous_python(err), "3.13")
+        self.assertIsNone(suggestion(err, {"python": "3.14"}))
+        err.python = "3.12.7"
+        self.assertIsNone(previous_python(err))
+        for log in [
+            "pip install --python 3.11",
+            "cannot import name 'Num' from 'another_module'",
+            "No module named 'arbitrary'",
+        ]:
+            err = CommandError(log)
+            err.python = "3.14.2"
+            self.assertIsNone(previous_python(err))
+        failure = CommandError("No module named 'cgi'")
+        failure.python = "3.14.2"
+        args = parser().parse_args(["build", "sample.py", "--adapt", "-e", "sample.py test"])
+
+        def attempt(options):
+            if options.python is None:
+                raise failure
+            self.assertEqual(settings(options)["python"], "3.12")
+            return [], [], {"warnings": []}, "page"
+
+        spec = adapted(args, settings(args), attempt)[2]
+        self.assertEqual(spec["adaptation"]["changes"][0]["flag"], "--python 3.12")
+
+    def test_unambiguous_destination_is_confirmed_by_a_real_file(self):
+        args = parser().parse_args(
+            ["check", "app.py", "-e", "app.py in.txt -F saved.txt", "--adapt", "-s", "in.txt"]
+        )
+        source = dict(
+            kind="file", key="arg1", path="in.txt", sample="in.txt", required=True, value="in.txt"
+        )
+        target = dict(kind="file", key="-F", path="saved.txt", required=True, value="saved.txt")
+        sample = dict(fields=[source, target], stdout="output.txt")
+        with self.assertRaises(PossibleDestination):
+            detect_destination(args, sample, settings(args))
+        for change in (
+            {"fields": [target]},
+            {"fields": [source, target, dict(target, key="arg3")]},
+            {"tasks": [sample]},
+            {"stdout": "saved.txt"},
+        ):
+            detect_destination(args, {**sample, **change}, settings(args))
+        detect_destination(args, sample, {**settings(args), "fields": {"-F": {"kind": "file"}}})
+
+        def attempt(options):
+            if not options.output_arg:
+                detect_destination(options, sample, settings(options))
+            self.assertEqual(settings(options)["fields"], {"-F": {"kind": "output"}})
+            return [], [], {"warnings": [], "verification": {"files": [{"path": filename}]}}, "page"
+
+        filename = "output.txt"
+        with self.assertRaisesRegex(ValueError, "did not write"):
+            adapted(args, settings(args), attempt)
+        filename = "saved.txt"
+        spec = adapted(args, settings(args), attempt)[2]
+        self.assertEqual(spec["adaptation"]["changes"][0]["flag"], "--output-arg=-F")
+        self.assertIsNone(args.output_arg)
+        direct = parser().parse_args(["check", "app.py", "--output-arg=-F"])
+        self.assertEqual(settings(direct)["fields"], {"-F": {"kind": "output"}})
+
+    def test_sample_extension_only_picks_unique_conversions(self):
+        commands = ["yaml2json", "json2yaml", "pdf2txt.py", "markdown-to-html", "other"]
+        for extension, expected in [
+            ("YML", "yaml2json"),
+            ("JSON", "json2yaml"),
+            ("pdf", "pdf2txt.py"),
+            ("md", "markdown-to-html"),
+        ]:
+            self.assertEqual(converter(commands, ["a." + extension]), expected)
+        self.assertIsNone(converter(commands + ["yaml2toml"], ["a.yaml"]))
+        self.assertIsNone(converter(commands, ["a.pdf", "b.pdf"]))
+        self.assertIsNone(converter(commands, ["a.txt"]))
+
+    def test_extras_require_published_metadata_and_no_explicit_selection(self):
+        options = ["lite", "full", "dev", "arch"]
+        message = "Install Garden[full] or garden[lite]."
+        self.assertEqual(declared_extra(message, "garden", options), "lite")
+        self.assertIsNone(declared_extra(message, "other", options))
+        self.assertEqual(declared_extra("garden[lite, arch]", "garden", options), "arch,lite")
+        self.assertIsNone(declared_extra("garden[lite, dev]", "garden", options))
+        self.assertIsNone(declared_extra("garden[lite, surprise]", "garden", options))
+        self.assertIsNone(declared_extra(message, "garden", ["dev"]))
+        for guess in (
+            "garden[lite] or garden[arch]",
+            "garden[dev]",
+            "pip install attack[lite]",
+            "garden[a;b]",
+        ):
+            self.assertIsNone(declared_extra(guess, "garden", options))
+        err = CommandError(message)
+        err.extra = "lite"
+        config = dict(package="garden==1.4")
+        self.assertEqual(additional_dependency(err, config), "garden[lite]==1.4")
+        for update in (
+            dict(auto_deps=False),
+            dict(package="garden[full]"),
+            dict(dependencies=["Garden<2"]),
+        ):
+            self.assertIsNone(additional_dependency(err, {**config, **update}))
+        legacy = CommandError("ModuleNotFoundError: No module named 'pkg_resources'")
+        self.assertEqual(additional_dependency(legacy, config), "setuptools==80.9.0")
+        self.assertIsNone(additional_dependency(legacy, dict(dependencies=["setuptools>=81"])))
+        self.assertIsNone(additional_dependency(CommandError("No module named 'evil'"), config))
+
+    def test_helper_registry(self):
+        registry = {"commands": {"app": "x:app"}}
+        self.assertEqual(helper_programs({"helper_tools": ["jq"]}, registry), {})
+        self.assertEqual(registry["tools"]["jq"]["kind"], "builtin")
+        for name in ["python", "python3", "app", "bad$"]:
+            with self.assertRaisesRegex(ValueError, "Duplicate|simple names"):
+                helper_programs({"helper_wasm": [Path(name + ".wasm")]}, registry)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            helper_programs({"helper_tools": ["jq", "jq"]}, registry)
+        with self.assertRaisesRegex(ValueError, "jq"):
+            helper_programs({"helper_tools": ["custom"]}, registry)
+
+    def test_only_analyze_relevant_launchers(self):
+        source = b"""
+def unused(): pass
+def app(): return shared()
+def shared(): return 1
+@decorate
+def callback(): pass
+"""
+        commands = {key: "mod:" + key for key in ("unused", "app", "shared", "callback")}
+        selected = selected_source(source, "mod:app", commands)
+        self.assertNotIn(b"unused", selected)
+        for key in ("def app", "def shared", "def callback"):
+            self.assertIn(key.encode(), selected)
+        self.assertEqual(len(source.splitlines()), len(selected.splitlines()))
+        self.assertEqual(source, selected_source(source, "mod:missing", commands))
+
+    def test_offline_cache_never_fetches_or_skips_integrity(self):
+        url = "https://pypi.org/pypi/demo/json"
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, PY2PAGE_CACHE=tmp, PY2PAGE_CACHE_ONLY="1"),
+            patch("py2page.packages.urlopen") as remote,
+        ):
+            with self.assertRaisesRegex(ValueError, "Not in the build cache"):
+                fetch(url)
+            path = Path(tmp) / hashlib.sha256(url.encode()).hexdigest()
+            path.write_bytes(b"old")
+            os.utime(path, (1, 1))
+            self.assertEqual(fetch(url), b"old")
+            self.assertEqual(fetch(url, hashlib.sha256(b"old").hexdigest()), b"old")
+            with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                fetch(url, "0" * 64)
+            remote.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,3 @@
+tool = "github"
+title = "Review project files"
+example = ["gh repo clone octocat/Spoon-Knife -- --branch main"]

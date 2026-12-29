@@ -1,0 +1,11 @@
+.catalog {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.catalog article {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 24px;
+}

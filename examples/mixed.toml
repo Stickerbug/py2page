@@ -1,0 +1,47 @@
+# A single offline file built from C, Rust, Go, TypeScript and an npm package.
+[tools.horizon]
+script = "commands/horizon.c"
+example = "horizon --sky '#233875' --horizon '#ff9863' --seed 42 -rs -o landscape.bmp"
+notice = "commands/notices/zig.txt"
+title = "Mountain wallpaper"
+description = "Pick a sky color and a horizon to create a BMP wallpaper."
+action = "Draw wallpaper"
+stdin = false
+[tools.horizon.fields."--seed"]
+min = 0
+max = 999999999
+
+[tools.chart]
+script = "commands/bars.rs"
+example = "bars week.csv --title 'Weekly orders' --color '#3659eb' --output chart.svg"
+sample = "commands/week.csv"
+notice = "commands/notices/rust.txt"
+offline_build = true
+title = "Bar chart"
+description = "Plot labels and counts from a two-column CSV file."
+action = "Create chart"
+
+[tools.inventory]
+script = "wasi/inventory.go"
+example = "inventory input/"
+sample = ["wasi/hello.sh", "wasi/second.sh"]
+stdout = "summary.txt"
+notice = "commands/notices/go.txt"
+offline_build = true
+title = "File inventory"
+description = "List file sizes in a folder and save a copy of each file."
+action = "Create inventory"
+
+[tools.totals]
+script = "javascript/amounts.ts"
+notice = "commands/notices/project.txt"
+example = "node amounts.ts shipments.json -o totals.json"
+sample = "javascript/shipments.json"
+title = "Shipments by region"
+description = "Add up the number of crates by region and export the totals as JSON."
+action = "Calculate totals"
+
+[tools.convert]
+npm = "yamljs@0.3.0"
+examples = ["yaml2json city.yml", "json2yaml city.json"]
+sample = ["javascript/convert/city.yml", "javascript/convert/city.json"]

@@ -1,0 +1,30 @@
+{
+  "chromium": "158.0.8127.0",
+  "files": 1024,
+  "bytes": 27358208,
+  "output_sha256": "f189f39a578f45d1afcbef5a9d3100fdee178146d30ee23c6786e1f1b56254b4",
+  "timings": {
+    "before.html": {
+      "ms": [
+        8791,
+        8098,
+        18911,
+        14184,
+        3681
+      ],
+      "median_ms": 8791,
+      "sha256": "91b8ed427c4f17ae3ac185806dc6dfb53aba1daaa6cdda9ad60fda4e0a2244d1"
+    },
+    "after.html": {
+      "ms": [
+        7907,
+        1620,
+        5884,
+        2998,
+        1442
+      ],
+      "median_ms": 2998,
+      "sha256": "28d0cb6538d76f790cf987318911c32d1ab937916d114277a07289db48e719ea"
+    }
+  }
+}

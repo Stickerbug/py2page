@@ -1,0 +1,14 @@
+FFmpeg and ffmpeg.wasm
+This page uses FFmpeg 9.0.2 in the single-thread @ffmpeg/core 0.13.0 distribution (GPL-2.0-or-later).
+FFmpeg is copyright the FFmpeg developers. The JS wrapper has a separate MIT notice.
+The loader is adapted to accept an embedded WebAssembly module instead of fetching it.
+No modifications were made to the WebAssembly binary.
+
+Upstream build source and the corresponding dependencies and revisions:
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.13.0
+https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v0.13.0/Dockerfile
+https://github.com/ffmpegwasm/ffmpeg.wasm/blob/v0.13.0/build/ffmpeg.sh
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.13.0/patches/ffmpeg
+https://ffmpeg.org/legal.html
+See the upstream licenses of the included libraries (including x264, libvpx, LAME, Ogg, Theora, Vorbis, Opus, FreeType, FriBidi, libass, zlib and WebP) before redistribution.
+

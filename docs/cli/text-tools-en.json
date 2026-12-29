@@ -1,0 +1,230 @@
+{
+  "file": "text-tools-en.html",
+  "command": [
+    "py2page",
+    "bundle",
+    "examples/javascript/convert/page.toml",
+    "examples/javascript/markdown.toml",
+    "--tool",
+    "jq",
+    "--language",
+    "en",
+    "--compact",
+    "--zip",
+    "--verify",
+    "--task",
+    "all",
+    "-o",
+    "text-tools-en.html"
+  ],
+  "bytes": 1182683,
+  "archiveBytes": 862534,
+  "sha256": "6f823e1e71afbbe6ad1456f707cdb6fa83cb33957ff91511499f04fc161d05db",
+  "verification": {
+    "status": "executed",
+    "chromium": "158.0.8127.0",
+    "offline": true,
+    "requests": 0,
+    "tools": [
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "output.json",
+                "bytes": 47,
+                "sha256": "a581a978ce301163328dc876c6acfc81724c4eb079f1de1d55983eb4ec6b64a1",
+                "matched": true
+              }
+            ],
+            "tool": "convert"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "output.yaml",
+                "bytes": 35,
+                "sha256": "3f0b2dc975e5cd8147707cfd46cb7226d730a98db3c364cb9537e3b8c1bedce3",
+                "matched": true
+              }
+            ],
+            "tool": "convert"
+          }
+        ],
+        "task": "all",
+        "tool": "convert"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "notes.html",
+                "bytes": 330,
+                "sha256": "46e4d822b94c0818679291787743b30f9c2c60f3293edb84d35ef7b2879397b9",
+                "matched": true
+              }
+            ],
+            "tool": "markdown"
+          }
+        ],
+        "task": "all",
+        "tool": "markdown"
+      },
+      {
+        "status": "executed",
+        "chromium": "158.0.8127.0",
+        "offline": true,
+        "requests": 0,
+        "tasks": [
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 1,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result.txt",
+                "bytes": 18,
+                "sha256": "1d232a33b394966da3156ea8fcfd2612367ece07513c56ebc435e2e3929f58ff",
+                "matched": true
+              }
+            ],
+            "tool": "jq"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 2,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result.txt",
+                "bytes": 77,
+                "sha256": "afe5107516b05ccf9c3ae075c06dcb3de058f4ca1a191e392c7c7799361be9d1",
+                "matched": true
+              }
+            ],
+            "tool": "jq"
+          },
+          {
+            "status": "executed",
+            "chromium": "158.0.8127.0",
+            "offline": true,
+            "requests": 0,
+            "task": 3,
+            "exit_code": 0,
+            "files": [
+              {
+                "path": "result.txt",
+                "bytes": 186,
+                "sha256": "6eef0f9a178719bf8c4a67193e75ceca8549755422bd2b9699a42f640891049b",
+                "matched": true
+              }
+            ],
+            "tool": "jq"
+          }
+        ],
+        "task": "all",
+        "tool": "jq"
+      }
+    ]
+  },
+  "standalone": [
+    {
+      "file": "convert.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/javascript/convert/page.toml",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "convert.html"
+      ],
+      "bytes": 456606,
+      "archiveBytes": 288158,
+      "sha256": "61d397999ac43af7c3e4d9a73da0d1cb354faefc35f07c08b1fa254e53f5e753"
+    },
+    {
+      "file": "markdown.html",
+      "command": [
+        "py2page",
+        "build",
+        "-c",
+        "examples/javascript/markdown.toml",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "markdown.html"
+      ],
+      "bytes": 419810,
+      "archiveBytes": 271471,
+      "sha256": "4d15033c8ffb3fb051df202ff40a7647d87872650e3bca5a2945b05505fbbc2a"
+    },
+    {
+      "file": "jq.html",
+      "command": [
+        "py2page",
+        "build",
+        "--tool",
+        "jq",
+        "--language",
+        "en",
+        "--compact",
+        "--zip",
+        "--verify",
+        "--task",
+        "all",
+        "-o",
+        "jq.html"
+      ],
+      "bytes": 672193,
+      "archiveBytes": 485262,
+      "sha256": "05b88caf7675c24a0bbad41d08857e223731689214ad8ea17d4bf7c3d2080f36"
+    }
+  ],
+  "separateBytes": 1548609,
+  "matchedTasks": 6
+}

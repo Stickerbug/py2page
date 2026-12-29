@@ -1,0 +1,87 @@
+{
+  "@redocly/cli": {
+    "public_env": {
+      "REDOCLY_SUPPRESS_UPDATE_NOTICE": "true",
+      "REDOCLY_TELEMETRY": "off"
+    }
+  },
+  "@swc/cli": {
+    "dependencies": [
+      "@swc/core@npm:@swc/wasm@1.16.32"
+    ],
+    "example": "swc --filename greet.ts",
+    "stdin": true
+  },
+  "ajv-cli": {
+    "js_codegen": true
+  },
+  "browserify": {
+    "js_codegen": true
+  },
+  "d3-dsv": {
+    "js_codegen": true
+  },
+  "diff2html-cli": {
+    "adapt": true
+  },
+  "ejs": {
+    "js_codegen": true
+  },
+  "esbuild": {
+    "tool": "esbuild"
+  },
+  "eslint": {
+    "js_codegen": true
+  },
+  "html-validate": {
+    "js_codegen": true
+  },
+  "mapshaper": {
+    "adapt": true,
+    "js_codegen": true
+  },
+  "mocha": {
+    "js_codegen": true
+  },
+  "nunjucks-cli": {
+    "example": "nunjucks page.tpl city.json --path .",
+    "js_codegen": true
+  },
+  "pug-cli": {
+    "js_codegen": true
+  },
+  "rollup": {
+    "npm": "@rollup/wasm-node@5.2.1"
+  },
+  "rtlcss": {
+    "adapt": true
+  },
+  "standard": {
+    "js_codegen": true
+  },
+  "tablemark-cli": {
+    "example": "tablemark -"
+  },
+  "tape": {
+    "js_codegen": true
+  },
+  "ts-json-schema-generator": {
+    "version": "2.4.0"
+  },
+  "ts-node": {
+    "dependencies": [
+      "typescript@5.9.3"
+    ],
+    "js_codegen": true
+  },
+  "typescript": {
+    "version": "5.9.3"
+  },
+  "uglify-js": {
+    "js_codegen": true
+  },
+  "webpack-cli": {
+    "adapt": true,
+    "js_codegen": true
+  }
+}

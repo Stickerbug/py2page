@@ -1,0 +1,11 @@
+package = "yt-dlp==2026.12.12"
+title = "视频资料整理"
+description = "从本地 .info.json 提取视频信息，按需导出文本或 JSON。"
+language = "zh"
+sample = "sunset.info.json"
+timeout = 120
+examples = [
+  'yt-dlp --load-info-json sunset.info.json --format "b[height<=720]" --print "%(title)s | %(format_id)s | %(resolution)s"',
+  'yt-dlp --load-info-json sunset.info.json --print "%(formats.:.{format_id,ext,width,height,filesize})#+j"',
+  'yt-dlp --load-info-json sunset.info.json --print "%(.{title,uploader,duration,upload_date})#+j"',
+]

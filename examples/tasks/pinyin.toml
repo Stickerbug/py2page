@@ -1,0 +1,12 @@
+package = "pypinyin==0.53.0"
+example = "pypinyin -s NORMAL 北京"
+language = "zh"
+title = "汉字转拼音"
+action = "转换"
+stdout = "pinyin.txt"
+
+[fields.hans]
+label = "中文"
+
+[fields."-s"]
+optionLabels = { NORMAL = "无声调", TONE = "标注声调", TONE3 = "音节后标数字", FIRST_LETTER = "首字母" }

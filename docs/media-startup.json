@@ -1,0 +1,66 @@
+{
+  "chromium": "158.0.8127.0",
+  "input_bytes": 23103348,
+  "input_sha256": "870e495fe6972a70f0fa39404e9d15768cb52124a65048ddf76c74bb4766acf3",
+  "metric": "Offline, fresh browser per run, navigation start or Run click to enabled download. Includes automated file selection in navigation time. Verified each downloaded file afterwards.",
+  "results": [
+    {
+      "page": "py2page-0.8.0-media-offline.html",
+      "html_bytes": 12143918,
+      "download_matches": true,
+      "open_to_ready_ms": 8408,
+      "click_to_ready_ms": 6487,
+      "job_received_python": true
+    },
+    {
+      "page": "py2page-0.9.0-media-offline.html",
+      "html_bytes": 10398415,
+      "download_matches": true,
+      "open_to_ready_ms": 1055,
+      "click_to_ready_ms": 127,
+      "job_received_python": false
+    },
+    {
+      "page": "py2page-0.9.0-media-offline.html",
+      "html_bytes": 10398415,
+      "download_matches": true,
+      "open_to_ready_ms": 871,
+      "click_to_ready_ms": 110,
+      "job_received_python": false
+    },
+    {
+      "page": "py2page-0.8.0-media-offline.html",
+      "html_bytes": 12143918,
+      "download_matches": true,
+      "open_to_ready_ms": 6168,
+      "click_to_ready_ms": 5174,
+      "job_received_python": true
+    },
+    {
+      "page": "py2page-0.8.0-media-offline.html",
+      "html_bytes": 12143918,
+      "download_matches": true,
+      "open_to_ready_ms": 5827,
+      "click_to_ready_ms": 4675,
+      "job_received_python": true
+    },
+    {
+      "page": "py2page-0.9.0-media-offline.html",
+      "html_bytes": 10398415,
+      "download_matches": true,
+      "open_to_ready_ms": 1315,
+      "click_to_ready_ms": 135,
+      "job_received_python": false
+    }
+  ],
+  "medians": {
+    "py2page-0.8.0-media-offline.html": {
+      "click_to_ready_ms": 5174,
+      "open_to_ready_ms": 6168
+    },
+    "py2page-0.9.0-media-offline.html": {
+      "click_to_ready_ms": 127,
+      "open_to_ready_ms": 1055
+    }
+  }
+}

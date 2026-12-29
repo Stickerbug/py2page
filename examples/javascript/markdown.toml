@@ -1,0 +1,6 @@
+npm = "marked@18.4.4"
+example = "marked notes.md -o notes.html"
+sample = "notes.md"
+title = "Markdown to HTML"
+action = "Create HTML"
+description = "Edit the sample or open a Markdown file. Download the HTML when you’re ready."

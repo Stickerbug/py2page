@@ -1,0 +1,21 @@
+package,version,command,repository
+mocha,12.0.3,mocha demo.test.js,https://www.npmjs.com/package/mocha
+tape,5.12.0,tape demo.test.js,https://www.npmjs.com/package/tape
+jest,30.5.2,jest --runInBand --config settings.json demo.test.js,https://www.npmjs.com/package/jest
+@swc/cli,0.8.2,swc greet.ts,https://www.npmjs.com/package/@swc/cli
+@biomejs/biome,2.6.12,biome format --write greet.ts,https://www.npmjs.com/package/@biomejs/biome
+rollup,5.2.1,rollup entry.js --format es --file batch.js,https://www.npmjs.com/package/rollup
+browserify,17.0.1,browserify entry.js -o batch.js,https://www.npmjs.com/package/browserify
+uglifycss,0.0.29,uglifycss theme.css,https://www.npmjs.com/package/uglifycss
+juice,12.3.1,juice welcome.html styled.html,https://www.npmjs.com/package/juice
+@html-to/text-cli,0.6.1,html-to-text,https://www.npmjs.com/package/@html-to/text-cli
+strip-json-comments-cli,3.0.0,strip-json-comments draft.json,https://www.npmjs.com/package/strip-json-comments-cli
+xml-js,1.6.11,xml-js menu.xml --compact,https://www.npmjs.com/package/xml-js
+ts-json-schema-generator,3.0.0,ts-json-schema-generator --path contract.ts --type Book,https://www.npmjs.com/package/ts-json-schema-generator
+json,11.0.0,json -f menu.json dish,https://www.npmjs.com/package/json
+pretty-bytes-cli,3.0.0,pretty-bytes 1337,https://www.npmjs.com/package/pretty-bytes-cli
+strip-indent-cli,2.0.0,strip-indent,https://www.npmjs.com/package/strip-indent-cli
+html-minifier,5.6.5,html-minifier --collapse-whitespace --remove-comments welcome.html,https://www.npmjs.com/package/html-minifier
+asciidoctor,4.4.0,asciidoctor chapter.adoc,https://www.npmjs.com/package/asciidoctor
+sql-formatter,15.10.1,sql-formatter query.sql,https://www.npmjs.com/package/sql-formatter
+@svgr/cli,8.1.0,svgr icon.svg,https://www.npmjs.com/package/@svgr/cli

@@ -1,0 +1,6 @@
+ImageMagick 7.1.2-37 Q8, via @imagemagick/magick-wasm 0.0.47
+Copyright ImageMagick Studio LLC and contributors
+https://github.com/ImageMagick/ImageMagick/tree/7.1.2-37
+https://github.com/dlemstra/magick-wasm/tree/b59a18831e1a3120cbc6934820d2f65a3d55f532
+The unmodified wasm32 binary and ES module are loaded in a standalone worker.
+For the full LICENSE and third-party NOTICE, see @imagemagick/magick-wasm in this dialog.

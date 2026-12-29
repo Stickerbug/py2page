@@ -1,0 +1,99 @@
+package,version,command,repository
+black,26.12.0,black demo.py,https://github.com/psf/black
+isort,9.0.2,isort demo.py,https://github.com/PyCQA/isort
+pygments,2.20.0,pygmentize -l python -f html -o demo.html demo.py,https://github.com/pygments/pygments
+csvkit,2.2.0,csvcut -c name demo.csv,https://github.com/wireservice/csvkit
+sqlparse,0.6.1,sqlformat -k upper -r -o out.sql demo.sql,https://github.com/andialbrecht/sqlparse
+flake8,7.5.0,flake8 demo.py,https://github.com/PyCQA/flake8
+mkdocs,1.6.1,mkdocs build,https://github.com/mkdocs/mkdocs
+qrcode,8.3.1,qr --output=demo.png Winter2026,https://github.com/lincolnloop/python-qrcode
+pysubs2,1.9.1,pysubs2 --shift 1s --to vtt demo.srt,https://github.com/tkarabela/pysubs2
+segno,1.6.6,segno -o demo.svg Winter2026,https://github.com/heuer/segno
+xlsx2csv,0.8.8,xlsx2csv demo.xlsx demo.csv,https://github.com/dilshod/xlsx2csv
+pdf2docx,0.5.13,pdf2docx convert demo.pdf demo.docx,https://github.com/ArtifexSoftware/pdf2docx
+ruff,0.17.8,ruff format demo.py,https://github.com/astral-sh/ruff
+markdown,3.11.5,markdown_py -f demo.html demo.md,https://github.com/Python-Markdown/markdown
+html2text,2025.4.15,html2text demo.html,https://github.com/Alir3z4/html2text
+autopep8,2.3.2,autopep8 -i demo.py,https://github.com/hhatto/autopep8
+cairosvg,2.9.1,cairosvg demo.svg -o demo.png,https://github.com/Kozea/CairoSVG
+weasyprint,70.0,weasyprint demo.html demo.pdf,https://github.com/Kozea/WeasyPrint
+markdown-it-py,4.4.0,markdown-it demo.md,https://github.com/executablebooks/markdown-it-py
+markdown2,2.5.6,markdown2 demo.md,https://github.com/trentm/python-markdown2
+mdformat,1.0.0,mdformat demo.md,https://github.com/hukkin/mdformat
+pymarkdownlnt,0.9.43,pymarkdown scan demo.md,https://github.com/jackdewinter/pymarkdown
+markitdown,0.1.10,markitdown demo.html,https://github.com/microsoft/markitdown
+trafilatura,2.4.0,trafilatura,https://github.com/adbar/trafilatura
+jinja2-cli,1.0.1,jinja2 demo.j2 data.json,https://github.com/mattrobenolt/jinja2-cli
+mako,1.4.3,mako-render demo.mako,https://github.com/sqlalchemy/mako
+pelican,4.12.0,pelican content -o site,https://github.com/getpelican/pelican
+sphinx,9.2.0,sphinx-build -b html docs build,https://github.com/sphinx-doc/sphinx
+pdoc,16.0.0,pdoc demo.py -o docs,https://github.com/mitmproxy/pdoc
+jupytext,1.19.8,jupytext --to ipynb demo.py,https://github.com/jupytext/jupytext
+nbconvert,7.18.0,jupyter-nbconvert --to markdown demo.ipynb,https://github.com/jupyter/nbconvert
+djlint,1.54.17,djlint --reformat demo.html,https://github.com/djlint/djLint
+jsbeautifier,2.0.3,js-beautify demo.js,https://github.com/beautifier/js-beautify
+rstcheck,6.3.1,rstcheck demo.rst,https://github.com/rstcheck/rstcheck
+grip,4.6.2,grip demo.md --export out.html,https://github.com/joeyespo/grip
+django,6.1.4,django-admin startproject winter,https://github.com/django/django
+babel,2.19.0,pybabel extract -o demo.pot demo.py,https://github.com/python-babel/babel
+rich-cli,1.8.1,rich demo.md,https://github.com/Textualize/rich-cli
+yamllint,1.38.0,yamllint demo.yaml,https://github.com/adrienverge/yamllint
+yq,4.4.5,yq .name demo.yaml,https://github.com/kislyuk/yq
+toml-sort,0.26.0,toml-sort demo.toml,https://github.com/pappasam/toml-sort
+check-jsonschema,0.40.0,check-jsonschema --schemafile schema.json demo.json,https://github.com/python-jsonschema/check-jsonschema
+json5,0.17.3,pyjson5 demo.json5,https://github.com/dpranke/pyjson5
+jsondiff,2.2.1,jdiff a.json b.json,https://github.com/xlwings/jsondiff
+jsonpatch,1.49,jsonpatch a.json patch.json,https://github.com/stefankoegl/python-json-patch
+jc,1.27.0,jc --csv,https://github.com/kellyjonbrazil/jc
+frictionless,5.21.0,frictionless describe demo.csv,https://github.com/frictionlessdata/frictionless-py
+visidata,3.5.1,vd --batch demo.csv -o out.tsv,https://github.com/saulpw/visidata
+sqlite-utils,4.4,sqlite-utils insert out.db demo demo.csv --csv,https://github.com/simonw/sqlite-utils
+csvs-to-sqlite,1.3.1,csvs-to-sqlite demo.csv out.db,https://github.com/simonw/csvs-to-sqlite
+datasette,0.65.7,datasette inspect demo.db,https://github.com/simonw/datasette
+sqlfluff,4.6.1,sqlfluff lint --dialect ansi demo.sql,https://github.com/sqlfluff/sqlfluff
+datamodel-code-generator,0.117.0,datamodel-codegen --input demo.json --input-file-type json --output model.py,https://github.com/datamodel-code-generator/datamodel-code-generator
+chardet,7.8.0,chardetect demo.txt,https://github.com/chardet/chardet
+charset-normalizer,3.5.3,normalizer demo.txt,https://github.com/jawah/charset_normalizer
+ftfy,6.3.1,ftfy demo.txt,https://github.com/rspeer/python-ftfy
+python-slugify,9.2.1,"slugify ""Winter Café 2026""",https://github.com/un33k/python-slugify
+csv2ofx,0.37.0,csv2ofx demo.csv,https://github.com/reubano/csv2ofx
+pyflakes,4.1.0,pyflakes demo.py,https://github.com/PyCQA/pyflakes
+pycodestyle,2.15.0,pycodestyle demo.py,https://github.com/PyCQA/pycodestyle
+pylint,4.2.1,pylint --disable=all --enable=unused-import demo.py,https://github.com/pylint-dev/pylint
+mypy,2.5.0,mypy demo.py,https://github.com/python/mypy
+yapf,0.43.0,yapf demo.py,https://github.com/google/yapf
+pyupgrade,3.22.0,pyupgrade --py39-plus demo.py,https://github.com/asottile/pyupgrade
+autoflake,2.4.0,autoflake --in-place demo.py,https://github.com/PyCQA/autoflake
+vulture,2.16,vulture demo.py,https://github.com/jendrikseipp/vulture
+radon,6.0.1,radon cc -s demo.py,https://github.com/rubik/radon
+pydocstyle,6.3.0,pydocstyle demo.py,https://github.com/PyCQA/pydocstyle
+docformatter,1.7.8,docformatter --in-place demo.py,https://github.com/PyCQA/docformatter
+pycln,2.6.1,pycln demo.py,https://github.com/hadialqattan/pycln
+pytest,9.2.0,pytest -q test_demo.py,https://github.com/pytest-dev/pytest
+coverage,7.18.0,coverage run demo.py,https://github.com/coveragepy/coveragepy
+shiv,1.0.8,shiv --site-packages app -e winter:main -o winter.pyz,https://github.com/linkedin/shiv
+wheel,0.48.0,wheel pack pkg,https://github.com/pypa/wheel
+codespell,2.4.3,codespell demo.txt,https://github.com/codespell-project/codespell
+pre-commit,4.7.0,pre-commit validate-config demo.yaml,https://github.com/pre-commit/pre-commit
+deptry,0.25.1,deptry .,https://github.com/osprey-oss/deptry
+pydeps,3.0.9,pydeps demo.py --show-deps --no-show --no-output,https://github.com/thebjorn/pydeps
+ocrmypdf,17.16.0,ocrmypdf --skip-text demo.pdf out.pdf,https://github.com/ocrmypdf/OCRmyPDF
+pdfplumber,0.11.11,pdfplumber --format text demo.pdf,https://github.com/jsvine/pdfplumber
+pdfminer.six,20260107,pdf2txt.py demo.pdf,https://github.com/pdfminer/pdfminer.six
+pymupdf,2.3,pymupdf gettext demo.pdf -output demo.txt,https://github.com/pymupdf/PyMuPDF
+pdfly,0.7.1,pdfly extract-text demo.pdf,https://github.com/py-pdf/pdfly
+pypdfium2,5.16.0,pypdfium2 extract-text demo.pdf,https://github.com/pypdfium2-team/pypdfium2
+camelot-py,2.3.0,camelot -f csv -o result.csv stream demo.pdf,https://github.com/camelot-dev/camelot
+fonttools,4.69.1,ttx -t name -o demo.ttx demo.ttf,https://github.com/fonttools/fonttools
+scour,0.38.2,scour --enable-comment-stripping -i demo.svg -o out.svg,https://github.com/scour-project/scour
+svglib,2.6.0,svg2pdf demo.svg,https://github.com/deeplook/svglib
+python-barcode,0.16.1,python-barcode create WINTER42 barcode,https://github.com/WhyNotHugo/python-barcode
+exifread,3.5.1,EXIF.py demo.jpg,https://github.com/ianare/exif-py
+py7zr,1.1.5,py7zr c out.7z demo.txt,https://github.com/miurahr/py7zr
+webvtt-py,1.0.0,webvtt shift demo.vtt 2 -o result.vtt,https://github.com/glut23/webvtt-py
+srt,3.5.3,srt-shift --by 1,https://github.com/cdown/srt
+mammoth,1.13.1,mammoth demo.docx demo.html,https://github.com/mwilliamson/python-mammoth
+docx2txt,0.10,docx2txt demo.docx,https://github.com/ankushshah89/python-docx2txt
+asciinema,2.4.0,asciinema cat demo.cast,https://github.com/asciinema/asciinema
+pix2tex,0.1.4,pix2tex demo.png,https://github.com/lukas-blecher/LaTeX-OCR
+pptx2md,2.0.6,pptx2md demo.pptx -o out.md,https://github.com/ssine/pptx2md

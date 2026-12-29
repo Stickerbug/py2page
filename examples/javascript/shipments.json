@@ -1,0 +1,6 @@
+[
+  { "region": "Lima", "crates": 8 },
+  { "region": "Kyoto", "crates": 5 },
+  { "region": "Lima", "crates": 4 },
+  { "region": "Porto", "crates": 9 }
+]

@@ -4,7 +4,7 @@ __STAMP__
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="__POLICY__">
 <title>Offline app</title>
 <style>__STYLE__</style>
 </head>
@@ -28,15 +28,25 @@ __STAMP__
 </header>
 <main class="wrap">
   <div class="heading"><h1 id="title"></h1><p id="subtitle"></p></div>
-  <div class="workspace">
+  <div id="tasks" hidden>
+    <div id="tabs" role="tablist"></div>
+    <div class="select"><select id="task-picker"></select></div>
+  </div>
+  <div class="workspace" id="workspace">
     <form class="panel" id="form">
       <div class="bar row">
         <h2><span data-icon="sliders"></span><span data-label="settings"></span></h2>
         <button id="reset" type="button" class="quiet"><span data-icon="reset"></span><span data-label="reset"></span></button>
       </div>
       <div class="body">
+        <p class="muted" id="task-note"></p>
         <div id="fields"></div>
-        <details id="advanced" hidden><summary data-label="advanced"></summary><div id="extra"></div></details>
+        <details id="advanced" hidden>
+          <summary data-label="advanced"></summary>
+          <input type="search" autocomplete="off" id="find-options" hidden>
+          <p id="not-found" class="muted" hidden></p>
+          <div id="extra"></div>
+        </details>
         <div class="actions">
           <p id="message" role="alert" hidden></p>
           <button type="submit" id="run" class="primary"></button>
@@ -79,6 +89,6 @@ __STAMP__
 </dialog>
 <noscript>Enable JavaScript to use this local tool.</noscript>
 <script type="application/json" id="bundle">__DATA__</script>
-<script>__UI__</script>
+__PROGRAM__
 </body>
 </html>

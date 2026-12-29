@@ -1,0 +1,51 @@
+package,version,command,repository
+commonmark,0.9.2,cmark page.md,https://github.com/rtfd/commonmark.py
+markdownify,1.2.4,markdownify page.html,https://github.com/matthewwithanm/python-markdownify
+mistune,3.4.0,mistune --file page.md,https://pypi.org/project/mistune/3.4.0/
+readme-renderer,46.0,python -m readme_renderer README.rst,https://github.com/pypa/readme_renderer
+rst2pdf,0.105,rst2pdf page.rst -o page.pdf,https://github.com/rst2pdf/rst2pdf
+rst2html5,2.0.1,rst2html5 page.rst,https://pypi.org/project/rst2html5/2.0.1/
+rstfmt,0.0.14,rstfmt page.rst,https://github.com/dzhu/rstfmt
+latex2mathml,3.81.1,latex2mathml -t 'x^2',https://github.com/roniemartinez/latex2mathml
+htmlmin,0.1.12,htmlmin page.html,https://github.com/mankyd/htmlmin
+jsmin,3.0.1,python -m jsmin demo.js,https://github.com/tikitu/jsmin
+xmlschema,4.3.2,xmlschema-xml2json --schema schema.xsd demo.xml,https://github.com/sissaschool/xmlschema
+xmldiff,3.0,xmldiff old.xml new.xml,https://github.com/Shoobx/xmldiff
+jsonpath-ng,1.18.0,jsonpath_ng 'book.title' books.json,https://github.com/jsonpath-ng/jsonpath-ng
+csvtotable,3.2.0,csvtotable sales.csv sales.html,https://github.com/vividvilla/csvtotable
+rows,0.4.1,rows convert sales.csv sales.json,https://github.com/turicas/rows
+sqlglot,30.41.0,python -m sqlglot 'select a from sales',https://github.com/tobymao/sqlglot
+pyaml,26.7.0,pyaml data.json,https://github.com/mk-fg/pretty-yaml
+yamlfix,1.19.1,yamlfix data.yaml,https://github.com/lyz-code/yamlfix
+toml-cli,0.8.2,toml get --toml-path data.toml store.city,https://github.com/mrijken/toml-cli
+djhtml,3.0.11,djhtml page.html,https://github.com/rtts/djhtml
+jinja-cli,1.2.2,jinja -d data.json page.j2,https://github.com/cykerway/jinja-cli
+pystache,0.6.8,pystache page.mustache data.json,https://github.com/PennyDreadfulMTG/pystache
+pydoclint,0.12.1,pydoclint --style=google --skip-checking-short-docstrings=False demo.py,https://github.com/jsh9/pydoclint
+pyink,26.5.1,pyink demo.py,https://github.com/google/pyink
+usort,1.1.3,usort format demo.py,https://github.com/facebook/usort
+flynt,1.0.6,flynt demo.py,https://github.com/ikamensh/flynt
+pyan3,2.10.0,pyan3 demo.py --dot,https://github.com/Technologicat/pyan
+tryceratops,2.4.1,tryceratops demo.py,https://github.com/guilatrova/tryceratops
+future,1.0.0,futurize -w demo.py,https://github.com/PythonCharmers/python-future
+ini2toml,0.15,ini2toml demo.ini,https://github.com/abravalheri/ini2toml
+pyproject-fmt,2.31.6,pyproject-fmt pyproject.toml,https://github.com/tox-dev/toml-fmt
+ansi2html,1.9.5,ansi2html,https://github.com/pycontribs/ansi2html
+doc8,2.0.0,doc8 page.rst,https://github.com/pycqa/doc8
+srt-to-vtt,1.4.0,stv -i demo.srt -o demo.vtt,https://github.com/joshdavham/srt-to-vtt
+tinytag,2.3.4,python -m tinytag tune.wav,https://github.com/tinytag/tinytag
+odfpy,1.4.1,odf2xhtml doc.odt,https://github.com/eea/odfpy
+wordcloud,1.9.6,wordcloud_cli --text note.txt --imagefile cloud.png --random_state 42,https://github.com/amueller/word_cloud
+titlecase,2.4.1,titlecase,https://github.com/ppannuto/python-titlecase
+bump2version,1.0.1,bump2version --current-version 1.2.3 --no-commit --no-tag patch version.txt,https://github.com/c4urself/bump2version
+deepdiff,9.3.0,deep diff one.json two.json,https://github.com/qlustered/deepdiff
+pint,0.26.2,pint-convert '1 kilometer' 'meter',https://github.com/hgrecco/pint
+roman,5.3.post0,roman 42,https://github.com/zopefoundation/roman
+yesqa,1.5.0,yesqa demo.py,https://github.com/asottile/yesqa
+jsonpointer,3.13,jsonpointer /team/1 people.json,https://github.com/stefankoegl/python-json-pointer
+odfdo,3.28.0,odfdo-from-csv --input sales.csv --output sales.ods,https://github.com/jdum/odfdo
+nose2,0.16.0,nose2 -v test_math,https://github.com/nose-devs/nose2
+dotenv-linter,0.9.0,dotenv-linter public.env,https://github.com/wemake-services/dotenv-linter
+xmljson,0.2.1,xml2json demo.xml,https://github.com/sanand0/xmljson
+csvtomd,0.3.0,csvtomd sales.csv,https://github.com/mplewis/csvtomd
+csvw,4.2.0,csvwdescribe sales.csv,https://github.com/cldf/csvw
