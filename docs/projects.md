@@ -93,6 +93,19 @@ py2page build --npm yamljs@0.3.0 \
 
 Two executables from one package can share a page. Here their names supply the tab labels, title and output extensions. The [configuration](../examples/javascript/convert/page.toml) contains just the package, examples and sample paths.
 
+### Packages that read a project file implicitly
+
+~~~sh
+py2page build --npm npm@12.2.3 -e "npm pkg get name version --json" \
+  -s examples/javascript/manifest/package.json --compact --open
+~~~
+
+Replace `version` with `license` and run again. A lone `package.json`, `tsconfig.json` or `jsconfig.json` sample can be an editable project file when the command has no filename argument. The field suggestions reflect the uploaded JSON. Use `--stdin` if the tool expects piped text. This example reads metadata offline. The worker provides a subset of Node APIs and npm can print an engine warning. It cannot install or publish packages.
+
+For a command that reads a named folder plus sibling sources, pass both as samples. For example, `c8 report --reporter=text --temp-directory=coverage` needs the coverage directory and the relevant sources. When replacing them, choose the containing project folder to keep the relative paths.
+
+### Local scripts
+
 ~~~sh
 py2page build examples/javascript/amounts.ts \
   -e "node amounts.ts shipments.json -o totals.json" \

@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { parse } = require("./parser.cjs");
 const { walk } = require("./inspect.cjs");
+const { withinPackage, localChoices } = require("./local-modules.cjs");
 
 const segment = /^[\w-]+\.(?:c?js)$/;
 const folders = /^(?:(?:\.\.?|[\w-]+)\/)*[\w-]*$/;
@@ -29,7 +30,7 @@ function register(files, root, embedded) {
       fresh.set(name, stat.size);
       size += stat.size;
     }
-    if (embedded.size + fresh.size > 128 || embedded.bytes + size > 2 << 20)
+    if (embedded.size + fresh.size > 256 || embedded.bytes + size > 2 << 20)
       return;
   }
   for (const [name, bytes] of fresh) embedded.set(name, bytes);
@@ -671,7 +672,13 @@ exports.finiteRequires = (source, file, root) => {
   const choice = /\brequire\s*\([^()]{1,128}(?:\|\||\?\?)\s*['"]\.\.?\//.test(
     source,
   );
-  if (!(self || split || lazy || fallback || choice)) return source;
+  const local =
+    !split &&
+    (/require\s*\(\s*["'`][.]{1,2}\/[\w./-]+\/["']\s*\+/.test(source) ||
+      /`\.{1,2}\/[^\n`]+\/\$\{/.test(source) ||
+      (source.includes("__dirname") &&
+        /require\s*\(\s*[\w$]+\s*\)/.test(source)));
+  if (!(self || split || lazy || fallback || choice || local)) return source;
   let ast;
   try {
     ast = parse(source, {
@@ -684,6 +691,7 @@ exports.finiteRequires = (source, file, root) => {
     return source;
   }
   const changes = [];
+  if (local) localChoices(ast, file, root, changes);
   const loaders = new Map(),
     defaults = new Map(),
     literals = new Set(),
@@ -880,17 +888,7 @@ exports.pluginPaths = (source, file, root, embedded) => {
     directories = new Set();
   // A nested package can only register its own files, even if an importer
   // spells a path with "../". npm extraction rejects symbolic links.
-  const parts = path.relative(root, file).split(path.sep);
-  const nested = parts.lastIndexOf("node_modules") + 1;
-  const owner = nested
-    ? path.join(
-        root,
-        ...parts.slice(0, nested + (parts[nested].startsWith("@") ? 2 : 1)),
-      )
-    : root;
-  const local = (f) =>
-    f.startsWith(owner + path.sep) &&
-    !path.relative(owner, f).split(path.sep).includes("node_modules");
+  const local = withinPackage(root, file);
   walk(program, (n) => {
     if (n.type !== "CallExpression") return;
     calls.push(n);
@@ -1036,13 +1034,33 @@ exports.localImports = (source, file, root, embedded) => {
   }
   const dirs = new Set(),
     globs = new Set(),
+    listed = new Set(),
+    bindings = new Map(),
     requests = [],
     files = new Set();
   const cwd = path.dirname(file);
   walk(ast, (n) => {
+    // A directory may be assigned to a variable, enumerated, and only
+    // later used to load one of its files by absolute path.
+    if (
+      n.type === "VariableDeclarator" &&
+      n.id.name &&
+      n.init?.arguments?.length === 2 &&
+      ["join", "resolve"].includes(member(n.init.callee)) &&
+      n.init.arguments[0].name === "__dirname"
+    ) {
+      const leaf = n.init.arguments[1];
+      const name =
+        leaf.type === "TemplateLiteral" && !leaf.expressions.length
+          ? leaf.quasis[0].value.cooked
+          : leaf.value;
+      if (typeof name === "string" && /^(?:[\w-]+\/)*[\w-]+$/.test(name))
+        bindings.set(n.id.name, bindings.has(n.id.name) ? null : name);
+    }
     if (n.type !== "CallExpression") return;
     const [a, b] = n.arguments;
     const op = member(n.callee);
+    if (op === "readdirSync" && a?.name) listed.add(a.name);
     if (
       ["join", "resolve"].includes(op) &&
       (a?.name === "__dirname" ||
@@ -1086,7 +1104,14 @@ exports.localImports = (source, file, root, embedded) => {
       requests.push(n);
   });
   if (!requests.length) return source;
-  const inside = (name) => name === root || name.startsWith(root + path.sep);
+  let enumerated = false;
+  for (const variable of listed) {
+    if (bindings.get(variable)) {
+      enumerated = true;
+      globs.add(bindings.get(variable));
+    }
+  }
+  const inside = withinPackage(root, file);
   for (const d of globs) {
     const dir = path.resolve(cwd, d);
     if (!inside(dir) || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory())
@@ -1115,7 +1140,7 @@ exports.localImports = (source, file, root, embedded) => {
       if (inside(target) && fs.existsSync(target)) files.add(target);
     }
   }
-  if (!files.size || files.size > 64) return source;
+  if (!files.size || files.size > (enumerated ? 192 : 64)) return source;
   if (!register(files, root, embedded)) return source;
   const routes = [];
   for (const f of files) {
@@ -1152,10 +1177,10 @@ exports.localImports = (source, file, root, embedded) => {
 // then importing its file URL. A browser cannot import that virtual URL.
 // Enumerate only literal sibling folders with one variable filename, and
 // route the corresponding URL through ordinary static imports.
-exports.fileImports = (source, file, root) => {
+exports.fileImports = (source, file, root, targets, embedded) => {
   if (
     source.length > 512000 ||
-    !source.includes("__dirname") ||
+    (!targets && !source.includes("__dirname")) ||
     !source.includes("pathToFileURL") ||
     !source.includes("import(")
   )
@@ -1172,12 +1197,27 @@ exports.fileImports = (source, file, root) => {
     return source;
   }
   const cwd = path.dirname(file),
-    files = new Set(),
-    calls = [];
+    files = new Set(targets),
+    calls = [],
+    urls = new Set();
+  if (targets) {
+    if (source.includes("realpath") && source.includes("import.meta.url")) {
+      register(new Set([file]), root, embedded);
+    }
+    walk(program, (node) => {
+      if (node.type !== "VariableDeclarator" || !node.id.name) return;
+      const init =
+        member(node.init?.callee) === "toString"
+          ? node.init.callee.object
+          : node.init;
+      if (member(init?.callee) === "pathToFileURL") urls.add(node.id.name);
+    });
+  }
   walk(program, (node) => {
     if (
       node.type === "ImportExpression" &&
-      member(node.source.callee) === "pathToFileURL"
+      (member(node.source.callee) === "pathToFileURL" ||
+        urls.has(node.source.name))
     )
       calls.push(node);
     if (

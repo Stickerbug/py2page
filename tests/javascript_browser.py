@@ -587,6 +587,50 @@ def registry_assets(page, root):
     print("PASS installed manifest version fallback and directory-based check discovery")
 
 
+def manifest_fields(page, root):
+    """The manifest lives at a fixed path, never as an extra CLI argument."""
+    directory = root / "project-props"
+    directory.mkdir()
+    source = directory / "package.json"
+    source.write_text('{"name":"garden","version":"1.6.2","private":true}')
+    invocation = "npm pkg get name version --json"
+    path, spec = build(
+        "manifest-fields",
+        "build",
+        "--npm",
+        "npm@12.2.3",
+        "-e",
+        invocation,
+        "-s",
+        source,
+        "--compact",
+    )
+    assert [f.get("command") for f in spec["fields"] if f.get("command")] == ["pkg", "get"]
+    page.goto(path.as_uri())
+    assert page.evaluate("invocation().config.argv") == invocation.split()
+    assert page.locator("datalist option").count() == 6
+    page.locator("#run").click()
+    name, data = download(page)
+    assert name == "output.json" and json.loads(data) == {"name": "garden", "version": "1.6.2"}
+    page.locator('[name="manifest"]').set_input_files(
+        {
+            "name": "project.json",
+            "mimeType": "application/json",
+            "buffer": b'{"name":"basket","license":"MIT","<b>x</b>":"test"}',
+        }
+    )
+    page.locator('datalist option[value="license"]').first.wait_for(state="attached")
+    assert page.locator("datalist option").count() == 4
+    assert not page.locator('datalist option[value="version"]').count()
+    page.locator('[name="arg4"]').fill("license")
+    page.locator("#run").click()
+    assert json.loads(download(page)[1]) == {"name": "basket", "license": "MIT"}
+    page.locator("#reset").click()
+    page.locator("#run").click()
+    assert download(page)[1] == data
+    print("PASS dynamic command entry, manifest-only input, property choices and reset")
+
+
 def loader_bridges(page, root):
     """The WASM alias is explicit and a partial input must never become output."""
     sample = root / "stock.xml"
@@ -1119,6 +1163,7 @@ if __name__ == "__main__":
         compression(page, Path(temp))
         compiler_service(page, Path(temp))
         registry_assets(page, Path(temp))
+        manifest_fields(page, Path(temp))
         loader_bridges(page, Path(temp))
         codegen(page, Path(temp))
         executable_input(page, Path(temp))

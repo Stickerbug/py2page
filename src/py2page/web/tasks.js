@@ -134,8 +134,8 @@ function drawFields(restore) {
   }
 }
 // Keep arbitrary column names editable even for non-standard CSV dialects.
-function suggestColumns(fields) {
-  const columns = fields.filter((f) => f.suggest === "columns");
+function suggestNames(fields) {
+  const columns = fields.filter((f) => ["columns", "properties"].includes(f.suggest));
   if (!columns.length) return;
   const file = files.values().next().value;
   let choices = [];
@@ -147,14 +147,27 @@ function suggestColumns(fields) {
         .slice(1)
         .map((cell) => cell.textContent);
   }
+  let properties = [];
+  if (file && files.size === 1 && ext(file.name) === "json" && file.bytes.length <= 512000) {
+    try {
+      const value = JSON.parse(decoder.decode(file.bytes));
+      if (value && typeof value === "object" && !Array.isArray(value))
+        properties = Object.keys(value)
+          .filter((key) => key.length <= 100 && /^[\p{L}_$][\p{L}\p{N}_$-]*$/u.test(key))
+          .slice(0, 100);
+    } catch {
+      // Incomplete JSON during editing. Keep user-entered values.
+    }
+  }
   for (const f of columns) {
     const list = controls.get(f).list;
-    list.replaceChildren(...choices.filter(Boolean).map((v) => new Option(v, v)));
+    const names = f.suggest === "properties" ? properties : choices;
+    list.replaceChildren(...names.filter(Boolean).map((v) => new Option(v, v)));
   }
 }
 function syncFields(changed) {
   const fields = [...controls.keys()];
-  if (!changed) suggestColumns(fields);
+  if (!changed) suggestNames(fields);
   const byKey = new Map(fields.map((f) => [f.key, f]));
   if (changed?.exclusive && changed.kind === "bool" && valueOf(changed)) {
     for (const f of fields) {

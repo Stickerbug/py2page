@@ -256,6 +256,27 @@ exec "$command_path" "$@"
             )
             self.assertFalse(tree.resources)
 
+    def test_installed_commands_and_implicit_project_file(self):
+        from py2page.javascript import command_names
+
+        sources = [
+            "lib/commands/inspect.js",
+            "node_modules/another/commands/read.js",
+            "lib/commands/index.js",
+        ]
+        self.assertEqual(list(command_names(sources)), ["inspect"])
+        script = self.root / "manifest.js"
+        script.write_text("throw Error('not run')")
+        data = self.root / "package.json"
+        data.write_text('{"name":"tree"}')
+        spec = self.inspect(script, "-s", data, "-e", "node manifest.js get name")
+        first = spec["fields"][0]
+        self.assertEqual(
+            (first["kind"], first["path"], first["implicit"]), ("file", "package.json", True)
+        )
+        pipe = self.inspect(script, "-s", data, "-e", "node manifest.js get name", "--stdin")
+        self.assertEqual(pipe["fields"][0]["kind"], "stdin")
+
     def test_single_sample_and_trusted_codegen_controls(self):
         code = self.root / "convert.js"
         code.write_text("throw new Error('must not run')")
@@ -312,6 +333,26 @@ exec "$command_path" "$@"
             list(npm.entries(versioned, "other"))
         with self.assertRaises(ValueError):
             list(npm.entries(archive([("types/a", b""), ("package/b", b"")]), "types"))
+
+    def test_published_config_and_executable_notice_names(self):
+        files = archive(
+            [
+                ("package/package.json", b'{"name":"renderer","version":"1.0.0"}'),
+                ("package/LICENSE.txt", b"Actual license"),
+                ("package/license.js", b"module.exports = () => 4"),
+                ("package/.renderer.yml", b"theme: dark"),
+                ("package/.other.yml", b"private"),
+                ("package/.env", b"private"),
+                ("package/index.js", b"readFileSync(__dirname + '/.renderer.yml')"),
+            ]
+        )
+        tree = npm.Tree(self.root)
+        tree._stage(self.root, "renderer", ("1.0.0", files, "test-signature"))
+        self.assertTrue((tree.root / "license.js").exists())
+        self.assertIn(".renderer.yml", tree.resources)
+        for hidden in [".env", ".other.yml"]:
+            self.assertFalse((tree.root / hidden).exists())
+        self.assertIn("Actual license", "".join(tree.notices.values()))
 
     def test_registry_internal_dot_segments_are_canonical(self):
         file = ("package/./src/./bin.js", b"entry")

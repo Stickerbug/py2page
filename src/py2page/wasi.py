@@ -146,8 +146,17 @@ def fields_for(bound, lookup, cfg, samples, overrides, zh):
                 and value in SUBCOMMANDS
                 and value not in samples
             )
+            # Keep an action following a known command out of the text inputs.
+            nested = (
+                pos == 2
+                and len(values) > 2
+                and values[0] in cfg.get("_subcommands", ())
+                and value in {"add", "get", "list", "set", "show", "delete", "remove", "view"}
+                and value not in samples
+                and "arg2" not in overrides
+            )
             field = positional(
-                value, pos, samples, zh, command=subcommand, folder=folder is not None
+                value, pos, samples, zh, command=subcommand or nested, folder=folder is not None
             )
             if (
                 field.get("kind") == "file"
@@ -200,6 +209,17 @@ def fields_for(bound, lookup, cfg, samples, overrides, zh):
         local=True,
         multiple=True,
     )
+    if any(f.get("command") == "get" for f in fields):
+        for field in fields:
+            if (
+                field["kind"] == "text"
+                and field["key"].startswith("arg")
+                and field["key"] not in overrides
+            ):
+                index = int(field["key"][3:]) - values.index("get") - 1
+                if index > 0:
+                    field["label"] = ("字段 " if zh else "Property ") + str(index)
+                    field["suggest"] = "properties"
     if folder is not None:
         if "folder" in overrides or any(f["kind"] == "file" for f in fields):
             raise ValueError("Use named files or a folder in one task")
@@ -486,6 +506,33 @@ def command_app(
     samples = cfg.get("sample", [])
     sample = None
     embedded = {}
+    # A manifest is an editable file in the working directory, even when
+    # the command reads it by convention and has no explicit filename.
+    if (
+        engine.get("abi") == "javascript"
+        and not (sources or folders or cfg.get("stdin"))
+        and len(samples) == 1
+        and samples[0].is_file()
+        and samples[0].name in {"package.json", "tsconfig.json", "jsconfig.json"}
+    ):
+        name = samples[0].name
+        for task in tasks:
+            field = dict(
+                key="manifest",
+                kind="file",
+                value=name,
+                sample=name,
+                path=name,
+                required=True,
+                implicit=True,
+                accept=".json",
+                label=name,
+            )
+            task["fields"].insert(0, field)
+            sources.append(field)
+        warnings.append(
+            f"Mounted {name} as a project file without changing argv. Use --stdin for a text stream."
+        )
     # A command can implicitly read siblings in its working directory, e.g.
     # imports from a main module. Keep explicit sample paths off argv.
     sibling_samples = {p.name for p in samples} - {f.get("sample") for f in sources}
@@ -552,7 +599,14 @@ def command_app(
                 base = field["mount"]
                 tree = sorted(embedded.keys() - separate)
                 if base in roots:
-                    tree = [n for n in tree if n.startswith(base + "/")]
+                    subtree = [n for n in tree if n.startswith(base + "/")]
+                    if len(tasks) == 1 and len(subtree) < len(tree):
+                        # A named data directory may refer to siblings (sources,
+                        # configs or other subfolders). Mount the project root
+                        # without changing the directory operand in argv.
+                        field.update(mount="", projectFolder=base)
+                    else:
+                        tree = subtree
                 prefix = tree[0].split("/")[0] + "/" if tree else ""
                 strip = prefix if all(n.startswith(prefix) for n in tree) else ""
                 # A named config plus a single extra sample directory form a

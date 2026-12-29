@@ -120,6 +120,21 @@ py2page build --npm yamljs@0.3.0 \
 
 这里两条命令分别指向同一个包的不同入口。构建器根据命令名推断标题、页签和输出后缀。[配置](../examples/javascript/convert/page.toml) 只需三行。
 
+### 命令里没有写输入文件名
+
+~~~sh
+py2page build --npm npm@12.2.3 -e "npm pkg get name version --json" \
+  -s examples/javascript/manifest/package.json --language zh --compact --open
+~~~
+
+把字段 `version` 换成 `license` 再运行，或选择另一个 JSON 文件。生成器识别出固定子命令，只显示清单和可编辑字段。候选项会跟随当前文件更新。仅提供一份 `package.json`、`tsconfig.json` 或 `jsconfig.json` 且命令不带文件路径时，页面可以把它挂载到工作目录。需要管道输入时请指定 `--stdin`。
+
+![npm 示例可以在本机读取和下载清单中的字段](cli/package-zh.png)
+
+此例只验证离线读取项目清单。浏览器仅实现部分 Node 接口，npm 可能显示版本提醒，不支持安装或发布软件包。如果命令同时引用子目录和同级源码，例如读取覆盖率的 `c8 report --reporter=text --temp-directory=coverage`，请同时提供这两类样本。更换输入时选择包含它们的项目根目录。
+
+### 本地脚本
+
 ~~~sh
 py2page build examples/javascript/amounts.ts \
   -e "node amounts.ts shipments.json -o totals.json" \

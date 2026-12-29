@@ -106,6 +106,21 @@ class InferenceTests(unittest.TestCase):
         sample.write_text("value\n6\n")
         self.assertEqual(kinds(many, "convert a.csv b.csv", [sample])[-1], "file")
 
+    def test_qualified_output_and_matching_input(self):
+        from py2page.inference import bindings, flag_parts
+
+        def kinds(argv):
+            options, lookup = next(
+                bindings("tool", [dict(command="tool " + argv)], [], {"main.js"}, False, [])
+            )
+            return [
+                field["kind"] for opt in options for field in flag_parts(opt, lookup[opt["flag"]])
+            ]
+
+        self.assertEqual(kinds("--js main.js --js_output_file bundle.js"), ["file", "output"])
+        self.assertEqual(kinds("--format-output-path=report.json"), ["output"])
+        self.assertEqual(kinds("--format-output-path main.js"), ["file"])
+
     def test_compiled_release_defaults_and_saved_help(self):
         from dataclasses import replace
 
@@ -181,6 +196,20 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual((field["mount"], field["strip"]), ("src", "src/"))
         single = self.plan("convert .", sample=[contents])
         self.assertEqual(single.spec["fields"][0]["mount"], "")
+
+    def test_named_directory_and_sibling_sources_share_a_project_root(self):
+        reports = self.root / "reports"
+        reports.mkdir()
+        (reports / "stats.json").write_text("{}")
+        script = self.root / "calc.js"
+        script.write_text("console.log(900)")
+        for spelling in ("--temp-directory=reports", "reports"):
+            app = self.plan(f"convert {spelling}", sample=[reports, script])
+            folder = app.spec["fields"][0]
+            self.assertEqual(folder["projectFolder"], "reports")
+            self.assertEqual(folder["tree"], ["calc.js", "reports/stats.json"])
+            self.assertEqual((folder["mount"], folder["strip"]), ("", ""))
+            self.assertEqual(folder["value"], "reports")
 
     def test_named_directory_option_preserves_spelling_and_output_role(self):
         pages = self.root / "pages"

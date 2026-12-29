@@ -82,6 +82,7 @@ const {
   boundImports,
   lookupRoots,
 } = require("./imports.cjs");
+const { entryArguments, pluginNames } = require("./local-modules.cjs");
 const lookup = new Map();
 const dynamicEntries = new Set();
 const runtimeGraph = require("./runtime-graph.cjs");
@@ -91,6 +92,7 @@ const embedded = new Map();
 const binariesForChildren = new Set();
 embedded.bytes = 0;
 const forwards = new Map();
+const forwardedFiles = new Map();
 const extraModules = JSON.parse(fs.readFileSync("modules.json", "utf8"));
 let plugins = [];
 const browserEntries = new Map();
@@ -638,7 +640,13 @@ const builtins = {
         if (own) {
           contents = loaderPaths(contents, args.path, root, shared, embedded);
           contents = localImports(contents, args.path, root, embedded);
-          contents = fileImports(contents, args.path, root);
+          contents = fileImports(
+            contents,
+            args.path,
+            root,
+            forwardedFiles.get(args.path),
+            embedded,
+          );
           contents = mappedImports(contents, args.path, root);
           if (!file.includes("/node_modules/")) {
             const fallback = versionFallback(contents);
@@ -906,7 +914,10 @@ async function compile() {
   for (const [, entry] of commands) launchers.add(entry);
   for (const entry of launchers) {
     if (fs.statSync(entry).size > 8192) continue;
-    const request = forwardedCommand(fs.readFileSync(entry, "utf8"));
+    const text = fs.readFileSync(entry, "utf8");
+    if (process.argv[2] === "registry")
+      entryArguments(text, entry, root, forwardedFiles);
+    const request = forwardedCommand(text);
     if (!request) continue;
     const file = path.resolve(path.dirname(entry), request);
     if (
@@ -922,17 +933,7 @@ async function compile() {
     ? JSON.parse(fs.readFileSync(manifest, "utf8"))
     : null;
   if (trusted && metadata?.dependencies && process.argv[2] === "registry") {
-    const names = Object.keys(metadata.dependencies);
-    plugins = names
-      .filter((n) => {
-        const match =
-          /^((?:@[\w.-]+\/)?[\w.-]+)-(?:config|plugin|formatter|preset)-[\w.-]+$/.exec(
-            n,
-          );
-        return match && names.includes(match[1]);
-      })
-      .sort()
-      .slice(0, 32);
+    plugins = pluginNames(metadata, root);
   }
   // Each explicit dependency gets a finite, lazy entry. Resolving an
   // unrecognized name at runtime never starts a fetch or evaluates source.

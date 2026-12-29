@@ -274,6 +274,7 @@ def stage_tools(root, notices, native=False):
         "link.cjs",
         "inspect.cjs",
         "imports.cjs",
+        "local-modules.cjs",
         "runtime-graph.cjs",
         "esbuild-service.cjs",
         "node-runtime.mjs",
@@ -426,6 +427,20 @@ def multi_bin_tasks(cfg, records, entries, details, options, warnings):
                 task["_readsStdin"] = info.get("readsStdin", True)
             tasks[index] = task
     return tasks
+
+
+def command_names(sources):
+    """Only infer verbs from the command's own linked implementation files."""
+    for name in sources:
+        path = PurePosixPath(name)
+        if (
+            "node_modules" not in path.parts
+            and path.suffix in npm.SOURCE
+            and path.parent.name in {"commands", "cmds", "subcommands"}
+            and re.fullmatch(r"[a-z][a-z0-9-]+", path.stem)
+            and path.stem not in ("index", "common", "utils", "base", "helpers")
+        ):
+            yield path.stem
 
 
 def javascript_app(cfg, mode, *, compile_now):
@@ -605,6 +620,7 @@ def javascript_app(cfg, mode, *, compile_now):
             sources = summary["sources"]
             details = summary["commands"]
             if len(entries) == 1:
+                clean.setdefault("_subcommands", set()).update(command_names(sources))
                 clean["_output_slots"] = output_slots(details[command])
                 clean["_written_args"] = details[command].get("writes", [])
                 if "help_file" not in cfg:

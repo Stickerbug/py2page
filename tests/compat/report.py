@@ -12,7 +12,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from packaging.utils import canonicalize_name
-from run import HERE, SUITES, basic, load_suite
+from run import HERE, SUITES, basic, downloads_for, load_suite
 from starters import slug, starters
 
 from py2page.diagnostics import classify
@@ -119,10 +119,7 @@ def evidence(row, pin, case, *, first=None):
         and row.get("exact_argv") is True
         and row.get("bytes", 0) > 0
         and re.fullmatch("[0-9a-f]{64}", row.get("digest", ""))
-        and any(
-            n in row["outputs"]
-            for n in ([case.output] if case.output else ["output.txt", "diagnostics.txt"])
-        )
+        and any(n in row["outputs"] for n in downloads_for(case, row["argv"]))
     ):
         raise ValueError(f"Insufficient download evidence for {pin['package']}")
     if "npm" in settings:
@@ -134,9 +131,7 @@ def evidence(row, pin, case, *, first=None):
     out = dict(
         stage="pass", html=row["html"], rc=row["rc"], bytes=row["bytes"], sha256=row["digest"]
     )
-    out["output"] = case.output or next(
-        key for key in ("output.txt", "diagnostics.txt") if key in row["outputs"]
-    )
+    out["output"] = next(key for key in downloads_for(case, row["argv"]) if key in row["outputs"])
     if settings.get("adapt"):
         changes = row["adaptation"]["changes"]
         # A historical --adapt recipe may now pass on the first attempt.
@@ -205,6 +200,7 @@ def historical():
             "forward-first.json",
             "frontier-first.json",
             "outlook-first.json",
+            "reserve-first.json",
         )
     ]
     if len({s["chromium"] for s in sources}) != 1:
@@ -304,7 +300,7 @@ def collect(folder, *, automatic=False):
                 record["repeatOf"] = packages[identity]
             else:
                 packages[identity] = suite
-            if suite in ("reserve", "npm_reserve"):
+            if suite in ("cold", "npm_cold"):
                 if changes:
                     raise ValueError("Independent cases cannot have manual follow-ups")
                 record["independent"] = "repeatOf" not in record
@@ -329,6 +325,7 @@ def collect(folder, *, automatic=False):
                 "forward",
                 "frontier",
                 "outlook",
+                "reserve",
             ):
                 record["firstSeen"] = archived.pop((suite, name, pin["version"], pin["command"]))
             if build := command_line(record):

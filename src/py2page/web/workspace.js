@@ -59,8 +59,9 @@ function addFolder(field, wrap) {
   const head = el("div", "row filelabel");
   const choose = button(t("Choose files", "选择多个文件"), () => picker.click(), "quiet");
   choose.prepend(icon("plus", 15));
-  const heading =
-    field.mount && field.tree
+  const heading = field.projectFolder
+    ? t("Project folder", "项目文件夹")
+    : field.mount && field.tree
       ? t("Folder", "文件夹") + " · " + field.mount
       : t("Source files", "输入文件");
   head.append(el("span", "label", heading), choose);
@@ -86,7 +87,9 @@ function addFolder(field, wrap) {
       : folderTitle || t("Choose or drop a folder", "选择或拖入文件夹");
     hint.textContent = selection.length
       ? folderSize()
-      : t("Nested folders are preserved", "保留子目录结构");
+      : field.projectFolder
+        ? t("Include the subfolder", "需包含子文件夹") + " " + field.projectFolder + "/"
+        : t("Nested folders are preserved", "保留子目录结构");
     drop.setAttribute("aria-label", t("Choose folder", "选择文件夹") + " · " + title.textContent);
     clear.hidden = !selection.length && !folderPending;
   }

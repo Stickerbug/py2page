@@ -58,6 +58,9 @@
   "csscomb": {
     "example": "csscomb --tty-mode -c style.json card.css"
   },
+  "cssnano-cli": {
+    "adapt": true
+  },
   "d3-dsv": {
     "js_codegen": true
   },
@@ -119,6 +122,9 @@
   "mocha": {
     "js_codegen": true
   },
+  "npm-package-json-lint": {
+    "js_codegen": true
+  },
   "nunjucks-cli": {
     "example": "nunjucks page.tpl city.json --path .",
     "js_codegen": true
@@ -155,6 +161,12 @@
       "typescript@5.9.3"
     ],
     "js_codegen": true
+  },
+  "ts-standard": {
+    "js_codegen": true,
+    "dependencies": [
+      "typescript@5.9.3"
+    ]
   },
   "tslint": {
     "adapt": true

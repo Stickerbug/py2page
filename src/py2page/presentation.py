@@ -65,6 +65,19 @@ def describe(spec, tasks, cfg, sources, zh):
     # without requiring a project-specific title or action in the config.
     if len(tasks) == 1 and len(sources) == 1:
         src = next(iter(types))
+        if src == "JSON" and any(f.get("suggest") == "properties" for f in tasks[0]["fields"]):
+            name = sources[0]["path"]
+            spec["title"] = cfg.get(
+                "title", spec["name"] + (" · 读取字段" if zh else " · Read properties")
+            )
+            spec["action"] = cfg.get("action") or ("读取字段" if zh else "Read properties")
+            spec["description"] = cfg.get(
+                "description",
+                f"打开 {name}，选择要读取的字段。也可以输入字段名。"
+                if zh
+                else f"Open {name} and choose the properties to read, or type their names.",
+            )
+            return
         choosing = any(
             f["kind"] == "select"
             and key(f) in ("to", "output-format")

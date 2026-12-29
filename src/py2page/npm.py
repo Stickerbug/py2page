@@ -479,9 +479,19 @@ class Tree:
             ):
                 self.put(folder / path, content)
                 continue
+            # A few distributions read .<package>.yml at runtime. Only a small,
+            # explicitly referenced public config from this same tarball qualifies.
+            if (
+                len(path.parts) == 1
+                and path.name in ("." + name.split("/")[-1] + ext for ext in (".yaml", ".yml"))
+                and len(content) <= 65536
+                and b"\0" not in content
+            ):
+                templates.append((path, content))
+                continue
             if "node_modules" in path.parts or any(part.startswith(".") for part in path.parts):
                 continue
-            if NOTICE.fullmatch(path.name):
+            if NOTICE.fullmatch(path.name) and path.suffix.lower() not in SOURCE | {".json"}:
                 notes.append(content.decode("utf-8", "replace"))
             else:
                 wasm = path.suffix == ".wasm" and content.startswith(b"\0asm")
@@ -512,7 +522,7 @@ class Tree:
                 ):
                     templates.append((path, content))
                 if path.suffix in SOURCE:
-                    if folder != self.root and b"readFile" in content and len(template_names) < 128:
+                    if b"readFile" in content and len(template_names) < 128:
                         for match in re.finditer(
                             rb"""['"/]([\w.-]{1,128}\.[A-Za-z0-9]{1,12})['"]""", content
                         ):

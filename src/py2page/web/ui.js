@@ -553,6 +553,7 @@ function invocation(validate = false) {
           throw Error(t("Use different filenames.", "请使用不同的文件名。"));
         if (validate) inputs.push({ path: value, bytes: file.bytes });
       }
+      if (f.implicit) continue;
       if (f.relative) value = "./" + value;
       if (f.uriPrefix) value = f.uriPrefix + value;
     } else if (field) {

@@ -67,6 +67,14 @@ def declared_cluster(token, known):
 def _options(argv, switches, samples, known, paths):
     """Guess only spellings actually present. Never manufacture short aliases."""
     found = {}
+    qualifiers = set()
+    for word in argv:
+        if word == "--":
+            break
+        if word.startswith("--"):
+            option = word.partition("=")[0].lstrip("-").replace("-", "_")
+            if option.endswith(("_output_path", "_output_file")):
+                qualifiers.add(option.rsplit("_", 2)[0])
     for i, token in enumerate(argv):
         if token == "--":
             break
@@ -135,6 +143,13 @@ def _options(argv, switches, samples, known, paths):
                 and any(not is_option(v, {}) for v in argv[i + 2 :] + argv[:i])
             )
         )
+        # A path can be qualified by its format, e.g. --js input.js
+        # --js_output_file bundle.js. A supplied file is never an inferred destination.
+        paired = supplied and name in qualifiers
+        if paired or (
+            flag == "--project" and supplied and operand.lower().endswith((".json", ".toml"))
+        ):
+            named_file = True
         takes_path |= bool(named_file) or bool(
             operand
             and name.endswith(("_directory", "_dir"))
@@ -150,6 +165,12 @@ def _options(argv, switches, samples, known, paths):
             and filename(following, samples)
             and PurePosixPath(following).suffix.lower() == "." + name
             and any(value in samples for value in argv)
+        )
+        destination |= bool(
+            name.endswith(("_output_file", "_output_path"))
+            and not supplied
+            and operand
+            and filename(operand, {})
         )
         takes_path |= destination
         arity = int(

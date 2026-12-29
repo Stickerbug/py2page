@@ -78,13 +78,23 @@ def samples(folder, case):
     return sorted(folder.iterdir())
 
 
+def downloads_for(case, argv):
+    if case.output:
+        return [case.output]
+    # The builder gives stdout from --json a useful download extension.
+    # Never accept an arbitrary output file as a console result.
+    if "--json" in argv:
+        return ["output.json", "output.txt", "diagnostics.txt"]
+    return ["output.txt", "diagnostics.txt"]
+
+
 def execute(browser, path, case, result):
     data, log = observe(browser, path, result, stdin=case.stdin or None)
     if result["rc"] not in case.codes:
         result["stage"] = "runtime"
         raise ValueError(f"Exit {result['rc']}: {log[-1200:]}")
     result["stage"] = "content"
-    candidates = [case.output] if case.output else ["output.txt", "diagnostics.txt"]
+    candidates = downloads_for(case, result["argv"])
     key = next((key for key in candidates if key in data), None)
     if not key:
         raise ValueError(f"Missing {candidates} in {list(data)[:8]}: {log[-500:]}")

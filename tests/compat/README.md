@@ -36,11 +36,13 @@ Examine the `stage` field in every JSONL record. The runner deliberately continu
 | `forward` and `npm_forward` | 15 | 15 | [Original results](forward-first.json) before follow-up work |
 | `frontier` and `npm_frontier` | 25 | 25 | [First trials](frontier-first.json) including project trees and scientific tools |
 | `outlook` and `npm_outlook` | 25 | 25 | [First trials](outlook-first.json) including compilers, test runners and notebook tools |
-| `reserve` and `npm_reserve` | 10 | 10 | [Independent trials](reserve-first.json) with no manual follow-ups. See native checks below |
+| `reserve` and `npm_reserve` | 10 | 10 | [First results](reserve-first.json) frozen before development. See native checks below |
 
 ## Checking fixtures against real executables
 
-Of the 20 requests in `reserve`, two repeat packages and versions already seen in `frontier` (Pyment and UnoCSS). Their inputs differ. Both passed directly. The [frozen record](reserve-first.json) preserves all 20 initial outcomes (7 direct, 8 including automatic adjustments). Only 18 are first encounters with the package (5 direct, 6 including automatic adjustments). The exporter compares normalized package names across suites within each ecosystem, retains the extra tasks with distinct starter IDs and excludes repeats from the unseen filter.
+For stdout-only cases with an explicit `--json` option, the browser can name the download `output.json`. The verifier checks this filename as well as the ordinary console streams. A case with a named output still requires that exact path. The content assertion is unchanged.
+
+Of the 20 requests in `reserve`, two repeat packages and versions already seen in `frontier` (Pyment and UnoCSS). Their inputs differ. Both passed directly. The [frozen record](reserve-first.json) preserves all 20 initial outcomes (7 direct, 8 including automatic adjustments). Only 18 are first encounters with the package (5 direct, 6 including automatic adjustments). The exporter compares normalized package names across suites within each ecosystem, retains the extra tasks with distinct starter IDs and excludes repeats from the unseen filter. Once measured, these 20 became regression cases. The previous inputs and assertions remain unchanged. Two npm tasks have explicit trusted-code settings. TS Standard also uses a TypeScript 5 compiler.
 
 For `reserve` we checked each command on Linux **before** testing its HTML, including nonzero statuses for diagnostic and in-place commands. All 20 passed the same content predicates as the browser cases. [Reference records](../../docs/cli/reserve-native.json) include byte counts and hashes. Dates, temp paths and metadata can change these hashes. Only the absolute source URL inside the synthetic V8 profile is relocated to the native temporary directory.
 
