@@ -4,6 +4,16 @@
 
 命令从项目根目录运行。示例 ZIP 解压后打开其中的 HTML。如果下载的是[完整离线示例集](automation.md#offline-gallery-zip)，请解压整个文件夹，从 `index.html` 进入。
 
+## 做一份带插画的 PDF
+
+~~~sh
+py2page build -c examples/documents/page.toml --compact --fast-start -o print.html
+~~~
+
+双击 `print.html`，在左边改一行标题，点“生成 PDF”。右侧可以翻页、切换到“适合宽度”或全屏查看，再下载原件。[示例](../examples/documents/walk.htm)自带样式和矢量插图。
+
+[![断网状态下把 HTML 和插图排版成中文 PDF](cli/print-zh.png)](../examples/documents/page.toml)
+
 ## 从实测清单开始
 
 [搜索 550 项实测任务](compatibility.zh-CN.md)，展开任意通过的项目即可下载配置和公开样本。安装构建器后也可以用 `py2page demo --list`、`py2page demo pysubs2 --language zh --open` 或 `py2page demo marked --language zh --open`。生成 JavaScript 应用需要在构建端安装 `js` 扩展和 Node.js 20+。

@@ -5,6 +5,7 @@ function link(bytes, type = "application/octet-stream") {
   return url;
 }
 function releaseLinks() {
+  if (bundle.pdf) clearPdf();
   for (const img of $("canvas").querySelectorAll("img")) {
     img.onerror = img.onload = null;
     img.removeAttribute("src");
@@ -240,6 +241,13 @@ function showFile(file, output = false) {
   else if (!length) center("file", t("Empty file", "空文件"), name);
   else if (spec.fileTool && previewFile(file, output, note)) {
     // The adapter rendered an inert preview. Use shared download controls below.
+  } else if (
+    bundle.pdf &&
+    spec.pdfPreview !== false &&
+    extension === "pdf" &&
+    length <= 16 * 1024 * 1024
+  ) {
+    previewPdf(file);
   } else if (spec.media && ["mp4", "webm", "m4a", "weba"].includes(extension)) {
     mediaPlayer(file);
   } else if (["svg", "png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"].includes(extension)) {

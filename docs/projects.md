@@ -66,6 +66,10 @@ The browser target is CPython in Pyodide, normally 3.14.2. The builder can selec
 - `--serial-pool` is for independent pool tasks only. `--helper-tool ruff` exposes selected Ruff formatting and checking operations.
 - WeasyPrint, CairoSVG, Sass and several compiled dependencies can run offline with [pinned browser libraries](ports.md). Verify the rendered text. Use `--cjk-font` for Chinese and Japanese PDF inputs that will be added after building.
 
+### Preview a PDF without leaving the page
+
+Use `py2page build -c examples/documents/page.toml --compact --fast-start` for a printable field notebook. Edit the embedded [HTML and SVG](../examples/documents/walk.htm), run the conversion and choose **Fit width** to inspect text. The [offline viewer](ports.md#previewing-pdfs) is automatic for declared PDF files. Force it with `--pdf-preview` or save space with `--no-pdf-preview`. The original download remains available when the document cannot be rendered.
+
 ### Notebooks and local inference
 
 - To export a notebook, use `py2page build --package nbconvert==7.18.0 -e "jupyter-nbconvert --to markdown demo.ipynb" -s demo.ipynb --adapt`. This export uses the packaged Jupyter templates and leaves the cells unevaluated.

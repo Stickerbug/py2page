@@ -84,3 +84,20 @@
 @@ -167 +167 @@
 -  g_slist_foreach (fcfont->metrics_by_lang, (GFunc)free_metrics_info, NULL);
 +  for (GSList *cur = fcfont->metrics_by_lang; cur; cur = cur->next) free_metrics_info (cur->data);
+--- a/pango-1.56.3/pango/pango-attributes.c
++++ b/pango-1.56.3/pango/pango-attributes.c
+@@ -1940,0 +1941,6 @@
++static gpointer
++copy_attr (gconstpointer data, gpointer user_data)
++{
++  return pango_attribute_copy (data);
++}
++
+@@ -1964 +1970 @@
+-  new->attributes = g_ptr_array_copy (list->attributes, (GCopyFunc)pango_attribute_copy, NULL);
++  new->attributes = g_ptr_array_copy (list->attributes, copy_attr, NULL);
+--- a/pango-1.56.3/pango/pango-context.c
++++ b/pango-1.56.3/pango/pango-context.c
+@@ -725 +725 @@
+-  g_list_foreach (items, (GFunc)pango_item_free, NULL);
++  for (GList *cur = items; cur; cur = cur->next) pango_item_free (cur->data);

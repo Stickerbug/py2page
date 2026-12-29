@@ -8,6 +8,7 @@ The [C starter](try/c-starter.zip?raw=1) includes selected sources, revision inf
 
 | Component | Upstream source | Included notice |
 | --- | --- | --- |
+| PDF.js 6.5.438, optional | [Mozilla distribution](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438) | [Apache 2.0](../src/py2page/licenses/pdfjs.txt), included in PDF preview apps |
 | nb-clean 6.0.0 | [Rust source](https://crates.io/crates/nb-clean/6.0.0), [filesystem changes](../tools/commands/nb-clean.patch) | Command, crates, Rust and WASI notices in the selected app |
 | csvtotable 3.2.0 | [Tagged Go source and frontend](https://github.com/vividvilla/csvtotable/tree/v3.2.0) | Command, Go, libraries and frontend notices in the selected app |
 | ONNX Runtime Web 1.31.1, optional | [Publisher's WebAssembly build](https://www.npmjs.com/package/onnxruntime-web/v/1.31.1) | [MIT and bundled notices](../src/py2page/licenses/onnxruntime-web.txt) |

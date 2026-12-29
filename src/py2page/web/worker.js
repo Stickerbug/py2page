@@ -164,6 +164,16 @@ async function bootstrap({
 }
 
 let ready, resume;
+// A fatal Pyodide trap can reject an internal promise without ever settling
+// runPythonAsync. Report it through the normal worker channel, including when
+// the trap happens during speculative startup before the first job arrives.
+self.addEventListener("unhandledrejection", (event) => {
+  if (event.reason?.pyodide_fatal_error !== true) return;
+  event.preventDefault();
+  const error = String(event.reason).slice(-4000);
+  ready = Promise.resolve({ error });
+  self.postMessage({ error });
+});
 self.onmessage = async ({ data: job }) => {
   if (job.assets) {
     ready = bootstrap(job).catch((error) => ({ error }));

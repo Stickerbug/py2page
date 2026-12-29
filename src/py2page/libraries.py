@@ -62,7 +62,7 @@ LIBRARIES = {
         "layout",
         "1.56.3",
         "liblayout.so",
-        "e3334f439aa171d7d7cd34442b3cdad89f536c3231e45f3ad89218aa10dfffd1",
+        "c9f2c884c055da93754764126e866a93d7fdd47a3ccbdb93f5faac9900b415c8",
         "pyemscripten_2026_0_wasm32",
         "PDF text uses bundled DejaVu Sans regular and bold. Check glyph coverage, fonts and page breaks. See docs/ports.md before redistributing.",
     ),

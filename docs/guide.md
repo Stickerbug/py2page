@@ -40,6 +40,16 @@ For large CLIs, use `py2page commands my_tool.py -e "python my_tool.py --size 10
 
 A single app defaults to offline. Use `--compact` for a smaller offline page or `--lite` to fetch only the pinned runtime from jsDelivr. Add `--fast-start` to either offline mode to include precompiled Python startup modules. It costs space and can reduce time to the first download. See [timings and sizes](startup.md). Use `--zip` to create a sibling ZIP for sharing. Use `py2page bundle examples -o tools.html` to combine the included configurations. See [delivery options](delivery.md) for folder discovery, network access, size measurements and browser behavior.
 
+### PDF previews
+
+A declared PDF input or output, a PDF stdout name or the WeasyPrint layout library adds a small bundled viewer. No server or PDF plug-in is needed. For example, build the [illustrated Chinese document](../examples/documents/walk.htm) and switch between page and width views.
+
+~~~sh
+py2page build -c examples/documents/page.toml --compact --fast-start -o print.html
+~~~
+
+Use `--pdf-preview` when the output name is known only at run time or `--no-pdf-preview` to save space. The same setting is available per tool in a collection. A separate worker draws one page at a time. Download the original for encrypted documents, forms, annotations, files above 16 MiB and documents requiring unavailable fonts or decoders. The viewer never executes PDF actions. [Rendering limits and source](ports.md#previewing-pdfs).
+
 ## A script
 
 ~~~sh
@@ -112,6 +122,8 @@ Run `py2page check -c app.toml --json` for the full set of field keys. Most keys
 | `media_session` | Restrict links to a single HTTPS origin with per-run consent to use an existing session. Defaults to `false`. Mutually exclusive with `media_links` and `download_url` |
 | `media_extension` | An [optional Chromium package](media-extension.md) for one HTTPS origin. Incompatible with other media access modes. The output HTML stays offline |
 | `media_origin` | With `media_session = true`, select one [cooperating HTTPS media site](browser-media.md#use-a-separate-media-site) such as `https://files.school.test`. Defaults to the app origin |
+| `pdf_preview` | Bundle the offline PDF viewer. By default the builder checks the declared inputs, outputs and runtime |
+| `cjk_font` | Include a CJK fallback font when creating PDFs with WeasyPrint. The default depends on the language and sample |
 | `fast_start` | Add startup bytecode to an offline app. Defaults to `false`. Override with `--fast-start` or `--no-fast-start` |
 | `script`, `package`, `installed`, `npm`, `wasm` or `tool` | Choose one input. A script can also be a project directory or wheel |
 | `bin`, `more_options` | Select one entry or expose additional inferred options |

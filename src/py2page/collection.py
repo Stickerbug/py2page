@@ -159,6 +159,7 @@ def prepare_member(cfg, mode, fast_start, cores):
 
 
 def collect(inputs, mode, *, fast_start=False, demos=(), tools=(), language=None):
+    from .pdf_preview import configure
     from .toolbox import validate
 
     if mode == "lite" and fast_start:
@@ -172,7 +173,9 @@ def collect(inputs, mode, *, fast_start=False, demos=(), tools=(), language=None
         if language:
             cfg["language"] = language
         try:
+            preview = cfg.pop("pdf_preview", None)
             app, paths, details = prepare_member(cfg, mode, fast_start, cores)
+            configure(app.spec, details, preview)
             validate(app.spec, mode)
         except (ValueError, OSError) as exc:
             raise ValueError(f"{label}: {exc}") from exc

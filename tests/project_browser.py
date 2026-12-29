@@ -134,6 +134,7 @@ def print_documents(page, tmp):
     source = tmp / "article.html"
     source.write_text(
         '<!doctype html><meta charset="UTF-8"><h1>Winter</h1><b>试验 2026</b>'
+        '<p style="letter-spacing:.6pt">Field notes <strong>2026</strong></p>'
         '<p style="break-before:page">L’été à Montréal</p>',
         encoding="utf8",
     )
@@ -152,11 +153,28 @@ def print_documents(page, tmp):
     assert len(spec["libraries"]) == 4
     page.goto(path.as_uri())
     name, pdf = run(page)
-    assert name == "article.pdf"
+    assert name == "article.pdf" and spec["pdfPreview"]
+    counter = page.locator(".pdf-bar span")
+    expect(counter).to_have_text("1 / 2", timeout=18000)
+    canvas = page.locator(".pdf-sheet canvas")
+    # A non-blank raster, never an embed or navigable PDF document.
+    assert canvas.evaluate("""el => {
+      const data = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+      return data.some((v,i) => !(i % 4) && v < 160);
+    }""")
+    assert page.locator("#canvas iframe, #canvas embed, #canvas object").count() == 0
+    page.get_by_label("Next page", exact=True).click()
+    expect(counter).to_have_text("2 / 2")
+    expect(page.get_by_label("Next page", exact=True)).to_be_disabled()
+    page.get_by_text("Fit width", exact=True).click()
+    assert page.locator(".pdf-sheet.wide").count() == 1
+    page.get_by_label("Previous page", exact=True).click()
+    expect(counter).to_have_text("1 / 2")
     pages = PdfReader(io.BytesIO(pdf)).pages
     assert len(pages) == 2
     title = pages[0].extract_text()
     assert "Winter" in title and "试验 2026" in title, title
+    assert "Fieldnotes2026" in "".join(title.split()), title
     assert "L’été à Montréal" in pages[1].extract_text()
     fonts = pages[0]["/Resources"]["/Font"]
     assert any("Droid-Sans" in f.get("/BaseFont", "") for f in fonts.values())
@@ -167,7 +185,8 @@ def print_documents(page, tmp):
     name, pdf = run(page)
     pages = PdfReader(io.BytesIO(pdf)).pages
     assert len(pages) == 1 and pages[0].extract_text().strip() == "August in Lima"
-    print("PASS paged PDF, Latin and CJK glyphs, styles, rerun with replaced input")
+    expect(counter).to_have_text("1 / 1", timeout=18000)
+    print("PASS PDF preview, pagination, Latin and CJK glyphs, styles, input replacement")
 
 
 def onnx_runtime(page, tmp):

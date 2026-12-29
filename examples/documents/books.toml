@@ -1,0 +1,23 @@
+tool = "csvtotable"
+language = "zh"
+sample = "reading.csv"
+example = "csvtotable --title 书架目录 --theme nord --page-size 10 reading.csv books.html"
+title = "CSV 转交互表格"
+description = "生成一张可搜索、排序和筛选的网页表格。请只打开由可信数据生成的 HTML。"
+action = "生成表格"
+
+[fields."--title"]
+label = "表格标题"
+help = ""
+
+[fields."--theme"]
+label = "配色"
+choices = ["auto", "default", "dark", "nord", "gruvbox", "solarized"]
+optionLabels = { auto = "跟随系统", default = "浅色", dark = "深色", nord = "北欧蓝", gruvbox = "暖棕", solarized = "青绿" }
+help = ""
+
+[fields."--page-size"]
+label = "每页行数"
+min = 1
+step = 1
+help = ""

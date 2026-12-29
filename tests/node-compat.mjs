@@ -1,5 +1,7 @@
 // Run with node --test tests/node-compat.mjs. No network or package install.
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import * as host from "node:v8";
 import * as vm from "../src/py2page/web/node-vm.mjs";
@@ -96,4 +98,27 @@ test("truncated input and unsupported objects fail closed", () => {
     [255, 15, 34, 123],
   ])
     assert.throws(() => worker.deserialize(Buffer.from(invalid)));
+});
+
+test("a fatal interpreter rejection reaches both active and preloaded jobs", async () => {
+  const events = {};
+  const messages = [];
+  const self = {
+    addEventListener: (name, fn) => (events[name] = fn),
+    postMessage: (packet) => messages.push(packet),
+  };
+  const source = readFileSync(new URL("../src/py2page/web/worker.js", import.meta.url), "utf8");
+  runInNewContext(source, { self });
+  const trap = new WebAssembly.RuntimeError("function signature mismatch");
+  let prevented = false;
+  const event = { reason: trap, preventDefault: () => (prevented = true) };
+  events.unhandledrejection(event);
+  assert.equal(messages.length, 0);
+  assert.equal(prevented, false);
+  trap.pyodide_fatal_error = true;
+  events.unhandledrejection(event);
+  assert.equal(prevented, true);
+  assert.match(messages[0].error, /function signature mismatch/);
+  await self.onmessage({ data: {} });
+  assert.equal(messages[1].error, messages[0].error);
 });

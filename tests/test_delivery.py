@@ -202,6 +202,37 @@ class DeliveryTests(unittest.TestCase):
                 _, _, item = plan(parser().parse_args(["build", "-c", str(config), *args]))
                 self.assertEqual(item["mode"], expected)
 
+    @patch("py2page.build.runtime", return_value=FAKE_CORE)
+    def test_pdf_viewer_selection_sharing_and_opt_out(self, runtime):
+        from py2page.pdf_preview import DIGESTS, asset, wants_pdf
+
+        self.assertFalse(wants_pdf({"fields": [{"kind": "text", "value": "draft.pdf"}]}))
+        self.assertTrue(wants_pdf({"tasks": [{"stdout": "draft.PDF"}]}))
+        self.assertTrue(wants_pdf({"fields": [{"kind": "file", "accept": ".txt, .pdf"}]}))
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "page.py"
+            script.write_text("print('sample')", "utf8")
+            cmd = ["build", str(script), "--stdout", "book.pdf"]
+            apps, _, report = plan(parser().parse_args(cmd))
+            self.assertTrue(report["pdfPreview"])
+            page = render_apps(apps * 2, "offline")
+            self.assertEqual(page.count("pdfjsWorker ="), 1)
+            self.assertIn("object-src 'none'", page)
+            self.assertNotIn("'unsafe-eval'", page)
+            apps, _, report = plan(parser().parse_args([*cmd, "--no-pdf-preview"]))
+            self.assertFalse(report["pdfPreview"])
+            self.assertNotIn("pdfjsWorker =", render_apps(apps, "offline"))
+            config = script.with_suffix(".toml")
+            config.write_text('script="page.py"\npdf_preview=true', "utf8")
+            members, _, _ = collect([script, config], "compact")
+            self.assertTrue(members[1].spec["pdfPreview"])
+            config.write_text('script="page.py"\npdf_preview=1', "utf8")
+            with self.assertRaisesRegex(ValueError, "pdf_preview"):
+                collect([config], "compact")
+        with patch.dict(DIGESTS, {"pdf.min.mjs": "0" * 64}):
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                asset("pdf.min.mjs")
+
     def test_duplicate_wheels_stored_once(self):
         data = example_zip()
         digest = hashlib.sha256(data).hexdigest()

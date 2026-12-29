@@ -52,6 +52,18 @@ PAGES = {
     ),
     "table": ("demo --tasks", "West"),
     "table-zh": ("demo --tasks --language zh", "West"),
+    "books-zh": (
+        "build -c examples/documents/books.toml --expect-file books.html --zip",
+        "山径观察",
+    ),
+    "clean-zh": (
+        "build -c examples/documents/clean.toml --expect-file demo.ipynb --zip",
+        "print(sum(pages))",
+    ),
+    "print-zh": (
+        "build -c examples/documents/page.toml --expect-file notes.pdf --zip",
+        "%PDF-",
+    ),
     "palette": ("demo --zip", "<svg"),
     "palette-zh": ("demo --language zh", "<svg"),
 }
@@ -65,6 +77,8 @@ NON_PYTHON = {
     "mermaid-zh",
     "tailwind-zh",
     "xml-zh",
+    "books-zh",
+    "clean-zh",
 }
 
 

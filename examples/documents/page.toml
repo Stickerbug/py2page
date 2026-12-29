@@ -1,0 +1,11 @@
+package = "weasyprint==70.0"
+example = "weasyprint walk.htm notes.pdf"
+sample = "walk.htm"
+language = "zh"
+title = "HTML 转 PDF"
+description = "把带有内嵌样式和图片的 HTML 文件排版成 PDF。支持中文，离线时无法加载外部资源。"
+action = "生成 PDF"
+timeout = 180
+
+[fields.input]
+accept = ".html,.htm"

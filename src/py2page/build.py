@@ -989,6 +989,19 @@ def embed_data(template, data):
     return template.replace("__DATA__", packed, 1)
 
 
+def render_page(template, ui, data, apps, blocks=""):
+    """Add optional viewers once, outside every command's worker and asset pool."""
+    from .pdf_preview import payload, wants_pdf
+
+    if any(wants_pdf(app.spec) for app in apps):
+        data["pdf"] = payload()
+        style = (WEB / "pdf-preview.css").read_text("utf8")
+        template = template.replace("</style>", style + "</style>", 1)
+        ui = (WEB / "pdf-preview.js").read_text("utf8") + "\n" + ui
+    program = blocks + f"<script>{ui}</script>"
+    return embed_data(template.replace("__PROGRAM__", program, 1), data)
+
+
 def render_apps(apps, mode):
     if len(apps) > 1 and (
         any(a.spec.get("engine") or a.spec.get("browserApp") for a in apps)
@@ -1002,7 +1015,7 @@ def render_apps(apps, mode):
 
         return page(apps[0])
     template, ui, data = page_parts(apps, mode)
-    return embed_data(template.replace("__PROGRAM__", f"<script>{ui}</script>"), data)
+    return render_page(template, ui, data, apps)
 
 
 def render(spec, sources, samples, core, wheels, programs=None):

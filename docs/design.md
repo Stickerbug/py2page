@@ -31,6 +31,7 @@ A command is split once into argument tokens. Each field describes how those tok
 | `web/compact.js`, `web/lite.js` | Optional compact decoder and integrity-checked loader |
 | `web/ui.js`, `web/app.js` | Native form controls, validation, worker lifecycle, theme and language |
 | `web/worker.js`, `web/run.py` | Pyodide boot, original command, captured streams, changed files and ZIP |
+| `pdf_preview.py`, `web/pdf-worker.js` | Conditional PDF.js packaging and isolated, page-at-a-time rasterization |
 | `web/preview.js` | Read-only subtitle, table, code, text and image previews |
 | `media.py`, `web/media.js` | Browser media task schema, source selection and audio or video previews |
 | `web/media_runtime.py`, `web/media-worker.js` | Restricted yt-dlp transport, format selection and packet copying |

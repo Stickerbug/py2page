@@ -1,0 +1,17 @@
+tool = "nb-clean"
+sample = "demo.ipynb"
+language = "zh"
+title = "清理 Jupyter 笔记本"
+description = "移除代码输出和运行计数，下载清理后的副本。不会执行单元格中的代码。"
+action = "清理笔记本"
+more_options = true
+
+[fields]
+"--no-ignore" = { kind = "literal" }
+"--hidden" = { kind = "literal" }
+"--remove-empty-cells" = { label = "删除空单元格", advanced = false, help = "" }
+"--preserve-cell-outputs" = { label = "保留代码输出", advanced = false, help = "" }
+"--preserve-execution-counts" = { label = "保留运行计数", advanced = false, help = "" }
+"--preserve-cell-metadata" = { label = "保留单元格元数据", help = "" }
+"--remove-all-notebook-metadata" = { kind = "literal" }
+"--preserve-notebook-metadata" = { label = "保留笔记本元数据", help = "" }

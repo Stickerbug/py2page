@@ -12,6 +12,14 @@ An HTML page for a plain Python script includes no extra graphics stack. On the 
 
 Use `py2page check --package weasyprint==70.0 --json` to inspect the resolved packages, libraries and warnings. Supply a representative HTML sample if the document contains non-Latin text. Chinese interfaces and UTF-8 samples containing Han or kana within the first 48 KiB select Droid Sans Fallback in addition to DejaVu Sans regular and bold. Force it with `--cjk-font`, omit with `--no-cjk-font`, or use the Boolean `cjk_font` in TOML. The choice applies at build time. Test actual glyphs, including any characters added later. Coverage is incomplete, particularly for Korean and emoji.
 
+## Previewing PDFs
+
+[PDF.js 6.5.438](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438) runs separately from the CLI. It receives a copy of the selected file. A short-lived worker loads the unmodified, pinned parser and display modules over Blob URLs, uses `OffscreenCanvas` and returns a raster. A one-page preview shuts down immediately after drawing. Switching files or resetting the app stops the previous viewer. Multiple PDF tools share one viewer payload.
+
+Only explicit PDF file fields, a PDF console-output path or the layout dependency enable it automatically. Use `--pdf-preview` to opt in and `--no-pdf-preview` to opt out. The [sample app](../examples/documents/page.toml) adds about 0.67 MiB for the viewer. These assets stay out of ordinary apps. The viewer skips files above 16 MiB, allows 15 seconds per page and limits the longest rendered side to 1,920 pixels. No PDF actions, interactive forms or annotation layers are run. No remote fonts, color profiles or optional codecs are fetched. Unsupported documents may show incomplete text or images. Download remains independent of rendering, including after a password prompt or parse error.
+
+To refresh the existing assets, download `pdfjs-dist-6.5.438.tgz` from the [registry](https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz), install the checkout in editable mode and run `python tools/vendor_pdfjs.py pdfjs-dist-6.5.438.tgz`. The [vendor script](../tools/vendor_pdfjs.py) checks the archive's SHA-512 and each module's SHA-256. Test both [PDF input](../tests/javascript_browser.py) and [paginated output](../tests/project_browser.py) before changing the version.
+
 ## What is pinned
 
 - The Python ports match **both** the source archive hash advertised for a non-yanked release and the exact target ABI. The builder verifies the decoded wheel's hash as well. The page manifest records `browserPort`, `sourceSha256` and `sha256`. There is no compiler fallback on the user's machine.

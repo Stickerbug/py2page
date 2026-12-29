@@ -1,6 +1,6 @@
 include README.zh-CN.md CONTRIBUTING.md examples/starters.zip
 recursive-include docs *.md *.json *.png *.gif *.zip
-recursive-include examples *.txt *.toml *.py *.srt *.sql *.xlsx *.csv *.json *.go *.sh *.yaml *.yml *.ts *.js *.css *.rs *.c *.h *.md *.xml
+recursive-include examples *.txt *.toml *.py *.srt *.sql *.xlsx *.csv *.json *.go *.sh *.yaml *.yml *.ts *.js *.css *.rs *.c *.h *.md *.xml *.htm *.ipynb
 recursive-include tests *.py *.mjs *.csv *.json *.md *.tpl
 recursive-include tools *.py *.c *.h *.sh *.md *.tpl
 recursive-include tools/commands *.help *.patch

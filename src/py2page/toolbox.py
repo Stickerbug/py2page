@@ -3,7 +3,7 @@
 import hashlib
 import json
 
-from .build import UI_SCRIPTS, WEB, app_template, embed_data, page_parts
+from .build import UI_SCRIPTS, WEB, app_template, page_parts, render_page
 from .engines import engine_data
 
 
@@ -93,7 +93,4 @@ def render(apps, mode):
     css = "\n".join((WEB / (name + ".css")).read_text("utf8") for name in ["style", *features])
     js = "\n".join((WEB / name).read_text("utf8") for name in [*scripts, *UI_SCRIPTS])
     template = app_template("'none'", css, document=renderer)
-    template = template.replace(
-        "__PROGRAM__", "\n".join(blocks.parts) + f"<script>{js}</script>", 1
-    )
-    return embed_data(template, {"catalog": entries})
+    return render_page(template, js, {"catalog": entries}, apps, "\n".join(blocks.parts))

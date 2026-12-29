@@ -4,6 +4,16 @@
 
 Run the commands from a checkout. To try a prebuilt app, extract its ZIP and open the HTML. For the complete [offline gallery](automation.md#offline-gallery-zip), extract the whole archive and start at `index.html`.
 
+## Convert a document, then read it offline
+
+~~~sh
+py2page build -c examples/documents/page.toml --compact --fast-start -o print.html
+~~~
+
+Open `print.html`, change a heading in the source and generate the PDF. Select **适合宽度** to read the enlarged page. The [Chinese sample](../examples/documents/walk.htm) includes its illustration and styles. The viewer draws one page at a time without opening the PDF as active content.
+
+[![A PDF created locally from HTML and SVG in an offline browser](cli/print-zh.png)](../examples/documents/page.toml)
+
 ## Browse working examples
 
 Search [550 measured tasks](compatibility.md) and download editable examples from the offline report. The installed builder has the same library. Run `py2page demo --list`, `py2page demo pysubs2 --open` or `py2page demo marked --open`. JavaScript builds require the `js` extra and Node.js 20+ on the builder.

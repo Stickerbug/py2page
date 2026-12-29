@@ -83,6 +83,12 @@ py2page build -c examples/folder-report/page.toml
 
 WeasyPrint、CairoSVG、Sass 和部分原生扩展支持离线运行。只有需要它们的应用才会带上对应资源。生成 PDF 时，中文页面或前 48 KiB 有中日文的 UTF-8 样例会自动带上备用字体。没有这类样例时可加 `--cjk-font`，用 `--no-cjk-font` 可关闭。请实际查看字形和分页，尤其是韩文和表情符号。7z 建议使用默认的 LZMA2，目前无法解码依赖原生线程的 PPMd。发布前请查阅[组件版本、源代码和再分发说明](ports.md)。
 
+### 直接在页面里看 PDF
+
+执行 `py2page build -c examples/documents/page.toml --compact --fast-start`，打开生成的网页，编辑[示例文字与插图](../examples/documents/walk.htm)，点击“生成 PDF”。“适合宽度”可以放大查看文字，右上角可以展开预览。
+
+生成器识别到 PDF 输入、输出或 WeasyPrint 排版依赖时，会带上[离线预览器](ports.md#previewing-pdfs)。输出名在运行时才确定的工具可以加 `--pdf-preview`。加 `--no-pdf-preview` 可省去这部分体积。加密文件、超过 16 MiB 的文件以及部分特殊字体、图像格式可能无法正常预览。仍可直接下载原始结果。
+
 ### 笔记本与本地推理
 
 - 导出笔记本可用 `py2page build --package nbconvert==7.18.0 -e "jupyter-nbconvert --to markdown demo.ipynb" -s demo.ipynb --adapt`。此命令使用打包进页面的 Jupyter 模板，只做格式转换。

@@ -1016,6 +1016,55 @@ console.log(process.argv[2], values.reduce(sum, 0))
     print("PASS public TypeScript loader, relative imports, diagnostics and fresh input")
 
 
+def pdf_input(page, tmp):
+    from pypdf import PdfWriter
+
+    folder = tmp / "pdf-copy"
+    folder.mkdir()
+    script = folder / "copy.js"
+    script.write_text(
+        'const fs = require("node:fs"); const [src,,dst] = process.argv.slice(2);'
+        "fs.copyFileSync(src, dst);",
+        "utf8",
+    )
+    writer = PdfWriter()
+    writer.add_blank_page(width=220, height=300)
+    writer.add_blank_page(width=300, height=220)
+    original = folder / "original.pdf"
+    writer.write(original)
+    path, spec = build(
+        "pdf-copy",
+        "build",
+        script,
+        "-e",
+        "node copy.js original.pdf -o out.pdf",
+        "-s",
+        original,
+    )
+    assert spec["pdfPreview"]
+    page.goto(path.as_uri())
+    page.get_by_text("1 / 2", exact=True).wait_for()
+    page.locator("#run").click()
+    page.get_by_text("1 / 2", exact=True).wait_for()
+    assert download(page) == ("out.pdf", original.read_bytes())
+    writer.encrypt("sample")
+    encrypted = folder / "private.pdf"
+    writer.write(encrypted)
+    picker = page.locator("#form input[type=file]")
+    picker.set_input_files(encrypted)
+    page.get_by_text("Password-protected PDF", exact=True).wait_for()
+    picker.set_input_files(
+        {"name": "broken.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-x"}
+    )
+    page.get_by_text("PDF preview unavailable", exact=True).wait_for()
+    page.locator("#run").click()
+    assert download(page) == ("out.pdf", b"%PDF-x")
+    page.locator("#reset").click()
+    page.get_by_text("1 / 2", exact=True).wait_for()
+    assert page.locator("#save").is_hidden()
+    print("PASS PDF input, encrypted and damaged files, original downloads, reset")
+
+
 def typescript(page):
     path, spec = build(
         "amounts",
@@ -1060,6 +1109,7 @@ if __name__ == "__main__":
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         edit(page, path)
         typescript(page)
+        pdf_input(page, Path(temp))
         runtime_loader(page, Path(temp))
         project(page, Path(temp))
         nested_tasks(page, Path(temp))

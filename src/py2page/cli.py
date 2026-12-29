@@ -406,6 +406,11 @@ def parser():
             help="Execute trusted Python notebook cells using IPython in this worker. Enables --task-only.",
         )
         sub.add_argument(
+            "--pdf-preview",
+            action=argparse.BooleanOptionalAction,
+            help="Bundle an offline PDF viewer (automatic for PDF inputs and outputs)",
+        )
+        sub.add_argument(
             "--cjk-font",
             action=argparse.BooleanOptionalAction,
             help="Include a Chinese/Japanese fallback font for PDF text (automatic for Chinese pages and samples)",
@@ -550,7 +555,16 @@ def plan(args):
             tools=args.tool or (),
             language=args.language,
         )
+    from .pdf_preview import configure
+
     cfg = settings(args)
+    preview = cfg.pop("pdf_preview", None)
+    apps, paths, report = standalone(args, cfg)
+    configure(apps[0].spec, report, preview)
+    return apps, paths, report
+
+
+def standalone(args, cfg):
     mode = cfg.pop("mode", "offline")
     require_verification(args)
     if args.command == "demo" and args.convert:

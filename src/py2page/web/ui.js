@@ -17,6 +17,7 @@ for (const p of [...spec.packages, ...(spec.libraries || [])]) {
   Object.assign(bundle.notices, item.notices);
 }
 delete bundle.pool;
+if (bundle.pdf) Object.assign(bundle.notices, bundle.pdf.notices);
 const t = (en, cn) => (zh ? cn : en);
 const labels = {
   private: t("Runs locally", "本地运行"),
