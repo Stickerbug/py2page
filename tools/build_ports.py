@@ -13,6 +13,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import build_re2
 import zstandard
 from side_module import EMSCRIPTEN, HEADERS, PACKAGE, compile_library, extract, setup
 
@@ -22,6 +23,10 @@ XBUILD = (
 )
 ABI = "cp314-cp314-pyemscripten_2026_0_wasm32"
 SOURCES = {
+    "google_re2": (
+        "1.1.20261208",
+        "5698d1fd7936d13267d16234db874856c8b8ee85764b9537cfc7d4c09ef82951",
+    ),
     "brotli": ("1.2.1", "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de"),
     "pyinstrument": ("5.1.4", "131c424866d4aba7cf758a5f355cbb34eee6112f0f67cfb3d167e52c54874acb"),
     "pybcj": ("1.0.8", "6818270692912d47e81ccd777b7d0ed2ad3a19ef7aaead3735b38048c80bf368"),
@@ -282,6 +287,9 @@ def build(zig, repository, work, ports):
         extract(repository, work, dist + ".tar.gz", digest)
         root = work / dist
         builder = {
+            "google_re2": lambda root, compile_port: build_re2.extension(
+                repository, root, compile_port
+            ),
             "libsass": libsass,
             "skia_pathops": skia_pathops,
             "zopfli": zopfli,
@@ -321,6 +329,8 @@ if __name__ == "__main__":
         print(
             XBUILD[0], "https://github.com/pyodide/pyodide/releases/download/314.0.8/" + XBUILD[0]
         )
+        for source, (url, digest) in build_re2.INPUTS.items():
+            print(source + ".tar.gz", url, digest)
         for name, (version, digest) in SOURCES.items():
             print(f"{name}-{version}.tar.gz https://pypi.org/project/{name}/{version}/#files")
     elif not args.zig or not args.repository or set(args.ports) - SOURCES.keys():

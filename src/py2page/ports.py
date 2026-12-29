@@ -49,20 +49,20 @@ LIMITS = {
 
 
 PORTS = {
+    ("brotli", "1.2.1"): Port(
+        "brotli-1.2.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de",
+        "62219c6e6dba311f306527e204d842b6c2ea59719ead609740c06dd965e34b3f",
+    ),
     ("deptry", "0.25.1"): Port(
         "deptry-0.25.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
         "45c8cd982c85cd4faae573ddff6920de7eec735336db6973f26a765ae7950f7d",
         "61045291bab6f5b221cc0f7c565c69b963555e448da39ab87b9a3cf3747a5d73",
     ),
-    ("turbohtml", "1.18.2"): Port(
-        "turbohtml-1.18.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-        "2f529bcc3236d7036783d87eddb1ad7fba3e66d62f063fd46cc67a60ac3d3d89",
-        "7564c8934f323fc151c09bd5e8f85c8276121e2b903728fbdb10aad6157cb542",
-    ),
-    ("brotli", "1.2.1"): Port(
-        "brotli-1.2.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-        "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de",
-        "62219c6e6dba311f306527e204d842b6c2ea59719ead609740c06dd965e34b3f",
+    ("google-re2", "1.1.20261208"): Port(
+        "google_re2-1.1.20261208-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "5698d1fd7936d13267d16234db874856c8b8ee85764b9537cfc7d4c09ef82951",
+        "4b2ee47ea43d80bf2fef77d87610a887d3d20e0acd28e6cffa1888626a85165a",
     ),
     ("inflate64", "1.1.1"): Port(
         "inflate64-1.1.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
@@ -113,6 +113,11 @@ PORTS = {
         "skia_pathops-0.9.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
         "4b6d8459f6f4a69282cb26fca0c2bb0b321cc58a9bf9cc6579a52a391edc0319",
         "b6c39eba12cb64ab897568e4ab2701fbccd781afcb8b051296bd3809c64778fd",
+    ),
+    ("turbohtml", "1.18.2"): Port(
+        "turbohtml-1.18.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "2f529bcc3236d7036783d87eddb1ad7fba3e66d62f063fd46cc67a60ac3d3d89",
+        "7564c8934f323fc151c09bd5e8f85c8276121e2b903728fbdb10aad6157cb542",
     ),
     ("watchfiles", "1.3.0"): Port(
         "watchfiles-1.3.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",

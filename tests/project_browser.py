@@ -314,7 +314,15 @@ p.unlink()
 def native_ports(page, tmp):
     """One real task per ABI in the same interpreter, including a repeat."""
     script = tmp / "graphics.py"
-    script.write_text("""import sass, pathops, zlib, zopfli.zlib, zopfli.png, struct, binascii
+    script.write_text("""import sass, pathops, zlib, zopfli.zlib, zopfli.png, struct, binascii, re2
+match = re2.search(r'(?P<fruit>[梨桃]+) ([0-9]+)', '北方 🍊 梨桃 76')
+assert match['fruit'] == '梨桃' and match[2] == '76' and match.span(1) == (5,7)
+try:
+    re2.compile('[unclosed')
+except re2.error:
+    pass
+else:
+    raise AssertionError("malformed regex parsed")
 try:
     sass.compile(string='div { color:')
 except sass.CompileError:
@@ -354,12 +362,15 @@ open('card.png','wb').write(optimized)
         "skia-pathops==0.9.2",
         "--with",
         "zopfli==0.4.3",
+        "--with",
+        "google-re2==1.1.20261208",
         "--compact",
     )
     assert {d["name"] for d in spec["packages"] if d.get("browserPort")} == {
         "libsass",
         "skia-pathops",
         "zopfli",
+        "google-re2",
     }
     page.goto(path.as_uri())
     name, data = run(page)
@@ -375,7 +386,7 @@ open('card.png','wb').write(optimized)
     ) == [82, 71, 66, 255]
     assert run(page) == (name, data)
     print(
-        "PASS native Sass diagnostics, pathops union and intersection, zlib round trip and PNG pixels"
+        "PASS RE2 Unicode, Sass diagnostics, pathops union and intersection, zlib round trip and PNG pixels"
     )
 
 

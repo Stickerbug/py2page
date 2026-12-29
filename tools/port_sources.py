@@ -26,6 +26,7 @@ def make_archive(roots, output):
         "tools/build_cairo.py",
         "tools/build_layout.py",
         "tools/build_ports.py",
+        "tools/build_re2.py",
         "tools/side_module.py",
         "tools/port_sources.py",
         "tools/layout/exports.txt",

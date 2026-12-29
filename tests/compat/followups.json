@@ -126,10 +126,6 @@
   "pre-commit": {
     "adapt": true
   },
-  "proselint": {
-    "example": "proselint note.md",
-    "version": "0.14.0"
-  },
   "py7zr": {
     "adapt": true
   },
