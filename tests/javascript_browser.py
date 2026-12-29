@@ -942,7 +942,26 @@ process.reallyExit(0)
     assert result["adaptation"]["changes"][0]["flag"] == "--output-arg=-F"
     assert [f["path"] for f in result["verification"]["files"]] == ["other.css"]
     assert result["verification"]["requests"] == 0
-    print("PASS missing output operand proven by download, no host command access")
+    _, multi = build(
+        "shared-destination",
+        "build",
+        source,
+        "-s",
+        sample,
+        "-e",
+        "node layout.cjs layout.css -F narrow.css",
+        "-e",
+        "node layout.cjs layout.css -F wide.css",
+        "--adapt",
+        "--expect",
+        "COLOR:RED",
+    )
+    assert [v["files"][0]["path"] for v in multi["verification"]["tasks"]] == [
+        "narrow.css",
+        "wide.css",
+    ]
+    assert multi["verification"]["requests"] == 0
+    print("PASS single and shared output roles proven by download, no host command access")
 
 
 def typescript(page):

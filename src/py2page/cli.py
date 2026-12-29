@@ -200,7 +200,7 @@ def parser():
             "script",
             type=Path,
             nargs="?",
-            help="Script, JS or TS command, .whl, native source file, project directory or package manifest",
+            help="Script, JS or TS command, .whl, .wasm, native source file, project directory or package manifest",
         )
         verification = sub.add_argument_group("Test a trusted app in an offline browser")
         verification.add_argument(
@@ -211,7 +211,7 @@ def parser():
         verification.add_argument(
             "--adapt",
             action="store_true",
-            help="Verify a Python or JavaScript example and retry with compatible settings or declared dependencies when indicated",
+            help="Verify a Python, JavaScript or WASI example and retry with compatible settings when indicated",
         )
         add_checks(verification)
         source = sub.add_argument_group("Project and source builds")
@@ -511,6 +511,10 @@ def settings(args):
         if not isinstance(field, dict) or field.get("kind", "output") != "output":
             raise ValueError(f"Conflicting field settings for {key}")
         field["kind"] = "output"
+    if cfg.get("script") and cfg["script"].suffix == ".wasm" and not cfg["script"].is_dir():
+        if "wasm" in cfg:
+            raise ValueError("Supply one WASI command")
+        cfg["wasm"] = cfg.pop("script")
     return cfg
 
 
@@ -569,9 +573,18 @@ def plan(args):
         if not python_project and is_source(cfg.get("script")):
             from .compiler import source_app
 
+            # Probe ambiguous file roles before paying for any compiler or Cargo hook.
+            preflight = None
+            if args.adapt:
+                from .adapt import detect_destination
+
+                def preflight(spec):
+                    detect_destination(args, spec, cfg)
+
             return source_app(
                 cfg,
                 mode,
+                preflight=preflight,
                 compile_now=args.command == "build" or args.compile or args.verify,
                 trusted=args.trust_build,
             )
@@ -754,6 +767,8 @@ def candidate(args):
                     if not error.module_pin:
                         error.module_pin = browser_dependency(error.diagnostics, engine["packages"])
                         error.wasm_adapter = bool(error.module_pin)
+                    raise
+                if engine:
                     raise
                 error.python = spec.get("python")
                 error.omitted = spec.get("omitted", [])

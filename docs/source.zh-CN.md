@@ -67,6 +67,17 @@ Cargo 编译时可能运行构建脚本、过程宏和本地配置指定的程�
 
 当前 WASI 宿主提供临时内存文件系统和标准输入输出。依赖本机可执行文件、网络客户端、原生库、交互终端、子进程的程序可能无法运行。模块上限 32 MiB，指定名称的文件输入每个上限 16 MiB，合计 32 MiB，结果交付总上限 16 MiB。[运行环境细节](cli.zh-CN.md) · [文件夹模式](workspace.zh-CN.md)
 
+## 通过示例确认输出路径
+
+编译好的命令可直接传给 `py2page build converter.wasm`，也可以使用 `--wasm converter.wasm`。用 `--help-file` 传入已保存的帮助文本，识别 `INPUT... OUTPUT_FILE` 等用法。对于可信程序，可以加上 `--adapt`，在 Chromium 中下载结果来验证有歧义的文件参数。
+
+~~~sh
+py2page build converter.wasm -s data.csv --adapt \
+  -e "converter data.csv ledger.json" -e "converter data.csv summary.txt"
+~~~
+
+两个示例必须各自生成对应的文件。Go、Rust、C 和 C++ 源码也支持同样的检查。此选项不会安装编译器或授予运行 Cargo 构建脚本的权限。已知输出路径时，可以直接指定 `--output-arg arg2`，无需 Chromium。
+
 ## 实测
 
 [自动化脚本](../tests/inference_browser.py)在 Linux Chromium 断网模式下通过 `file://` 打开中文版紧凑页面。对比命令参数、退出码、下载文件名和文件的每个字节，并检查 360 像素宽的深色布局。使用 Go 1.27.5 和 Rust 1.101.0。[完整记录](cli/source.json)包含每条命令、体积、摘要和浏览器版本。尚未实测其他浏览器和手机真机。

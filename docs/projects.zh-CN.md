@@ -143,13 +143,13 @@ py2page build -c examples/helpers/yq.zh.toml --adapt --expect Chestnut -o query.
 
 `--input` 按表单顺序替换输入，`--stdin-file` 更换文本。`--task 2` 选择第二项，`--task all` 检查全部。普通验证默认检查第一项。
 
-`--adapt` 适用于带命令或样本的离线 Python 和 JavaScript 应用。默认验证全部示例，最多额外尝试四次。用 `--json` 查看 `adaptation.changes`，再换一份输入确认。
+`--adapt` 适用于带命令或样本的离线 Python、JavaScript 和 WASI 应用。WASI 及源码构建可尝试识别输出路径，编译仍需遵守原有的信任设置。默认验证全部示例，最多额外尝试四次。用 `--json` 查看 `adaptation.changes`，再换一份输入确认。
 
 - Python 可以尝试使用已声明的可选依赖、旧版依赖、已打包的子命令、串行执行或仅运行特定任务。遇到已知的标准库接口缺失时，可以回退到兼容的 Python 版本。用户指定的 `--python` 优先。
 - npm 支持补充已声明的直接依赖。如果发布的入口明确导入某个组件、缺失时退出，而且开发依赖中写明了版本范围，也可以尝试补充这一个组件。构建器会选定精确版本并校验完整性，不会自动开启 `--js-codegen` 或执行日志里的命令。
 - 清理笔记本或把 CSV 制作成可搜索的表格，直接使用 `py2page build --tool nb-clean --compact --language zh` 或 `py2page build --tool csvtotable --compact --language zh`。带 `--adapt` 的同版本软件包示例也可自动改用[从 Rust 和 Go 源码编译的离线版本](ports.md#offline-commands)。不支持 Git 过滤器安装和本地服务器。下载的表格含脚本，仅打开由可信数据生成的网页。
 - 原生模块不可用时，可以尝试对应发行版的 WebAssembly 实现，包括部分 esbuild、Rollup、SWC 模块。Ruff、Biome、Mermaid 和 Tailwind 的部分命令还可使用匹配版本的浏览器引擎。请检查调整记录以及[支持的操作](web-tools.md#中文)。
-- 对于只有一个任务、已给出命令且仅有一个文件参数缺少输入的情况，可以根据样本或预期文件名尝试识别输出路径。只有实际下载到相应文件且原有断言全部通过时才保留这项调整。也可用 `--output-arg arg2`、`--output-arg=-F` 或 TOML 字段的 `kind = "output"` 明确指定。
+- 如果每条示例都只缺同一个文件字段，可以根据样本或预期文件名尝试识别输出路径。只有每项任务都实际下载到各自指定的文件且原有断言全部通过时，才保留这项调整。只验证单个标签页时不会更改多个任务的共享字段。也可用 `--output-arg arg2`、`--output-arg=-F` 或 TOML 字段的 `kind = "output"` 明确指定。
 
 例如，把 `.card { margin-left: 4px; }` 写入 `card.css`，用下面的命令生成左右布局转换工具。构建器会实际下载文件，并检查左边距是否被改成了右边距。
 

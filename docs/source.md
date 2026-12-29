@@ -65,6 +65,17 @@ Only build trusted source. Review embedded resources, macros, environment values
 
 Preview 1 provides a limited filesystem and streams. Network clients, arbitrary host binaries, native dependencies, interactive terminals and tools relying on subprocesses need other execution paths. Compiled modules must fit in 32 MiB. The named-file input limit is 16 MiB per file and 32 MiB total. Downloaded results share a 16 MiB budget. [Runtime details](cli.md) · [Folder input](workspace.md)
 
+## Infer output paths from a working example
+
+A compiled command can be passed as `py2page build converter.wasm` or `--wasm converter.wasm`. Use `--help-file` with saved help text to identify signatures like `INPUT... OUTPUT_FILE`. For a trusted program, `--adapt` tries an ambiguous file role and proves it by downloading the file from Chromium.
+
+~~~sh
+py2page build converter.wasm -s data.csv --adapt \
+  -e "converter data.csv ledger.json" -e "converter data.csv summary.txt"
+~~~
+
+Both examples must produce their respective files. The same check works with Go, Rust and C/C++ sources. It cannot install a compiler or grant permission to run Cargo build scripts. Set `--output-arg arg2` for a known destination when working without Chromium.
+
 ## Reproduce
 
 [Playwright](../tests/inference_browser.py) tested the Chinese compact pages over `file://` in offline Chromium. It compared the displayed arguments, exit status, suggested download name and file bytes against native builds. The [report](cli/source.json) records individual checks. A narrow viewport tested dark mode at 360 px. These are selected tasks on Linux with Go 1.27.5 and Rust 1.101.0. Real phones and other browsers were not tested.

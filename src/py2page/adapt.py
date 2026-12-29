@@ -1,4 +1,4 @@
-"""Bounded retries for trusted Python and JS examples. Never execute guest diagnostics."""
+"""Bounded retries for trusted offline command examples. Never execute guest diagnostics."""
 
 import re
 from copy import copy
@@ -13,21 +13,35 @@ from .verify import CommandError
 class PossibleDestination(ValueError):
     """One unsupplied file might be an output. Require the real download to prove it."""
 
-    def __init__(self, key, path):
-        self.key, self.path = key, path
+    def __init__(self, key, paths):
+        self.key, self.paths = key, paths
         super().__init__(f"Unfilled file argument {key}")
 
 
 def detect_destination(args, spec, config):
-    """Probe a single ambiguous operand, never a user-specified or shared input."""
-    fields = spec["fields"]
-    if args.input or spec.get("tasks") or not config.get("example", config.get("examples")):
+    """Only override the same unfilled operand after checking every affected task."""
+    if args.input or not config.get("example", config.get("examples")):
         return
+    if spec.get("tasks") and args.task != "all":
+        return
+    key = None
+    paths = []
+    for task in spec.get("tasks") or [spec]:
+        candidate = unfilled_operand(args, task, config, spec.get("samples"))
+        if not candidate or (key is not None and candidate["key"] != key):
+            return
+        key = candidate["key"]
+        paths.append(candidate["path"])
+    raise PossibleDestination(key, paths)
+
+
+def unfilled_operand(args, spec, config, samples):
+    fields = spec["fields"]
     if not (
         args.stdin_file
         or args.expect_file
         or any(f.get("sample") for f in fields)
-        or (spec.get("samples") and any(f["kind"] == "stdin" for f in fields))
+        or (samples and any(f["kind"] == "stdin" for f in fields))
     ):
         return
     missing = [f for f in fields if f["kind"] == "file" and not f.get("sample")]
@@ -47,7 +61,7 @@ def detect_destination(args, spec, config):
         or any(f["kind"] == "output" and f.get("value") == path for f in fields)
     ):
         return
-    raise PossibleDestination(key, path)
+    return field
 
 
 def declared_extra(message, package, available):
@@ -405,17 +419,21 @@ def adapted(args, config, attempt):
 
     path = config.get("script")
     javascript = bool(config.get("npm")) or is_javascript(path)
+    native = bool(config.get("wasm")) or (
+        not javascript and is_source(path) and not is_python_project(path)
+    )
     if (
-        not (path or config.get("package") or config.get("installed") or config.get("npm"))
-        or config.keys() & {"tool", "wasm", "download_url"}
-        or ("help_file" in config and not javascript)
+        not (
+            native or path or config.get("package") or config.get("installed") or config.get("npm")
+        )
+        or config.keys() & {"tool", "download_url"}
+        or ("help_file" in config and not (javascript or native))
         or any(k.startswith("media_") for k in config)
-        or (not javascript and is_source(path) and not is_python_project(path))
         or config.get("mode") == "lite"
         or not (config.get("example") or config.get("examples") or config.get("sample"))
     ):
         raise ValueError(
-            "--adapt needs a Python or JavaScript example or sample for an offline or compact page"
+            "--adapt needs a Python, JavaScript or WASI example or sample for an offline or compact page"
         )
     options = copy(args)
     options.verify = True
@@ -433,12 +451,12 @@ def adapted(args, config, attempt):
         except PossibleDestination as error:
             if index == max_changes or destination is not None:
                 raise
-            destination = error.path
+            destination = error.paths
             options.output_arg = [*(options.output_arg or []), error.key]
             changes.append(
                 dict(
                     flag="--output-arg=" + error.key,
-                    reason="The program wrote the missing file argument as a download",
+                    reason="The program wrote the missing file argument as a download in each tested task",
                 )
             )
         except ValueError as error:
@@ -466,7 +484,7 @@ def adapted(args, config, attempt):
                 continue
             change = (
                 None
-                if "tool" in config
+                if native or "tool" in config
                 else (javascript_suggestion if javascript else suggestion)(error, config)
             )
             if not change or index == max_changes:
@@ -499,10 +517,15 @@ def adapted(args, config, attempt):
             if destination:
                 result = spec["verification"]
                 jobs = result.get("tasks", [result])
-                if not all(any(f["path"] == destination for f in job["files"]) for job in jobs):
+                if len(jobs) != len(destination):
                     raise ValueError(
-                        f"The program did not write {destination}. Provide its input with --sample."
+                        "Verify a download from every task before changing a shared field"
                     )
+                for path, job in zip(destination, jobs, strict=True):
+                    if not any(f["path"] == path for f in job["files"]):
+                        raise ValueError(
+                            f"The program did not write {path}. Provide its input with --sample."
+                        )
             spec["adaptation"] = {"attempts": index + 1, "changes": changes}
             for item in changes:
                 spec["warnings"].append(f"Applied {item['flag']}. {item['reason']}.")

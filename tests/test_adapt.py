@@ -124,7 +124,7 @@ class AdaptationTests(unittest.TestCase):
             ["--tool", "jq", "-e", "jq ."],
         ]:
             args = parser().parse_args(["check", "--adapt", *cmd])
-            with self.assertRaisesRegex(ValueError, "Python or JavaScript example"):
+            with self.assertRaisesRegex(ValueError, "Python, JavaScript or WASI example"):
                 adapted(args, settings(args), self.fail)
         calls = []
 
@@ -366,6 +366,63 @@ class AdaptationTests(unittest.TestCase):
         self.assertIsNone(args.output_arg)
         direct = parser().parse_args(["check", "app.py", "--output-arg=-F"])
         self.assertEqual(settings(direct)["fields"], {"-F": {"kind": "output"}})
+
+    def test_shared_destinations_require_identical_roles_and_confirm_each_download(self):
+        args = parser().parse_args(
+            [
+                "check",
+                "reverse.wasm",
+                "--adapt",
+                "-s",
+                "rows.txt",
+                "-e",
+                "reverse rows.txt a.txt",
+                "-e",
+                "reverse rows.txt b.txt",
+            ]
+        )
+        cfg = settings(args)
+        self.assertEqual(cfg["wasm"], Path("reverse.wasm"))
+        self.assertNotIn("script", cfg)
+        source = dict(kind="file", key="arg1", sample="rows.txt", value="rows.txt")
+
+        def example(filename, key="arg2"):
+            target = dict(kind="file", key=key, value=filename, path=filename, required=True)
+            return dict(fields=[source, target], stdout="output.txt")
+
+        sample = dict(tasks=[example("a.txt"), example("b.txt")])
+        args.task = 1
+        detect_destination(args, sample, cfg)
+        args.task = "all"
+        for task in [example("b.txt", "arg3"), dict(fields=[source])]:
+            detect_destination(args, dict(tasks=[example("a.txt"), task]), cfg)
+
+        def attempt(options):
+            if not options.output_arg:
+                detect_destination(options, sample, cfg)
+            self.assertEqual(options.output_arg, ["arg2"])
+            jobs = [{"files": [{"path": p}]} for p in paths]
+            return [], [], {"warnings": [], "verification": {"tasks": jobs}}, "page"
+
+        paths = ["a.txt"]
+        with self.assertRaisesRegex(ValueError, "every task"):
+            adapted(args, cfg, attempt)
+        paths.append("a.txt")
+        with self.assertRaisesRegex(ValueError, "did not write b.txt"):
+            adapted(args, cfg, attempt)
+        paths[1] = "b.txt"
+        self.assertEqual(adapted(args, cfg, attempt)[2]["adaptation"]["attempts"], 2)
+
+    def test_native_diagnostics_cannot_request_python_or_js_settings(self):
+        for source in ("reverse.rs", "convert.wasm", "upper.c", "work.go"):
+            args = parser().parse_args(["check", source, "--adapt", "-e", "app sample.txt"])
+
+            def attempt(options):
+                self.assertFalse(options.task_only or options.serial_threads or options.js_codegen)
+                raise CommandError("can't start new thread")
+
+            with self.assertRaisesRegex(CommandError, "can't start new thread"):
+                adapted(args, settings(args), attempt)
 
     def test_sample_extension_only_picks_unique_conversions(self):
         commands = ["yaml2json", "json2yaml", "pdf2txt.py", "markdown-to-html", "other"]

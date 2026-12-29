@@ -30,6 +30,30 @@ class SourceTests(unittest.TestCase):
     def inspect(self, *args):
         return plan(parser().parse_args(["check", *map(str, args)]))[2]
 
+    def test_adapt_plans_a_rust_destination_before_compiling(self):
+        from py2page.adapt import PossibleDestination
+
+        source = self.write("reverse.rs", "fn main() {}")
+        input_path = self.write("rows.txt", "plum\npear\n")
+        args = parser().parse_args(
+            [
+                "build",
+                str(source),
+                "-e",
+                "reverse rows.txt mixed.txt",
+                "-s",
+                str(input_path),
+                "--adapt",
+            ]
+        )
+        args.verify = True
+        with (
+            patch("py2page.compiler.compile_project") as build,
+            self.assertRaises(PossibleDestination),
+        ):
+            plan(args)
+        build.assert_not_called()
+
     def test_go_discovery_and_flags_never_launch_a_compiler(self):
         self.write("go.mod", "module example.com/tools/v4\n")
         self.write(

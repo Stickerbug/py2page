@@ -181,7 +181,7 @@ def compile_project(project, *, trusted, offline):
     return blob, imports
 
 
-def source_app(config, mode, *, compile_now, trusted):
+def source_app(config, mode, *, compile_now, trusted, preflight=None):
     """Plan and validate a source command, optionally materializing its WASI module."""
     from .engines import prepare_tool
     from .project import discover, inspect_sources
@@ -213,6 +213,8 @@ def source_app(config, mode, *, compile_now, trusted):
     if not isinstance(cfg["program"], str) or not cfg["program"]:
         raise ValueError("Choose a simple --program NAME")
     app = prepare_tool(cfg, mode, source_options=options, output_slots=output_slots)
+    if preflight:
+        preflight(app.spec)
     protected = [
         path,
         *project.sources,
