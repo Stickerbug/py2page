@@ -36,6 +36,7 @@ class Recipe:
     entry: str = ""
     rust_dir: str = "."
     license: str = "LICENSE"
+    resources: tuple[str, ...] = ()
 
 
 RUFF_REV = "e4c7f357777a2fdd34dbe6a98b1b7d3e7488f675"
@@ -44,7 +45,65 @@ RUFF_ARCHIVE = f"ruff-{RUFF_REV}.tar.gz"
 RUFF_DIGEST = "10177056b36d082515153f41d91b31b5af3a6e9181da58f0ed710fc9698b6c67"
 
 
+MARKDOWN_SCRIPTS = (
+    "md2mdhtml = mdhtml.__main__:main\nmd2html = mdhtml.md2html:main\n"
+    "viewmd = mdhtml.viewmd:main\nfillmd = mdhtml.fill:main\n"
+    "mdhtml-readme = mdhtml.readme:main\nmdhtml-wrap = mdhtml.wrap:main"
+)
+
 RECIPES = (
+    Recipe(
+        "aihist-0.3.1",
+        "df5741fa255062f9bfaf70e31a0617d3b4fd90d414e5635c2a8d16f579ba190a",
+        "aihist-py",
+        "aihist_py",
+        "aihist/_core",
+        ("python/aihist",),
+    ),
+    Recipe(
+        "fast5ever-0.2.4",
+        "f070cca73cf6e82c050646e68505eb619c64c453e0ee8367f0fea4032c50abb5",
+        "fast5ever-py",
+        "fast5ever_py",
+        "fast5ever/core",
+        ("python/fast5ever",),
+    ),
+    Recipe(
+        "mdhtml-0.2.5",
+        "c313ba8a5a89029473613a1c6c945d227911892e034b127ef3fff8cd8fc4c12c",
+        "mdhtml-py",
+        "mdhtml_native",
+        "mdhtml/_native",
+        ("python/mdhtml",),
+        MARKDOWN_SCRIPTS,
+        resources=(".css", ".js", ".html"),
+    ),
+    Recipe(
+        "aihist-0.1.14",
+        "b6155e487f2a709188c419138f3032472d460a45c167e0d35579e0d3ac01e80d",
+        "aihist-py",
+        "aihist_py",
+        "aihist/_core",
+        ("python/aihist",),
+    ),
+    Recipe(
+        "fast5ever-0.1.7",
+        "9565dc69dcb0a9773251aa5fbf2df0a09ffd0c0b610b44ac06c3b3089874f187",
+        "fast5ever-py",
+        "fast5ever_py",
+        "fast5ever/_core",
+        ("python/fast5ever",),
+    ),
+    Recipe(
+        "mdhtml-0.1.55",
+        "41a88b494598e567a0acac3edc005818668e0de64df19fa8cf7fff94686ad29d",
+        "mdhtml-py",
+        "mdhtml_native",
+        "mdhtml/_native",
+        ("python/mdhtml",),
+        MARKDOWN_SCRIPTS,
+        resources=(".css", ".js", ".html"),
+    ),
     Recipe(
         "deptry-0.25.1",
         "45c8cd982c85cd4faae573ddff6920de7eec735336db6973f26a765ae7950f7d",
@@ -226,6 +285,11 @@ def compile_module(work, source, std, recipe):
         text=True,
     )
     notices = [(work / recipe.dist / recipe.license).read_text(), f"Rust {RUST}"]
+    if recipe.dist == "aihist-0.1.14":
+        notices.append(
+            "Modified for offline WebAssembly. Removed HTTP and the system executor. "
+            "Data URLs and local inputs use the synchronous in-page filesystem. See tools/ports/aihist-0.1.14.patch."
+        )
     if recipe.package == "deptryrs":
         notices.extend([RUFF_URL, (source / f"ruff-{RUFF_REV}/LICENSE").read_text()])
     notices.extend((std / f).read_text() for f in ("COPYRIGHT", "LICENSE-MIT", "LICENSE-APACHE"))
@@ -274,6 +338,11 @@ def build(recipe, repo, sources):
         root = work / recipe.dist
         source = root / recipe.rust_dir
         extract(repo, work, sdist, recipe.digest)
+        if recipe.dist == "aihist-0.1.14" and not sources:
+            patch = Path(__file__).resolve().parent / "ports" / (recipe.dist + ".patch")
+            subprocess.run(
+                ["patch", "--batch", "--fuzz=0", "-p1", "-i", patch], check=True, cwd=root
+            )
         if recipe.package == "deptryrs":
             if sources:
                 print(RUFF_DIGEST, RUFF_URL)
@@ -325,7 +394,12 @@ def build(recipe, repo, sources):
                 files[base.name] = base.read_bytes()
             else:
                 for path in base.rglob("*"):
-                    if path.is_file() and path.suffix in (".py", ".pyi", ".typed"):
+                    if path.is_file() and path.suffix in (
+                        ".py",
+                        ".pyi",
+                        ".typed",
+                        *recipe.resources,
+                    ):
                         files[path.relative_to(base.parent).as_posix()] = path.read_bytes()
         write_wheel(recipe.dist, files)
 
@@ -333,7 +407,10 @@ def build(recipe, repo, sources):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repository", type=Path, help="Directory of verified source archives")
-    parser.add_argument("--only", choices=[r.dist.split("-")[0] for r in RECIPES])
+    parser.add_argument(
+        "--only",
+        choices=sorted({r.dist.split("-")[0] for r in RECIPES} | {r.dist for r in RECIPES}),
+    )
     parser.add_argument(
         "--sources",
         action="store_true",
@@ -343,7 +420,7 @@ def main():
     if args.sources:
         print(STD_DIGEST, f"https://static.rust-lang.org/dist/2026-12-24/{STD}.tar.xz")
     for recipe in RECIPES:
-        if not args.only or recipe.dist.startswith(args.only + "-"):
+        if not args.only or recipe.dist == args.only or recipe.dist.startswith(args.only + "-"):
             build(recipe, args.repository.resolve(), args.sources)
 
 

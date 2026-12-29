@@ -648,7 +648,7 @@ def repack(data, name, version, *, python_only=False, probe=False, hints=None, c
     backend = probe and python_backend(files, layout)
     if accelerator:
         layout = [name.replace("-", "_")]
-    elif backend:
+    elif backend or (probe and not python_only and function_fallback(files, layout)):
         # Keep the actual upstream chooser. It decides which imports work.
         python_only = True
     elif python_only:

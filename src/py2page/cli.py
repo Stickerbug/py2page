@@ -357,6 +357,11 @@ def parser():
             help="Use a pure Python console command installed in this environment",
         )
         sub.add_argument(
+            "--deps-as-of",
+            metavar="YYYY-MM-DD",
+            help="Use indirect PyPI dependencies published by this UTC day. Keeps direct requirements and runtime pins.",
+        )
+        sub.add_argument(
             "--task-only",
             action="store_true",
             default=None,
@@ -796,7 +801,7 @@ def candidate(args):
                 error.omitted = spec.get("omitted", [])
                 root = apps[0].wheels.get(spec["name"])
                 if root and not (root.builtin and root.filename.endswith(".zip")):
-                    from .optional import declared_provider, previous_provider
+                    from .optional import declared_provider, previous_provider, release_cutoff
 
                     error.extra = declared_extra(
                         error.diagnostics, root.name, root.metadata().get_all("Provides-Extra", [])
@@ -810,9 +815,14 @@ def candidate(args):
                         samples=apps[0].samples,
                     )
                     if not error.extra and not error.provider:
+                        current = settings(args)
                         error.provider = previous_provider(
-                            error.diagnostics, root, apps[0].wheels, error.python, settings(args)
+                            error.diagnostics, root, apps[0].wheels, error.python, current
                         )
+                        if not error.provider:
+                            error.cutoff = release_cutoff(
+                                error.diagnostics, root, apps[0].wheels, error.python, current
+                            )
             raise
         samples = [*samples, *args.input, *([args.stdin_file] if args.stdin_file else [])]
     return apps, samples, spec, page

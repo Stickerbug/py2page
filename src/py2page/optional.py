@@ -1,5 +1,6 @@
 """Find an optional provider inside the selected releases, never via a guest command."""
 
+import ast
 import base64
 import json
 import re
@@ -9,6 +10,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from .resolver import browser_environment
+from .syntax import parse as parse_source
 
 
 def requirements(wheel):
@@ -155,6 +157,149 @@ def hinted_backend(message, samples):
         return matches.pop()
 
 
+def traced_import(wheel, message, missing, *, symbol=None, module=None):
+    """Match an unconditional failing import to the package that declared it.
+
+    Ranged platform exclusions are only reconsidered when the final guest
+    frame names the precise import site in that already verified archive.
+    """
+    frames = re.findall(r'File "/pkgs/([\w./-]{1,255}\.py)", line (\d{1,7})', message)
+    if not frames:
+        return False
+    path, line = frames[-1]
+    if any(segment in {"", ".", ".."} for segment in path.split("/")):
+        return False
+    with wheel.archive() as z:
+        if path not in z.NameToInfo or z.getinfo(path).file_size > 512 << 10:
+            return False
+        try:
+            body = parse_source(z.read(path)).body
+        except (ValueError, SyntaxError, RecursionError):
+            return False
+    for node in body:
+        if node.lineno != int(line):
+            continue
+        if symbol:
+            if (
+                isinstance(node, ast.ImportFrom)
+                and not node.level
+                and node.module == module
+                and any(item.name == symbol for item in node.names)
+            ):
+                return True
+            continue
+        if isinstance(node, ast.Import):
+            names = [item.name for item in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            names = [node.module]
+        else:
+            continue
+        if any(name and canonicalize_name(name.split(".")[0]) == missing for name in names):
+            return True
+    return False
+
+
+def defines(wheel, module, symbol):
+    """Look only at the packaged source, and decline dynamic re-exports."""
+    base = module.replace(".", "/")
+    with wheel.archive() as z:
+        paths = [s for s in (base + ".py", base + "/__init__.py") if s in z.NameToInfo]
+        if len(paths) != 1 or z.getinfo(paths[0]).file_size > 512 << 10:
+            return None
+        try:
+            body = parse_source(z.read(paths[0])).body
+        except (SyntaxError, ValueError, RecursionError):
+            return None
+    definitions = {
+        n.name for n in body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    }
+    if "__getattr__" in definitions:
+        return None
+    return symbol in definitions
+
+
+def release_cutoff(message, root, wheels, python, settings):
+    """Try a coherent set of indirect dependencies for a removed API.
+
+    A traceback is a hint, never authority for a lookup. Check the exact
+    importing line, declared edge, and the provider's source both now and at
+    the root package's upload date. Read at most one earlier pure wheel.
+    """
+    from .packages import acquire, matching_releases, universal, upload_day
+
+    if (
+        not settings.get("package")
+        or not settings.get("auto_deps", True)
+        or "deps_as_of" in settings
+        or settings.get("wheels")
+        or root.builtin
+        or not python
+    ):
+        return
+    matches = set(
+        re.findall(
+            r"""ImportError: cannot import name ['"]([A-Za-z_]\w{0,79})['"] from ['"]([A-Za-z]\w{0,62}(?:\.[A-Za-z_]\w{0,62}){0,5})['"] \(/pkgs/""",
+            message,
+        )
+    )
+    if len(matches) != 1:
+        return
+    symbol, module = matches.pop()
+    name = canonicalize_name(module.partition(".")[0])
+    active = wheels.get(name)
+    if (
+        not active
+        or active.builtin
+        or active.name == root.name
+        or not active.filename.endswith("-none-any.whl")
+        or any(
+            canonicalize_name(Requirement(x).name) == name for x in settings.get("dependencies", ())
+        )
+        or defines(active, module, symbol) is not False
+    ):
+        return
+    for importer in wheels.values():
+        edges = [
+            r for r in requirements(importer) if not r.marker and canonicalize_name(r.name) == name
+        ]
+        if edges and traced_import(importer, message, name, module=module, symbol=symbol):
+            break
+    else:
+        return
+    releases, _ = matching_releases(Requirement(f"{root.name}=={root.version}"))
+    digest = root.source_digest or root.sha256
+    day = next(
+        (
+            upload_day(f)
+            for f in releases.get(root.version, [])
+            if not f.get("yanked") and f.get("digests", {}).get("sha256") == digest
+        ),
+        None,
+    )
+    if not day:
+        return
+    req = Requirement(active.name)
+    for edge in edges:
+        req.specifier &= edge.specifier
+    releases, choices = matching_releases(req, as_of=day)
+    current = Version(active.version)
+    for version, label in choices:
+        if version >= current or version.major != current.major:
+            return
+        file = universal({"urls": releases[label]}, python)
+        if not file:
+            continue
+        if not 0 < file.get("size", 0) <= 4 << 20:
+            return
+        old = acquire(
+            active.name, (label, file["filename"], file["url"], file["digests"]["sha256"], False)
+        )
+        old.metadata()
+        if defines(old, module, symbol):
+            return day
+        return
+
+
 def declared_provider(message, root, wheels, python, extra, *, samples=None):
     """Use only named metadata from a previously verified archive.
 
@@ -193,8 +338,8 @@ def declared_provider(message, root, wheels, python, extra, *, samples=None):
                 providers.setdefault(name, set()).add(str(req.specifier))
     if module and not providers:
         # Some libraries conditionally drop their transport dependency but
-        # the launcher imports that same module directly. Require an exact
-        # version and only the one platform condition, never relax a range.
+        # the launcher imports that same module directly. Preserve the original
+        # constraint and require separate source evidence for a range.
         missing = canonicalize_name(module[1])
         if missing in wheels:
             return
@@ -203,7 +348,13 @@ def declared_provider(message, root, wheels, python, extra, *, samples=None):
                 if (
                     canonicalize_name(req.name) == missing
                     and str(req.marker) == 'sys_platform != "emscripten"'
-                    and re.fullmatch(r"==[0-9][a-zA-Z0-9.+-]{0,63}", str(req.specifier))
+                    and (
+                        re.fullmatch(r"==[0-9][a-zA-Z0-9.+-]{0,63}", str(req.specifier))
+                        or (
+                            any(s.operator in (">=", "~=") for s in req.specifier)
+                            and traced_import(wheel, message, missing)
+                        )
+                    )
                 ):
                     providers.setdefault(canonicalize_name(req.name), set()).add(str(req.specifier))
     for name, versions in sorted(providers.items()):

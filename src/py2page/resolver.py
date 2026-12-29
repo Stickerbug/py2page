@@ -2,6 +2,7 @@
 
 from collections import defaultdict, deque
 from dataclasses import dataclass
+from datetime import date
 
 from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
@@ -42,7 +43,14 @@ def browser_environment(python):
 
 
 class Resolver:
-    def __init__(self, lock, hints, omitted):
+    def __init__(self, lock, hints, omitted, *, deps_as_of=None):
+        if deps_as_of is not None:
+            try:
+                if date.fromisoformat(deps_as_of).isoformat() != deps_as_of:
+                    raise ValueError
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Use a UTC date like 2026-01-31 for --deps-as-of") from exc
+        self.cutoff = deps_as_of
         self.index = lock["packages"]
         self.python = lock["info"]["python"]
         self.hints = hints or {}
@@ -181,6 +189,7 @@ class Resolver:
             locked=locked,
             optional_sources=subset,
             legacy_scripts=direct and not locked,
+            as_of=None if direct or locked else self.cutoff,
         ):
             if isinstance(item, LegacyScripts) and self.omitted is None:
                 error = Conflict(
@@ -215,6 +224,8 @@ class Resolver:
             return self.solve({**selected, name: None})
         message = unavailable(req, self.python)
         if not direct:
+            if self.cutoff and not locked:
+                message += f" PyPI dependency cutoff: {self.cutoff}."
             parents = sorted({e.parent for e in edges})
             message += " Required by " + ", ".join(parents) + "."
         raise Conflict(message, name, edges)

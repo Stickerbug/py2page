@@ -56,6 +56,8 @@ def config(row, paths):
             cfg.setdefault("dependencies" if key == "--with" else "helper_tools", []).extend(values)
         elif key.startswith("--output-arg=") and not values:
             cfg.setdefault("fields", {})[key.split("=", 1)[1]] = {"kind": "output"}
+        elif key == "--deps-as-of" and len(values) == 1:
+            cfg["deps_as_of"] = values[0]
         elif key == "--python" and len(values) == 1:
             cfg["python"] = values[0]
         elif (

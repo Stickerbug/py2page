@@ -100,6 +100,7 @@ WeasyPrint、CairoSVG、Sass 和部分原生扩展支持离线运行。只有需
 
 ### 笔记本与本地推理
 
+- 习惯用 nbdev 时，可以执行 `py2page build --package nbdev==3.3.38 -e "nbdev-clean --fname demo.ipynb --clear-all" -s examples/documents/demo.ipynb --adapt --expect-file demo.ipynb`。验证时自动选用了任务模式和 2026-11-30 的依赖截止日期。示例只清除输出，不执行单元格。
 - 导出笔记本可用 `py2page build --package nbconvert==7.18.0 -e "jupyter-nbconvert --to markdown demo.ipynb" -s demo.ipynb --adapt`。此命令使用打包进页面的 Jupyter 模板，只做格式转换。
 - **运行可信的 Python 单元格**可用 `py2page build --package nbclient==0.11.0 -e "jupyter-execute --inplace demo.ipynb" -s demo.ipynb --notebook-kernel --verify`。每次运行创建一个新的 IPython 会话，同次运行中的单元格共享变量。暂不支持外部内核、网络套接字和交互组件。自动重试不会开启这个选项。
 - `--onnx-runtime` 为需要本地数值推理的命令打包微软的 ONNX Runtime Web，使用 CPU 后端。`--adapt` 可以在实际验证后采用它。模型文件要随程序提供，构建器不会自行下载模型或调用推理服务。交付前请验证输入类型、形状和预测结果。
@@ -184,6 +185,8 @@ py2page build -c examples/helpers/yq.zh.toml --adapt --expect Chestnut -o query.
 `--adapt` 适用于带命令或样本的离线 Python、JavaScript 和 WASI 应用。WASI 及源码构建可尝试识别输出路径，编译仍需遵守原有的信任设置。默认验证全部示例，最多额外尝试四次。用 `--json` 查看 `adaptation.changes`，再换一份输入确认。
 
 - Python 可以尝试使用已声明的可选依赖、旧版依赖、已打包的子命令、串行执行或仅运行特定任务。遇到已知的标准库接口缺失时，可以回退到兼容的 Python 版本。用户指定的 `--python` 优先。
+- 如果导入的函数或类已被新版依赖移除，`--adapt` 会核对报错行、已声明依赖和旧 wheel 中的定义，再尝试主程序发布当天可用的间接依赖。报告会记录 `--deps-as-of YYYY-MM-DD`，以每份 PyPI 文件上传的 UTC 日期为准。手动指定的依赖、本地 wheel 和 Pyodide 内置版本仍然生效。分发前请检查旧依赖，`--no-auto-deps` 可以关闭这项推断。
+- 有些程序启动时就会加载服务器模块。例如 `bokeh json chart.py` 在生成本地图表前会导入 Tornado，但包元数据排除了浏览器平台。对这种带版本范围的声明，生成器会核对报错文件和实际的顶层导入，再尝试上游提供的 Python 回退实现。已验证 JSON 导出，未提供服务器功能。
 - 如果依赖包删除了某个子模块，`--adapt` 会核对程序的顶层导入、现有 wheel 和实际报错。它最多检查同一主版本下前两个次版本系列各一个纯 Python wheel，确认存在对应模块且满足依赖约束，再重试。显式版本设置与 `--no-auto-deps` 优先。
 - 如果 `node-expat` 2.4.1 的原生绑定无法加载，自动验证可尝试 Expat 的基础事件接口。此接口拒绝 DTD，不支持外部实体、暂停或恢复解析。
 - npm 支持补充已声明的直接依赖。如果发布的入口明确导入某个组件、缺失时退出，而且开发依赖中写明了版本范围，也可以尝试补充这一个组件。构建器会选定精确版本并校验完整性，不会自动开启 `--js-codegen` 或执行日志里的命令。

@@ -1,0 +1,66 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -34 +33,0 @@
+-    "dep:reqwest",
+@@ -51 +49,0 @@
+-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"], optional = true }
+--- a/py/Cargo.toml
++++ b/py/Cargo.toml
+@@ -15 +14,0 @@
+-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+@@ -18 +16,0 @@
+-tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+--- a/py/src/lib.rs
++++ b/py/src/lib.rs
+@@ -7,5 +7,11 @@
+-use std::{path::PathBuf, sync::LazyLock};
+-
+-static RUNTIME: LazyLock<tokio::runtime::Runtime> =
+-    LazyLock::new(|| tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().expect("a history I/O runtime"));
+-static HTTP: LazyLock<reqwest::Client> = LazyLock::new(reqwest::Client::new);
++use std::path::PathBuf;
++
++// Browser build. Data URLs and the in-memory filesystem complete
++// synchronously. Never start a native executor or wait on the worker.
++fn local<F: std::future::Future>(future: F) -> F::Output {
++    use std::task::{Context, Poll, Waker};
++    match std::pin::pin!(future).poll(&mut Context::from_waker(Waker::noop())) {
++        Poll::Ready(result) => result,
++        Poll::Pending => panic!("asynchronous I/O is unavailable in this build"),
++    }
++}
+@@ -24,2 +30,2 @@
+-        let ctx = media::Context { http: &HTTP, root: None, path: &path };
+-        RUNTIME.block_on(input::build(&p, &ctx)).map(ser).map_err(PyValueError::new_err)
++        let ctx = media::Context { root: None, path: &path };
++        local(input::build(&p, &ctx)).map(ser).map_err(PyValueError::new_err)
+@@ -36,2 +42,2 @@
+-        let ctx = media::Context { http: &HTTP, root: None, path: &path };
+-        ser(RUNTIME.block_on(cells::parts(&nb, &cell, &caps, &ctx)))
++        let ctx = media::Context { root: None, path: &path };
++        ser(local(cells::parts(&nb, &cell, &caps, &ctx)))
+@@ -48,2 +54,2 @@
+-        let ctx = media::Context { http: &HTTP, root: None, path: &path };
+-        ser(RUNTIME.block_on(cells::media(&nb, &cell, &caps, &ctx)))
++        let ctx = media::Context { root: None, path: &path };
++        ser(local(cells::media(&nb, &cell, &caps, &ctx)))
+@@ -60,2 +66,2 @@
+-        let ctx = media::Context { http: &HTTP, root: None, path: &path };
+-        ser(RUNTIME.block_on(input::turn(&nb, &cell, &caps, &ctx)))
++        let ctx = media::Context { root: None, path: &path };
++        ser(local(input::turn(&nb, &cell, &caps, &ctx)))
+--- a/src/media.rs
++++ b/src/media.rs
+@@ -9,4 +9,4 @@
+-/// The HTTP client, notebook filename and optional gateway root used to read linked media.
+-pub struct Context<'a> { pub http: &'a reqwest::Client, pub root: Option<&'a Path>, pub path: &'a Path }
+-
+-/// Read a base64 data URL, HTTP(S) URL or notebook-relative file. A gateway root enables its `/static/` namespace and checked filesystem access; without one, ordinary absolute paths retain their meaning.
++/// Browser build. The notebook filename and optional gateway root used to read linked media.
++pub struct Context<'a> { pub root: Option<&'a Path>, pub path: &'a Path }
++
++/// Read a base64 data URL or notebook-relative file. A gateway root enables its `/static/` namespace and checked filesystem access; without one, ordinary absolute paths retain their meaning.
+@@ -20,2 +20 @@
+-        let res = ctx.http.get(reference).send().await.map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?;
+-        return res.bytes().await.map(|b| b.to_vec()).map_err(|e| e.to_string());
++        return Err("remote media is unavailable in this offline page".into());

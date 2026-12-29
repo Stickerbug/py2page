@@ -1,6 +1,7 @@
 """Bounded retries for trusted offline command examples. Never execute guest diagnostics."""
 
 import re
+import shlex
 from copy import copy
 
 from packaging.requirements import Requirement
@@ -307,6 +308,12 @@ def suggestion(error, settings):
         and "No module named 'onnxruntime'" in message
     ):
         return "onnx_runtime", "Use ONNX Runtime Web for a missing ONNX CPU inference backend"
+    if (
+        getattr(error, "cutoff", None)
+        and settings.get("auto_deps", True)
+        and "deps_as_of" not in settings
+    ):
+        return "deps_as_of", "A required API was present when the project was published"
     if dependency := additional_dependency(error, settings):
         return "dependencies", f"The command needs {dependency} at runtime"
     # PEP 517 frontends can hide the failure of the in-process project
@@ -515,8 +522,11 @@ def adapted(args, config, attempt):
                     error.module_pin if javascript else additional_dependency(error, config)
                 )
                 key = "dependencies"
-                flag = "--with " + dependency
+                flag = shlex.join(["--with", dependency])
                 value = [*config.get(key, []), dependency]
+            elif key == "deps_as_of":
+                value = error.cutoff
+                flag = "--deps-as-of " + value
             elif key == "python":
                 value = previous_python(error)
                 flag = "--python " + value

@@ -37,6 +37,7 @@ OUTPUT = {
     "destination",
 }
 INPUT = {
+    "fname",
     "file",
     "files",
     "filename",

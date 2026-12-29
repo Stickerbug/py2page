@@ -414,6 +414,38 @@ p.unlink()
     print("PASS 7z binary round trip, Brotli and explicit unsupported PPMd decoding")
 
 
+def markdown_command(page, tmp):
+    """Fastcore dispatches on the top-level console frame and uses real Rust extensions."""
+    note = tmp / "chapter.md"
+    note.write_text("# A notebook\n\n## Fruit prices\n\n* Blueberry\n* Pear\n")
+    path, spec = build(
+        "markdown-command",
+        "build",
+        "--package",
+        "mdhtml==0.2.5",
+        "--bin",
+        "md2html",
+        "-e",
+        "md2html chapter.md --out report.html --hl off --toc",
+        "-s",
+        note,
+        "--compact",
+    )
+    assert spec["entry"]["kind"] == "console"
+    page.goto(path.as_uri())
+    name, data = run(page)
+    assert name == "report.html" and b"Blueberry" in data and b"Fruit prices" in data
+    page.locator(
+        'input[type=file][name="file"], #form input[type=file]:not([multiple])'
+    ).first.set_input_files(
+        {"name": "new.md", "mimeType": "text/markdown", "buffer": b"# Garden\n\nPear tree"}
+    )
+    expect(page.locator(".drop strong")).to_have_text("new.md")
+    _, new = run(page)
+    assert b"Pear tree" in new and b"Blueberry" not in new
+    print("PASS packaged Markdown command, console frame and file replacement")
+
+
 def native_ports(page, tmp):
     """One real task per ABI in the same interpreter, including a repeat."""
     script = tmp / "graphics.py"
@@ -1028,6 +1060,7 @@ def main():
         browser_wheel(page, Path(tmp))
         vector_graphics(page, Path(tmp))
         native_ports(page, Path(tmp))
+        markdown_command(page, Path(tmp))
         wasi_commands(page, Path(tmp))
         print_documents(page, Path(tmp))
         onnx_runtime(page, Path(tmp))

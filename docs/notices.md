@@ -65,6 +65,8 @@ The [Git file app](complex.md) embeds an import-free build of Git v2.56.1 xdiff.
 
 ## Single-file tools
 
+The optional [Tesseract engine](files.md#turn-a-photo-into-searchable-text) uses tesseract.js-core 6.1.2 and [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0), both under Apache 2.0. The page includes the core package license, [third-party notices](../src/py2page/licenses/tesseract.txt) and Emscripten terms. The builder appends a default ES export to the loader. The WebAssembly module and language files are unchanged.
+
 See [engine sources and redistribution requirements](files.md#source-and-redistribution) for SQLite, Pandoc, FFmpeg and ImageMagick. The SQLite README download uses the generated orders database. The other three examples fetch engine binaries only when built. Before redistributing a page with GPL or LGPL components, supply the applicable corresponding source and retain notices. The builder archive does not include all the engine sources.
 
 ## Browser media

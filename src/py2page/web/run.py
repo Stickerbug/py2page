@@ -8,6 +8,7 @@ import os
 import runpy
 import sys
 import traceback
+import types
 import zipfile
 from contextlib import ExitStack, contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -125,7 +126,22 @@ def invoke(entry):
         func = importlib.import_module(module)
         for part in name.split("."):
             func = getattr(func, part)
-        raise SystemExit(func())
+        # Console installers invoke the callable from a top-level launcher.
+        # A function frame silently bypasses argument parsing in CLIs that
+        # distinguish a script launch from an ordinary Python call.
+        launcher = types.ModuleType("__main__")
+        launcher.__file__ = str(Path("/__bin") / Path(sys.argv[0]).name)
+        launcher.entry_point = func
+        previous = sys.modules.get("__main__")
+        sys.modules["__main__"] = launcher
+        try:
+            code = compile("raise SystemExit(entry_point())", launcher.__file__, "exec")
+            exec(code, launcher.__dict__)
+        finally:
+            if previous is not None:
+                sys.modules["__main__"] = previous
+            else:
+                sys.modules.pop("__main__", None)
     if entry["kind"] == "module":
         runpy.run_module(target, run_name="__main__", alter_sys=True)
     else:

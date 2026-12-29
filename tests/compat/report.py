@@ -249,6 +249,8 @@ def command_line(record):
         command += ["--public-env", f"{key}={value}"]
     if "python" in opts:
         command += ["--python", opts["python"]]
+    if "deps_as_of" in opts:
+        command += ["--deps-as-of", opts["deps_as_of"]]
     for key in (
         "helpers",
         "task_only",

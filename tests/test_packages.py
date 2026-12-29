@@ -14,7 +14,7 @@ from packaging.requirements import Requirement
 
 from py2page.build import format_hints
 from py2page.cli import parser, plan
-from py2page.optional import declared_provider, previous_provider
+from py2page.optional import declared_provider, previous_provider, release_cutoff
 from py2page.packages import Wheel, candidates, release_runtime, resolve, wasm_wheel
 from py2page.runtimes import DEFAULT
 from py2page.sdist import guarded_namespace, optional_mypyc, repack, script_paths, sources
@@ -326,6 +326,77 @@ class ResolverTests(unittest.TestCase):
             found = list(candidates(Requirement("plugin>=7"), {}, "3.14.2", main=False))
         self.assertEqual([v for v, *_ in found], [str(n) for n in range(17, 7, -1)])
 
+    def test_cutoff_filters_individual_artifacts_before_limiting_history(self):
+        def record(day):
+            return dict(
+                filename="plugin-1-py3-none-any.whl",
+                url="u",
+                upload_time=day,
+                digests={"sha256": "1" * 64},
+            )
+
+        index = {str(n): [record("2026-03-03T01:02:03")] for n in range(2, 100)}
+        index["1"] = [record(None), record("2026-03-02T23:59:59")]
+        with patch("py2page.packages.fetch", return_value=json.dumps({"releases": index})):
+            choices = list(
+                candidates(Requirement("plugin"), {}, "3.14.2", main=False, as_of="2026-03-02")
+            )
+        self.assertEqual([v for v, *_ in choices], ["1"])
+        for invalid in ["", "2026-02-30", "20260101", True]:
+            with self.assertRaisesRegex(ValueError, "deps-as-of"):
+                resolve_with([], [], deps_as_of=invalid)
+
+    def test_indirect_dependency_date_needs_a_verified_missing_api(self):
+        now = release("tools", "1.2.3", files={"tools/lib.py": "def new(): pass"})
+        now.filename = "tools-1.2.3-py3-none-any.whl"
+        previous = release("tools", "1.2.1", files={"tools/lib.py": "def open_file(): pass"})
+        root = release("notes", "2", requires=["worker"])
+        source = "import sys\nfrom tools.lib import open_file\n"
+        caller = release("worker", "3", requires=["tools>=1.1"], files={"cli/main.py": source})
+        trace = (
+            'File "/pkgs/cli/main.py", line 2, in <module>\n'
+            "ImportError: cannot import name 'open_file' from 'tools.lib' (/pkgs/tools/lib.py)"
+        )
+
+        def record(w, day):
+            return dict(
+                filename=f"{w.name}-{w.version}-py3-none-any.whl",
+                url=w.version,
+                upload_time_iso_8601=day + "T14:05:44.100Z",
+                size=len(w.data),
+                digests={"sha256": w.sha256},
+            )
+
+        index = {
+            "notes": {"2": [record(root, "2026-01-17")]},
+            "tools": {
+                "1.2.1": [record(previous, "2026-01-10")],
+                "1.2.3": [record(now, "2026-01-18")],
+            },
+        }
+
+        def fetch(url, sha=None):
+            if url == "1.2.1":
+                self.assertEqual(sha, previous.sha256)
+                return previous.data
+            return json.dumps({"releases": index[url.split("/")[-2]]})
+
+        def retry(log=trace, **keys):
+            wheels = dict(notes=root, worker=caller, tools=now)
+            return release_cutoff(log, root, wheels, "3.14.2", dict(package="notes==2", **keys))
+
+        with patch("py2page.packages.fetch", side_effect=fetch) as download:
+            self.assertIsNone(retry(dependencies=["tools==1.2.3"]))
+            self.assertIsNone(retry(deps_as_of="2026-01-20"))
+            self.assertIsNone(retry(auto_deps=False))
+            self.assertIsNone(retry(trace.replace("open_file", "new")))
+            self.assertIsNone(retry(trace.replace("line 2", "line 1")))
+            self.assertIsNone(retry(trace.replace("tools.lib", "untrusted.lib")))
+            download.assert_not_called()
+            self.assertEqual(retry(), "2026-01-17")
+            index["notes"]["2"][0]["digests"]["sha256"] = "0" * 64
+            self.assertIsNone(retry())
+
     def test_missing_submodule_needs_a_static_import_and_verified_wheel_member(self):
         active = release("leaf", "2.4.5", files={"leaf/__init__.py": ""})
         active.filename = "leaf-2.4.5-py3-none-any.whl"
@@ -426,6 +497,37 @@ class ResolverTests(unittest.TestCase):
         other = release("other", "1", ['transport==1.4; sys_platform != "emscripten"'])
         self.assertIsNone(retry("No module named 'transport'", other=other))
         self.assertIsNone(retry("No module named 'platform'"))
+
+    def test_platform_range_retry_requires_static_evidence_in_the_failing_wheel(self):
+        file = "chart/command.py"
+        message = "File \"/pkgs/chart/command.py\", line 2, in <module>\nModuleNotFoundError: No module named 'transport'"
+
+        def retry(code, spec=">=3", line=2, path=file, child=False):
+            wheel = release(
+                "chart",
+                "1",
+                [f'transport{spec}; sys_platform != "emscripten"'],
+                files={path: code},
+            )
+            other = release("app", "1", files={file: code} if child else None)
+            return declared_provider(
+                message.replace("line 2", f"line {line}"),
+                other,
+                {"app": other, "chart": wheel},
+                "3.14.2",
+                None,
+            )
+
+        direct = "import sys\nfrom transport.sync import send"
+        self.assertEqual(retry(direct), "transport>=3")
+        self.assertEqual(retry("# tools\nimport transport as t", spec="~=3.5"), "transport~=3.5")
+        self.assertIsNone(retry(direct, line=1))
+        self.assertIsNone(retry(direct, spec=""))
+        self.assertIsNone(retry(direct, spec="<5"))
+        self.assertIsNone(retry(direct, path="chart/elsewhere.py", child=True))
+        self.assertIsNone(retry("if enabled:\n import transport"))
+        self.assertIsNone(retry("pass\nfrom .transport import load"))
+        self.assertIsNone(retry("pass\nimport transport2"))
 
     def test_packaged_sibling_and_version_specific_cpython_files(self):
         built = release(
@@ -852,8 +954,10 @@ except ImportError:
         with zipfile.ZipFile(io.BytesIO(result)) as z:
             self.assertEqual(z.read("project/tools.py"), data.encode())
             self.assertNotIn("project/fast.c", z.namelist())
+        self.assertEqual(repack(archive(files), "project", "1", probe=True), result)
         for new in ("other = slow", "scale = missing", "scale = None", "raise"):
             modified = {**files, path: data.replace("scale = slow", new)}
+            self.assertIsNone(repack(archive(modified), "project", "1", probe=True))
             self.assertIsNone(repack(archive(modified), "project", "1", python_only=True))
 
     def test_optional_import_guard_requires_a_real_disabled_path(self):

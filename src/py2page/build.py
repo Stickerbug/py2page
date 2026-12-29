@@ -39,6 +39,7 @@ WEB = ROOT / "web"
 MAX_INPUT = 16 * 1024 * 1024
 KEYS = {
     "auto_deps",
+    "deps_as_of",
     "local_imports",
     "public_env",
     "more_options",
@@ -326,10 +327,16 @@ def prepare(config, core=None, *, runtimes=None):
         omitted=omitted,
         local=local_wheels,
         skipped_hints=skipped_hints,
+        deps_as_of=config.get("deps_as_of"),
     )
     if package and name not in wheels:
         raise ValueError("Package is excluded by the target environment marker")
     warnings = list(project.warnings) if project else []
+    if cutoff := config.get("deps_as_of"):
+        warnings.append(
+            f"Indirect PyPI dependencies limited to uploads through {cutoff} UTC. "
+            "Review older versions before sharing. Explicit requirements and Pyodide pins are unchanged."
+        )
     if notebook and not (
         "nbclient" in wheels and "pyzmq" in omitted and "jupyter-client" in wheels
     ):
@@ -769,6 +776,8 @@ def prepare(config, core=None, *, runtimes=None):
         )
     if any(f["kind"] == "folder" for task in tasks for f in task["fields"]):
         spec["workspace"] = True
+    if cutoff:
+        spec["depsAsOf"] = cutoff
     if multiple:
         spec.update(schema=2, tasks=tasks)
     return Prepared(spec, sources, samples, core, wheels, programs)

@@ -418,10 +418,28 @@ def legacy_script_paths(data):
         return tuple(sorted(paths))
 
 
-def matching_releases(req):
+def upload_day(file):
+    """UTC date in the PyPI release index. Never fall back to the host clock."""
+    stamp = file.get("upload_time_iso_8601") or file.get("upload_time")
+    if isinstance(stamp, str) and re.match(r"^\d{4}-\d{2}-\d{2}T", stamp):
+        return stamp[:10]
+
+
+def uploaded_by(file, day):
+    value = upload_day(file)
+    return bool(value and value <= day)
+
+
+def matching_releases(req, *, as_of=None):
     name = canonicalize_name(req.name)
     meta = json.loads(fetch(f"https://pypi.org/pypi/{name}/json"))
     releases = meta.get("releases", {})
+    if as_of:
+        # Compare the upload date of each file, not the first release date.
+        # A wheel can be published after its sdist, even under the same label.
+        releases = {
+            label: [f for f in files if uploaded_by(f, as_of)] for label, files in releases.items()
+        }
     choices = []
     for label, files in releases.items():
         if not files:
@@ -470,6 +488,7 @@ def candidates(
     source=True,
     optional_sources=False,
     legacy_scripts=False,
+    as_of=None,
 ):
     """Yield compatible releases without downloading any unselected artifacts."""
     name = canonicalize_name(req.name)
@@ -502,7 +521,7 @@ def candidates(
             yield build
     if locked:
         return
-    releases, choices = matching_releases(req)
+    releases, choices = matching_releases(req, as_of=as_of)
     yielded = 0
     fallback = None
     pair = None
@@ -661,8 +680,18 @@ def acquire(name, item):
 
 
 def resolve(
-    requirements, lock, *, hints=None, omitted=None, local=None, skipped_hints=None, pinned=()
+    requirements,
+    lock,
+    *,
+    hints=None,
+    omitted=None,
+    local=None,
+    skipped_hints=None,
+    pinned=(),
+    deps_as_of=None,
 ):
     from .resolver import Resolver
 
-    return Resolver(lock, hints, omitted).resolve(requirements, local, skipped_hints, pinned)
+    return Resolver(lock, hints, omitted, deps_as_of=deps_as_of).resolve(
+        requirements, local, skipped_hints, pinned
+    )

@@ -42,6 +42,7 @@ class Port:
 
 
 LIMITS = {
+    "aihist": "Only embedded data and workspace files are available for local processing. Remote media is unavailable.",
     "watchfiles": "Browser builds can use one-shot commands only. Watching the host filesystem is unavailable.",
     "pyppmd": "PPMd decoding requires native threads. Use LZMA2 for 7z archives. See docs/ports.md for redistribution.",
     "pyinstrument": "Timings reflect the browser clock and WebAssembly runtime. Do not extrapolate to native Python.",
@@ -49,6 +50,16 @@ LIMITS = {
 
 
 PORTS = {
+    ("aihist", "0.1.14"): Port(
+        "aihist-0.1.14-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "b6155e487f2a709188c419138f3032472d460a45c167e0d35579e0d3ac01e80d",
+        "a239f9443a2710ed86859de7091c351e64267500a434bcb4e6215576481ef8b8",
+    ),
+    ("aihist", "0.3.1"): Port(
+        "aihist-0.3.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "df5741fa255062f9bfaf70e31a0617d3b4fd90d414e5635c2a8d16f579ba190a",
+        "ab530d0b364825288df305ff40e9e1502c4fdd546e96b5b162d5765642fb26f3",
+    ),
     ("brotli", "1.2.1"): Port(
         "brotli-1.2.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
         "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de",
@@ -58,6 +69,16 @@ PORTS = {
         "deptry-0.25.1-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
         "45c8cd982c85cd4faae573ddff6920de7eec735336db6973f26a765ae7950f7d",
         "61045291bab6f5b221cc0f7c565c69b963555e448da39ab87b9a3cf3747a5d73",
+    ),
+    ("fast5ever", "0.1.7"): Port(
+        "fast5ever-0.1.7-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "9565dc69dcb0a9773251aa5fbf2df0a09ffd0c0b610b44ac06c3b3089874f187",
+        "bebf914d0f84b2535ffee9fd6bbf9299e34d37562f83b39ff15c3f9c8a6cd0e4",
+    ),
+    ("fast5ever", "0.2.4"): Port(
+        "fast5ever-0.2.4-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "f070cca73cf6e82c050646e68505eb619c64c453e0ee8367f0fea4032c50abb5",
+        "e0e4ad3f0afcc45810e630bea6d26bfd3a312a2ac0f329e362e2daf618f1e2d7",
     ),
     ("google-re2", "1.1.20261208"): Port(
         "google_re2-1.1.20261208-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
@@ -78,6 +99,16 @@ PORTS = {
         "libsass-0.23.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
         "6f209955ede26684e76912caf329f4ccb57e4a043fd77fe0e7348dd9574f1880",
         "2ef908b19ccaee4c60dfccd2660e5694ca41d1e7b8de37209f31385b9cd88b70",
+    ),
+    ("mdhtml", "0.1.55"): Port(
+        "mdhtml-0.1.55-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "41a88b494598e567a0acac3edc005818668e0de64df19fa8cf7fff94686ad29d",
+        "9f1d79c764182e0107258f99725204a45d54f57857e4771409525c8dfbd84897",
+    ),
+    ("mdhtml", "0.2.5"): Port(
+        "mdhtml-0.2.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+        "c313ba8a5a89029473613a1c6c945d227911892e034b127ef3fff8cd8fc4c12c",
+        "b3ba3fa1375ad4f2f517b3400406d114a45aa80eabdbb24f15b8bf2b5a883a22",
     ),
     ("pipdeptree", "4.2.23"): Port(
         "pipdeptree-4.2.23-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
